@@ -161,9 +161,9 @@ Forward / Escalate / Admin reassignment: timeline events (not statuses); any ope
 | Assigned                                  | In progress                   | Assigned Resolver                                       |
 | Triaged, In progress                      | Needs info from student       | Owner (CCM for "Not sure"); also the Assigned Resolver when In progress |
 | Needs info from student                   | Triaged or In progress (the status it came from) | Complainer replies                   |
-| In progress                               | Resolution proposed           | Assigned Resolver (or Owner when handling directly)     |
+| In progress                               | Resolution proposed           | Assigned Resolver (or Owner when handling directly and no delegated tasks exist) |
 | Resolution proposed                       | Closed (Resolved or Rejected) | Owner; a reason is required for Rejected                |
-| Resolution proposed                       | In progress                   | Owner (requests rework, with a remark) **(Assumption)** |
+| Resolution proposed                       | In progress                   | Owner (requests rework, with a remark); all proposed tasks return to In progress and their resolvers are notified |
 | Closed                                    | Reopened                      | Complainer, within 14 days                              |
 | Closed                                    | Appealed                      | Complainer, within 14 days                              |
 | Reopened, Appealed                        | Assigned or In progress       | Owner (the appeal authority for Appealed)               |
@@ -171,7 +171,7 @@ Forward / Escalate / Admin reassignment: timeline events (not statuses); any ope
 
 Any other transition is rejected. Forward, escalate, and Admin reassignment are allowed on any open case (not `Closed` or `Merged (duplicate)`); afterwards the case returns to `Triaged` under the new owner, keeping its priority and due date unless the new owner changes the priority.
 
-**Complaint status with multiple tasks (Share + Subtasks):** the complaint's status follows its tasks: `Assigned` while no task has started, `In progress` as soon as any task is `In progress`, and `Resolution proposed` only when every task is `Resolution proposed`. If the Owner sends it back for rework, it returns to `In progress`. Only the Overall Owner closes it.
+**Complaint status with multiple tasks (Share + Subtasks):** the complaint's status follows its tasks: `Assigned` while no task has started, `In progress` as soon as any task is `In progress`, and `Resolution proposed` only when every task is `Resolution proposed`. If the Owner sends it back for rework, each proposed task returns to `In progress`, the complaint remains `In progress`, and affected Assigned Resolvers are notified. The Owner can supervise and reassign tasks or change ownership, but cannot submit a direct resolution while delegated tasks exist. Only the Overall Owner closes it.
 
 ---
 

@@ -57,15 +57,23 @@ function isOverdue(dueDate: Date | null, status: string, now = new Date()): bool
 const ownerRoleSelect = {
   name: true,
   members: {
-    where: { memberRole: "senior_resolver" as const, user: { isActive: true } },
-    select: { title: true },
-    take: 1,
+    select: { userId: true, title: true, memberRole: true },
   },
 } satisfies Prisma.ComponentSelect;
 
-function ownerRoleName(ownedByCcm: boolean, component: { name: string; members: { title: string }[] } | null): string {
-  if (ownedByCcm) return "CCM member";
-  return component?.members[0]?.title ?? (component ? `${component.name} owner` : "Component owner");
+function ownerDetails(
+  ownedByCcm: boolean,
+  ownerUserId: string | null,
+  owner: { name: string } | null,
+  component: { name: string; members: { userId: string; title: string; memberRole: "senior_resolver" | "resolver" }[] } | null,
+) {
+  const membership = ownerUserId ? component?.members.find((member) => member.userId === ownerUserId) : undefined;
+  return {
+    ownerName: owner?.name ?? null,
+    ownerTitle: membership?.title ?? null,
+    ownerMemberRole: membership?.memberRole ?? null,
+    ownerRole: ownedByCcm ? "CCM member" : membership?.title ?? (component ? `${component.name} owner` : "Component owner"),
+  };
 }
 
 export async function listComplaints(user: SessionUser, input: unknown) {
@@ -107,6 +115,8 @@ export async function listComplaints(user: SessionUser, input: unknown) {
         createdAt: true,
         updatedAt: true,
         ownedByCcm: true,
+        ownerUserId: true,
+        owner: { select: { name: true } },
         component: { select: { name: true } },
         ownerComponent: { select: ownerRoleSelect },
       },
@@ -134,7 +144,7 @@ export async function listComplaints(user: SessionUser, input: unknown) {
       category: mapCategory(complaint.category),
       status: mapStatus(complaint.status),
       priority: complaint.priority,
-      ownerRole: ownerRoleName(complaint.ownedByCcm, complaint.ownerComponent),
+      ...ownerDetails(complaint.ownedByCcm, complaint.ownerUserId, complaint.owner, complaint.ownerComponent),
       dueDate: complaint.dueDate?.toISOString() ?? null,
       overdue: isOverdue(complaint.dueDate, complaint.status, now),
       createdAt: complaint.createdAt.toISOString(),
@@ -190,6 +200,8 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
       resumeStatus: true,
       createdAt: true,
       ownedByCcm: true,
+      ownerUserId: true,
+      owner: { select: { name: true } },
       component: { select: { name: true } },
       ownerComponent: { select: ownerRoleSelect },
       timelineEvents: {
@@ -204,14 +216,15 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
           status: true,
           dueDate: true,
           assignedResolverId: true,
-          component: { select: { name: true } },
-          remarks: { orderBy: { createdAt: "asc" }, select: { id: true, body: true, createdAt: true } },
+          assignedResolver: { select: { name: true } },
+          component: { select: { name: true, members: { select: { userId: true, title: true, memberRole: true } } } },
+          remarks: { orderBy: { createdAt: "asc" }, select: { id: true, body: true, authorId: true, author: { select: { name: true } }, createdAt: true } },
         },
       },
       remarks: {
         where: { taskId: null },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        select: { id: true, body: true, createdAt: true },
+        select: { id: true, body: true, authorId: true, author: { select: { name: true } }, createdAt: true },
       },
       attachments: {
         where: { status: "attached" },
@@ -228,7 +241,8 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
     : [...new Set(ALLOWED_TRANSITIONS
       .filter((rule) => !rule.action && rule.from.includes(status) && rule.roles.some((role) => access.roles.includes(role)))
       .map((rule) => rule.to)
-      .filter((target) => target !== COMPLAINT_STATUS.MERGED && target !== COMPLAINT_STATUS.REOPENED && target !== COMPLAINT_STATUS.APPEALED && target !== COMPLAINT_STATUS.ASSIGNED))];
+      .filter((target) => target !== COMPLAINT_STATUS.MERGED && target !== COMPLAINT_STATUS.REOPENED && target !== COMPLAINT_STATUS.APPEALED && target !== COMPLAINT_STATUS.ASSIGNED)
+      .filter((target) => !(target === COMPLAINT_STATUS.RESOLUTION_PROPOSED && row.tasks.length > 0 && access.roles.includes("Owner") && !access.roles.includes("Assigned Resolver"))))];
   return {
     id: row.id,
     trackingId: row.trackingId,
@@ -239,7 +253,7 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
     component: row.component?.name ?? (row.ownedByCcm ? "CCM Queue" : "Unrouted"),
     status,
     priority: row.priority,
-    ownerRole: ownerRoleName(row.ownedByCcm, row.ownerComponent),
+    ...ownerDetails(row.ownedByCcm, row.ownerUserId, row.owner, row.ownerComponent),
     dueDate: row.dueDate?.toISOString() ?? null,
     overdue: isOverdue(row.dueDate, row.status, now),
     outcome: row.outcome,
@@ -266,10 +280,35 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
       status: mapTaskStatus(task.status),
       dueDate: task.dueDate?.toISOString() ?? null,
       assigneeRole: task.assignedResolverId ? "Assigned Resolver" : null,
+      assigneeName: task.assignedResolver?.name ?? null,
+      assigneeTitle: task.component.members.find((member) => member.userId === task.assignedResolverId)?.title ?? null,
+      assigneeMemberRole: task.component.members.find((member) => member.userId === task.assignedResolverId)?.memberRole ?? null,
       canWrite: access.canWriteTask(task.id),
-      remarks: task.remarks.map((remark) => ({ id: remark.id, body: remark.body, createdAt: remark.createdAt.toISOString() })),
+      remarks: task.remarks.map((remark) => {
+        const authorMembership = task.component.members.find((member) => member.userId === remark.authorId);
+        return {
+          id: remark.id,
+          body: remark.body,
+          authorName: remark.author.name,
+          authorRole: "Assigned Resolver",
+          authorTitle: authorMembership?.title ?? null,
+          authorMemberRole: authorMembership?.memberRole ?? null,
+          createdAt: remark.createdAt.toISOString(),
+        };
+      }),
     })),
-    remarks: row.remarks.map((remark) => ({ id: remark.id, body: remark.body, createdAt: remark.createdAt.toISOString() })),
+    remarks: row.remarks.map((remark) => {
+      const authorMembership = row.ownerComponent?.members.find((member) => member.userId === remark.authorId);
+      return {
+        id: remark.id,
+        body: remark.body,
+        authorName: remark.author.name,
+        authorRole: row.ownedByCcm ? "CCM member" : "Owner",
+        authorTitle: authorMembership?.title ?? null,
+        authorMemberRole: authorMembership?.memberRole ?? null,
+        createdAt: remark.createdAt.toISOString(),
+      };
+    }),
     attachments: row.attachments,
   };
 }
@@ -292,6 +331,7 @@ export async function getComplaintIdentity(user: SessionUser, trackingId: string
     return { participants: participants.map((participant) => ({
       kind: participant.kind,
       name: participant.user.name,
+      title: "Student",
       email: participant.user.email,
     })) };
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });

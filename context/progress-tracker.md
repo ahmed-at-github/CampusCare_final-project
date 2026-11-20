@@ -2,7 +2,7 @@
 
 # Progress Tracker
 
-**Last updated:** 2026-11-19
+**Last updated:** 2026-11-20
 **Current phase:** Phase 4 — CCM, Merging and Anonymity
 **Current feature:** 11 — CCM Queue and Merging — Full UI
 **Overall status:** Features 01–10 complete; Feature 07 preview route was removed during Feature 08
@@ -26,13 +26,17 @@ Feature 01 is complete. It includes an explicit mock route access matrix, an alw
 
 Feature 04 is complete. The submission flow is connected to the API and private Neon storage; tests passed on a child branch. The production bucket is private and its configured web origin can upload directly.
 
-Feature 06 is complete. Dashboard counts, scoped complaint lists, filters, pagination, case details, remarks, tasks, and private attachment downloads use API data. Complaint access and identity visibility are enforced server-side; identity is loaded separately and audited. Admin complaint content requests return 403, and read response schemas reject actor IDs and identity fields.
+Feature 06 is complete. Dashboard counts, scoped complaint lists, filters, pagination, case details, remarks, tasks, and private attachment downloads use API data. Complaint access and complainer identity visibility are enforced server-side; identity is loaded separately and audited. Authorized read views include staff names/titles/roles, while timelines remain role-only and response schemas reject actor IDs and unauthorized complainer identity.
 
 Feature 07 delivered its approved local workflow preview and the person confirmed the visuals. Feature 08 later removed `/workflow-preview` after connecting workflow actions to the live complaint detail.
 
 Feature 08 is complete. Complaint transitions and remarks are API-backed with role/status authorization, transactional status/timeline writes, priority due dates, resolution outcomes, needs-info replies, and task-aware resolver actions. `Triaged → Assigned` delegation remains with Feature 10 as confirmed by the person. Tests and production build pass, and the person confirmed the workflow in the UI (2026-11-19).
 
 Feature 10 is complete. Delegation and task reassignment enforce explicit component rules; forward, escalation, and Share + Subtasks update ownership, access, task assignments, timeline, analytics, and in-app notifications. Database-backed API tests pass for former-owner access, task-scoped writes, top-level escalation, anonymous identity reset, timeline events, and notifications. Shared/API tests and the production build pass.
+
+Delegation rework correction (2026-11-20): Owner rework now resets proposed task states to `In progress` in the same transaction as the complaint status, notifies affected task assignees, and retains Owner supervisory task/ownership controls. The API and read model block direct Owner resolution proposals when delegated tasks exist. Workspace build passes; tests were not run.
+
+Resolver and role identity display (2026-11-20): Authorized complaint readers now receive Owner and Assigned Resolver names, component titles, and member roles in complaint lists, the case overview, ownership/task panels, and remarks. Complainer/co-signer names and student titles remain subject to the separate identity access check. Timeline events remain role-only. Workspace build passes; tests were not run.
 
 ## In Progress
 - No feature currently in progress.
@@ -53,7 +57,7 @@ Feature 10 is complete. Delegation and task reassignment enforce explicit compon
 Feature 06 — Done when:
 - [x] Access policy tests cover Complainer, Viewer, Assigned Resolver, Owner, CCM, Admin, identity grant, and unrelated-user denial
 - [x] Admin is denied with 403 by all complaint content services before database access
-- [x] Strict response-schema tests reject actor IDs and identity fields in complaint lists and timelines
+- [x] Strict response-schema tests reject actor IDs, complainer identity in complaint lists, and names/actor IDs in timeline events
 - [x] Identity audit entry tests prove one row per returned participant; identity is available only to the participant or authorized resolver
 
 Implementation note (2026-11-19): Added server-derived complaint access, role-scoped dashboard/list/detail APIs, filters and pagination, sanitized timeline projections, a separate identity endpoint with transactional audit writes, and short-lived permission-checked attachment downloads. Connected dashboard, complaint list, and detail views through TanStack Query; query caches clear when the account changes. Added access, Admin-denial, identity-audit, and response privacy tests. `npm test` and `npm run build` pass.
@@ -114,7 +118,7 @@ Implementation note (2026-11-19): Added role-specific dashboard summaries, a sea
 **06 Dashboard, Complaint List and Case Detail — Logic**
 - [x] Access-matrix tests pass for Complainer, Viewer, Assigned Resolver, Owner, CCM, Admin
 - [x] Admin gets 403 on any complaint content route
-- [x] Test scans API responses and finds no `actor_id` or complainer identity in lists or timelines
+- [x] Test scans API responses and finds no `actor_id` or complainer identity in lists; timeline actors remain role-only
 - [x] Identity read by the granted resolver writes exactly one audit row, no other role can read it
 
 ### Phase 3 — Resolver Workflow

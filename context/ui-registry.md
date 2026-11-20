@@ -38,7 +38,7 @@ Last updated: 2026-11-18
 ### Feature 01 App Shell and Feature 05–06 Read Views
 
 Files: `web/src/components/layout/AppFrame.tsx`, `web/src/components/dashboard/DashboardPreview.tsx`, `web/src/components/complaints/ComplaintPreview.tsx`, `web/src/components/complaints/ComplaintDetailPreview.tsx`, `web/src/components/shared/StatusBadge.tsx`, `web/src/components/landing/HowItWorksSection.tsx`, `web/src/pages/ProtectedPage.tsx`, `web/src/pages/LandingPage.tsx`, `web/src/pages/LoginPage.tsx`, and `web/src/styles.css`
-Last updated: 2026-11-19
+Last updated: 2026-11-20
 
 | Property | Class / pattern |
 | --- | --- |
@@ -71,7 +71,7 @@ Last updated: 2026-11-19
 | Identity detail | Identity loads separately from case detail and appears only when the API grants access; protected identity uses the existing lock icon and muted copy |
 | Admin dashboard | Aggregate counts use the existing stat cards and rows; Admin complaint list/detail requests show the access error state |
 
-**Pattern notes:** The authenticated shell uses a compact role-aware sidebar on desktop and a horizontally scrollable navigation row on small screens. Its header shows the authenticated name and role beside a secondary sign-out button; the user block hides on narrow screens while sign-out remains available. Keep logout errors inline below the header and expose them with `role="alert"`. The app shows centered muted text while restoring a session. The landing and login pages have a top-only public navbar. Dashboard summaries use the existing stat cards and panels; Admin receives aggregate counts only. Complaint list filters wrap on desktop and stack on narrow screens. Pagination places Previous at the left, the live page count in the center, and Next at the right; narrow screens put the count above equal-width buttons. Pagination buttons use inline-flex icon alignment, visible keyboard focus, and a distinct disabled state. Case detail uses a flexible main column and compact action rail, with role-only timeline labels and remarks that do not show author names. Identity is fetched separately and shown only when the API allows it. Loading, empty, and error states reuse the muted text, border, and error tokens. The landing explainer uses three numbered steps, a privacy callout, and a login CTA. Keep all color references tied to tokens in `web/src/styles.css`.
+**Pattern notes:** The authenticated shell uses a compact role-aware sidebar on desktop and a horizontally scrollable navigation row on small screens. Its header shows the authenticated name and role beside a secondary sign-out button; the user block hides on narrow screens while sign-out remains available. Keep logout errors inline below the header and expose them with `role="alert"`. The app shows centered muted text while restoring a session. The landing and login pages have a top-only public navbar. Dashboard summaries use the existing stat cards and panels; Admin receives aggregate counts only. Complaint list filters wrap on desktop and stack on narrow screens. Pagination places Previous at the left, the live page count in the center, and Next at the right; narrow screens put the count above equal-width buttons. Pagination buttons use inline-flex icon alignment, visible keyboard focus, and a distinct disabled state. Case detail uses a flexible main column and compact action rail. Timeline actors stay role-only; authorized complaint readers see staff names, titles, and roles in owner, task, and remark views. Complainer identity is fetched separately and shown only when the API allows it. Loading, empty, and error states reuse the muted text, border, and error tokens. The landing explainer uses three numbered steps, a privacy callout, and a login CTA. Keep all color references tied to tokens in `web/src/styles.css`.
 
 ### Landing How It Works Section
 
@@ -113,7 +113,7 @@ Last updated: 2026-11-18
 ### Complaint Workflow Actions
 
 File: `web/src/components/complaints/ComplaintDetailPreview.tsx` and workflow styles in `web/src/styles.css`
-Last updated: 2026-11-19
+Last updated: 2026-11-20
 
 | Property | Class / pattern |
 | --- | --- |
@@ -127,7 +127,7 @@ Last updated: 2026-11-19
 | Shadow | Shared `.panel` shadow |
 | Accent usage | Accent identifies the selected action; errors use the shared error token; buttons use shared variants |
 
-**Pattern notes:** Actions are derived from server authorization hints and rechecked by the API. Keep fields grouped under the selected action, use existing `.field-block` styles, show mutation errors in the error token, and preserve the stacked layout on narrow screens. On phones, stack and center the workflow footer status and confirmation button; keep the button label on one line. Resolver actions identify the writable task they update.
+**Pattern notes:** Actions are derived from server authorization hints and rechecked by the API. Keep fields grouped under the selected action, use existing `.field-block` styles, show mutation errors in the error token, and preserve the stacked layout on narrow screens. On phones, stack and center the workflow footer status and confirmation button; keep the button label on one line. Resolver actions identify the writable task they update. Rework returns proposed tasks to `In progress`; the Owner retains task reassignment and ownership controls while the assigned resolver resumes operational work.
 
 ### Login Card
 
@@ -646,7 +646,7 @@ Validation appears beside the affected control after the first submit attempt. R
 ### Ownership and Task Controls
 
 File: `web/src/components/complaints/ComplaintOwnershipPreview.tsx` and ownership styles in `web/src/styles.css`
-Last updated: 2026-11-19
+Last updated: 2026-11-20
 
 | Property | Class / pattern |
 | --- | --- |
@@ -660,4 +660,4 @@ Last updated: 2026-11-19
 | Shadow | Shared `var(--shadow-card)` on dialog |
 | Accent usage | Info tokens identify task status; errors use the shared workflow error token |
 
-**Pattern notes:** Ownership actions are API-backed and are shown only when the server grants ownership control. Use the responsive action grid: two columns on narrow screens, one column on very small screens, with wrapping labels kept inside the card. Dialogs use the shared panel and button patterns. Component and resolver choices come from authorized server data; display roles and titles without exposing personal identity. After a successful change, refresh complaint data so access and task state match the server.
+**Pattern notes:** Ownership actions are API-backed and are shown only when the server grants ownership control. Use the responsive action grid: two columns on narrow screens, one column on very small screens, with wrapping labels kept inside the card. Dialogs use the shared panel and button patterns. Authorized complaint readers see names, component titles, and roles for the Owner and Assigned Resolvers in ownership, people, task, and remark views. Student names remain behind the identity access check. Keep timeline actor labels role-only. After a successful change, refresh complaint data so access and task state match the server.

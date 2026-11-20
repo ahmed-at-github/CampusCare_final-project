@@ -142,8 +142,8 @@ Builds the read-side screens with mock data for every role.
 **UI:**
 
 - `/dashboard`, role-based: student sees own cases, resolver sees assigned cases, owner sees owned cases, CCM sees the triage queue count, Admin sees system-wide counts only (no case content)
-- `/complaints` list with filters (status, priority, component, overdue). Rows show status badge, owner role, due date, overdue flag
-- `/complaints/[id]` case detail: status, owner role, priority, due date and overdue flag, timeline (role labels only, never names), task cards, remarks thread, resolution block, attachments list, identity card (visible only in the mock "chosen resolver" state)
+- `/complaints` list with filters (status, priority, component, overdue). Rows show status badge, authorized Owner name and title with role, due date, and overdue flag
+- `/complaints/[id]` case detail: status, authorized Owner name and title with role, priority, due date and overdue flag, timeline (role labels only, never names), task cards and remarks with authorized staff names/titles and roles, resolution block, attachments list, identity card (visible only in the mock "chosen resolver" state)
 - Role-specific action bar with visible but inert buttons (resolver actions, owner actions, student actions)
 - A mock state switcher on the detail page to preview every status and role
 
@@ -158,10 +158,10 @@ Wires the read side and builds the central access policy.
 **Logic:**
 
 - `services/access.ts` `resolveComplaintAccess(userId, complaintId)` returning roles, `canRead`, `canWriteTask`, `canOwnerAct`, `canSeeIdentity`. Admin never gets content access
-- `GET /api/dashboard` (role-based summaries; Admin gets aggregate counts only), `GET /api/complaints` (filters; never includes identity or `actor_id`), `GET /api/complaints/:id`
+- `GET /api/dashboard` (role-based summaries; Admin gets aggregate counts only), `GET /api/complaints` (filters; may include authorized staff attribution, never complainer identity or `actor_id`), `GET /api/complaints/:id`
 - Case detail identity rule: for anonymous complaints, identity appears only for the single granted resolver, only in this view, and every read writes to `identity_access_audit`
 - Overdue flag computed at read time from `due_date` and `status`
-- Timeline and remarks responses expose role labels only. Remark authors are shown by role, never by user id 
+- Timeline actors are role-only and never expose names or `actor_id`. Authorized complaint detail/task/remark views may include staff names, titles, and member roles; complainer identity remains separately access-controlled
 - `GET /api/complaints/:id/attachments/:attachmentId/download`: access check first, then a presigned GET URL from Neon (S3 SDK, expiresIn 60). Never store or log the URL
 - Replace the screen mocks with API calls
 
@@ -171,7 +171,7 @@ Wires the read side and builds the central access policy.
 
 - Access-matrix tests pass for Complainer, Viewer, Assigned Resolver, Owner, CCM, and Admin
 - Admin gets 403 on any complaint content route
-- A test scans API responses and finds no `actor_id` or complainer identity in lists or timelines
+- Tests verify responses never expose `actor_id`, lists never include complainer identity, timelines remain role-only, and detail identity is returned only under the separate access policy
 - An identity read by the granted resolver writes exactly one audit row, and no other role can read it
 
 ---
@@ -187,7 +187,7 @@ Builds a separate interactive workflow preview using local mock data. The previe
 - Triage panel: priority selector with a live due-date preview (from shared rules), Triage, Request info, and Reject-with-reason (required reason)
 - Needs-info exchange: owner/resolver request form, and the student's reply box
 - Resolver tools: Start work, add remark, Propose resolution form (what was decided, action to be taken, by when)
-- Owner decision: Approve (Resolved), Reject (reason required), Request rework (with a remark), Close
+- Owner decision: Approve (Resolved), Reject (reason required), Request rework (with a remark), Close. Rework resets proposed task states to `In progress` and notifies affected resolvers; direct Owner proposals are only available when no delegated tasks exist.
 - Include mock controls for every other shared transition, including merge, forward, escalation, Admin reassignment, reopen, appeal, and resuming after a reply
 - Actions update local preview state and timeline only; they do not call the API
 - Controls appear only for roles and statuses allowed by the shared transition table, in the mock state switcher

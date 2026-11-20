@@ -168,8 +168,9 @@ if (!parsed.success) {
 **Rules:**
 
 - Response schemas are an allowlist — build the response by mapping to a DTO, then parse it with the response schema
-- This is how identity fields and `actor_id` stay out of responses by construction
-- Never include identity fields, `actor_id`, or other internal fields in any response schema
+- Response DTOs may include staff names, titles, and component member roles when the viewer is authorized to read the complaint
+- Complainer and co-signer identity is governed by the separate identity-access policy; never include it in complaint lists or expose it to unauthorized viewers
+- Never include `actor_id` or other internal fields in a response schema. Timeline actors remain role-only
 
 ---
 

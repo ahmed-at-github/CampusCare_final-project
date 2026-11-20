@@ -141,12 +141,28 @@ export async function applyComplaintTransition(user: SessionUser, trackingId: st
       throw new AppError(400, "INVALID_TRANSITION_PAYLOAD", "This action does not apply to a task");
     }
 
+    if (actorRole === "Owner" && to === COMPLAINT_STATUS.RESOLUTION_PROPOSED && complaint.tasks.length > 0) {
+      throw new AppError(409, "TASKS_REQUIRE_RESOLVERS", "Assigned tasks must be proposed by their resolvers before the Owner can review the case");
+    }
+
+    const reworkTaskIds = from === COMPLAINT_STATUS.RESOLUTION_PROPOSED && to === COMPLAINT_STATUS.IN_PROGRESS
+      ? complaint.tasks.filter((task) => task.status === "ResolutionProposed").map((task) => task.id)
+      : [];
+
     for (const taskWrite of taskWrites) {
       const changed = await tx.complaintTask.updateMany({
         where: { id: taskWrite.id, complaintId: complaint.id, status: taskWrite.expected, assignedResolverId: user.id },
         data: { status: taskWrite.next },
       });
       if (changed.count !== 1) throw new AppError(409, "TASK_STATUS_CHANGED", "This task has already changed");
+    }
+
+    if (reworkTaskIds.length) {
+      const reset = await tx.complaintTask.updateMany({
+        where: { complaintId: complaint.id, id: { in: reworkTaskIds }, status: "ResolutionProposed" },
+        data: { status: "InProgress" },
+      });
+      if (reset.count !== reworkTaskIds.length) throw new AppError(409, "TASK_STATUS_CHANGED", "A task changed while rework was being requested. Refresh and try again.");
     }
 
     const priority = payload.priority ?? complaint.priority;
@@ -220,6 +236,7 @@ export async function applyComplaintTransition(user: SessionUser, trackingId: st
         ...new Set([
           ...(await tx.complaintParticipant.findMany({ where: { complaintId: complaint.id }, select: { userId: true } })).map((participant) => participant.userId),
           ...(complaint.ownerUserId ? [complaint.ownerUserId] : []),
+          ...(reworkTaskIds.length ? (await tx.complaintTask.findMany({ where: { complaintId: complaint.id, id: { in: reworkTaskIds } }, select: { assignedResolverId: true } })).flatMap((task) => task.assignedResolverId ? [task.assignedResolverId] : []) : []),
         ]),
       ],
     };

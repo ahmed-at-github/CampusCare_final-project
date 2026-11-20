@@ -162,7 +162,7 @@ export async function getOwnershipOptions(user: SessionUser, trackingId: string)
         members: {
           where: { user: { isActive: true } },
           orderBy: [{ memberRole: "asc" }, { title: "asc" }],
-          select: { userId: true, title: true, memberRole: true },
+          select: { userId: true, title: true, memberRole: true, user: { select: { name: true } } },
         },
         delegationRules: { where: { fromMemberRole: "senior_resolver" }, select: { toMemberRole: true } },
       },
@@ -177,7 +177,7 @@ export async function getOwnershipOptions(user: SessionUser, trackingId: string)
         seniorResolverId: senior?.userId ?? null,
         seniorResolverTitle: senior?.title ?? null,
         resolvers: component.members.filter((member) => component.delegationRules.some((rule) => rule.toMemberRole === member.memberRole))
-          .map((member) => ({ id: member.userId, title: member.title, memberRole: member.memberRole })),
+          .map((member) => ({ id: member.userId, name: member.user.name, title: member.title, memberRole: member.memberRole })),
       };
     }) };
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
