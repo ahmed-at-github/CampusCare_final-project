@@ -1,0 +1,26 @@
+import { app } from "./app.js";
+import { config } from "./config.js";
+import { sessionPool } from "./auth/session.js";
+import { closeDatabase } from "./services/shutdown.js";
+import { startOrphanAttachmentCleanupJob } from "./jobs/orphanAttachments.js";
+
+const server = app.listen(config.API_PORT, () => {
+  console.log(`API listening on port ${config.API_PORT} (${config.NODE_ENV})`);
+});
+const orphanCleanupTask = startOrphanAttachmentCleanupJob();
+
+let closing = false;
+async function shutdown(signal: string) {
+  if (closing) return;
+  closing = true;
+  console.log(`Received ${signal}; shutting down`);
+  orphanCleanupTask.stop();
+  server.close(async (error) => {
+    if (error) console.error("HTTP server shutdown failed");
+    await Promise.allSettled([closeDatabase(), sessionPool.end()]);
+    process.exit(error ? 1 : 0);
+  });
+}
+
+process.on("SIGINT", () => void shutdown("SIGINT"));
+process.on("SIGTERM", () => void shutdown("SIGTERM"));

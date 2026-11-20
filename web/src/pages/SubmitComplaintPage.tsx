@@ -1,0 +1,210 @@
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { ArrowRight, Bot, CircleHelp, FileText, LockKeyhole, Paperclip, ShieldCheck, Sparkles, Trash2, UploadCloud } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import type { ComplaintCategory, SelectableComponent } from "@cmp3/shared";
+import { getComponentResolvers, getSelectableComponents, submitComplaint, uploadAttachment } from "../api/complaints";
+import { Button } from "../components/ui/button";
+import { useToast } from "../components/shared/ToastProvider";
+
+type Category = ComplaintCategory;
+type PriorityHint = "Low" | "Medium" | "High" | "Critical";
+type MockFile = { id: string; file: File; attachmentId?: string };
+const allowedTypes = ["application/pdf", "image/png", "image/jpeg", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+const maxFileSize = 10 * 1024 * 1024;
+const formatSize = (bytes: number) => bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+
+export function SubmitComplaintPage() {
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+  const [category, setCategory] = useState<Category>("Academic");
+  const [componentId, setComponentId] = useState("");
+  const [components, setComponents] = useState<SelectableComponent[]>([]);
+  const [componentsLoading, setComponentsLoading] = useState(true);
+  const [resolvers, setResolvers] = useState<Array<{ id: string; name: string; title: string }>>([]);
+  const [resolversLoading, setResolversLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState<PriorityHint | "">("");
+  const [files, setFiles] = useState<MockFile[]>([]);
+  const [fileError, setFileError] = useState("");
+  const [anonymous, setAnonymous] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [resolver, setResolver] = useState("");
+  const [publicOptIn, setPublicOptIn] = useState(false);
+  const [alreadyRaised, setAlreadyRaised] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [validationAttempted, setValidationAttempted] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const anonymousValid = !anonymous || (acknowledged && (category === "Not sure" || Boolean(resolver)));
+  const descriptionError = description.trim().length === 0
+    ? "Enter the details of your complaint."
+    : description.trim().length < 150 ? `Add at least ${150 - description.trim().length} more characters (150 minimum).`
+    : description.trim().length > 20_000 ? "Keep your complaint under 20,000 characters." : "";
+  const componentError = category !== "Not sure" && !componentsLoading && !componentId ? `Choose a ${category === "Academic" ? "department or academic body" : "office"}.` : "";
+  const acknowledgementError = anonymous && !acknowledged ? "Confirm that you understand how your identity will be shared." : "";
+  const resolverError = anonymous && category !== "Not sure" && !resolversLoading && !resolver ? "Choose one resolver who can see your identity." : "";
+  const valid = !descriptionError && !componentError && anonymousValid && !componentsLoading && !resolversLoading;
+
+  useEffect(() => {
+    if (category === "Not sure") {
+      setComponents([]);
+      setComponentId("");
+      setComponentsLoading(false);
+      return;
+    }
+    let active = true;
+    setComponentsLoading(true);
+    setLoadError("");
+    getSelectableComponents(category)
+      .then((result) => {
+        if (!active) return;
+        setComponents(result.components);
+        setComponentId((current) => result.components.some((item) => item.id === current)
+          ? current
+          : result.components.find((item) => item.id === result.departmentComponentId)?.id ?? result.components[0]?.id ?? "");
+      })
+      .catch((error: unknown) => { if (active) setLoadError(error instanceof Error ? error.message : "Couldn’t load the available components."); })
+      .finally(() => { if (active) setComponentsLoading(false); });
+    return () => { active = false; };
+  }, [category]);
+
+  useEffect(() => {
+    if (!anonymous || category === "Not sure" || !componentId) {
+      setResolvers([]);
+      setResolversLoading(false);
+      return;
+    }
+    let active = true;
+    setResolversLoading(true);
+    setLoadError("");
+    getComponentResolvers(componentId)
+      .then((result) => { if (active) setResolvers(result.resolvers); })
+      .catch((error: unknown) => { if (active) setLoadError(error instanceof Error ? error.message : "Couldn’t load resolvers for this component."); })
+      .finally(() => { if (active) setResolversLoading(false); });
+    return () => { active = false; };
+  }, [anonymous, category, componentId]);
+
+  function changeCategory(value: Category) {
+    setCategory(value);
+    setComponentId("");
+    setResolver("");
+    setAcknowledged(false);
+  }
+
+  function changeComponent(value: string) {
+    setComponentId(value);
+    setResolver("");
+  }
+
+  function processFiles(selected: File[]) {
+    if (!selected.length) return;
+    const mimeByExtension = (name: string) => {
+      const extension = name.toLowerCase().split(".").at(-1);
+      if (extension === "pdf") return "application/pdf";
+      if (extension === "png") return "image/png";
+      if (extension === "jpg" || extension === "jpeg") return "image/jpeg";
+      if (extension === "docx") return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+      return "";
+    };
+    const invalidType = selected.find((file) => {
+      const inferredType = mimeByExtension(file.name);
+      return !allowedTypes.includes(inferredType) || (file.type && file.type !== inferredType);
+    });
+    if (invalidType) { setFileError(`${invalidType.name} isn’t a supported file. Add a PDF, PNG, JPG, or DOCX.`); return; }
+    const emptyFile = selected.find((file) => file.size === 0);
+    if (emptyFile) { setFileError(`${emptyFile.name} is empty. Choose a file with content.`); return; }
+    const tooLarge = selected.find((file) => file.size > maxFileSize);
+    if (tooLarge) { setFileError(`${tooLarge.name} is larger than the 10 MB limit.`); return; }
+    if (files.length + selected.length > 5) { setFileError("You can attach up to 5 files. Remove a file before adding more."); return; }
+    setFileError("");
+    setFiles((current) => [...current, ...selected.map((file) => ({ id: `${file.name}-${file.lastModified}-${Math.random()}`, file }))]);
+  }
+
+  function addFiles(event: ChangeEvent<HTMLInputElement>) {
+    processFiles(Array.from(event.target.files ?? []));
+    event.target.value = "";
+  }
+
+  function removeFile(id: string) {
+    setFiles((current) => current.filter((item) => item.id !== id));
+    setFileError("");
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setValidationAttempted(true);
+    if (!valid || isSubmitting) return;
+    setIsSubmitting(true);
+    setSubmitError("");
+    try {
+      const attachmentIds: string[] = [];
+      for (const entry of files) {
+        const attachmentId = entry.attachmentId ?? await uploadAttachment(entry.file);
+        attachmentIds.push(attachmentId);
+        if (!entry.attachmentId) setFiles((current) => current.map((item) => item.id === entry.id ? { ...item, attachmentId } : item));
+      }
+      const complaint = await submitComplaint({
+        category,
+        componentId: category === "Not sure" ? null : componentId,
+        description,
+        priorityHint: priority || null,
+        isAnonymous: anonymous,
+        identityResolverId: anonymous && category !== "Not sure" ? resolver : null,
+        anonymityAcknowledged: anonymous && acknowledged,
+        publicOptIn,
+        flaggedAlreadyRaised: alreadyRaised,
+        attachmentIds,
+      });
+      showToast({ kind: "success", message: `Complaint submitted successfully. Tracking ID: ${complaint.trackingId}` });
+      navigate(`/complaints/${complaint.id}`, { state: { trackingId: complaint.trackingId } });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Your complaint could not be submitted. Please try again.";
+      setSubmitError(message);
+      showToast({ kind: "error", message });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return <main className="page-shell submit-page">
+    <div className="page-heading submit-heading"><div><span className="eyebrow"><i className="eyebrow-dot" />STUDENT SERVICES</span><h1>Submit a complaint</h1><p>Share what happened and we’ll help get it to the right team.</p></div><span className="secure-note"><LockKeyhole size={14} /> Your report is private</span></div>
+    {(loadError || submitError) && <div className="file-error" role="alert">{submitError || loadError}</div>}
+    <form className="submit-layout" onSubmit={submit}>
+      <div className="submit-main-column">
+        <section className="submit-card">
+          <div className="submit-section-heading"><span className="submit-step">1</span><div><h2>Where should this go?</h2><p>Choose the category that best describes your concern.</p></div></div>
+          <div className="category-options" role="radiogroup" aria-label="Complaint category">
+            {(["Academic", "Administration", "Not sure"] as Category[]).map((item) => <button type="button" role="radio" aria-checked={category === item} className={`category-option ${category === item ? "is-selected" : ""}`} key={item} onClick={() => changeCategory(item)}><span className="category-radio" /> <span><b>{item}</b><small>{item === "Academic" ? "Courses, exams, departments" : item === "Administration" ? "University services and offices" : "CCM will help route your case"}</small></span></button>)}
+          </div>
+          {category === "Not sure" ? <div className="route-note"><CircleHelp size={17} /><span><b>We’ll help find the right team.</b><small>Your complaint will go to the Complaint Coordination Mechanism (CCM) for review.</small></span></div> : <div className="field-block"><label htmlFor="complaint-component">Choose a {category === "Academic" ? "department or academic body" : "office"}<span className="required-mark"> *</span></label><select id="complaint-component" value={componentId} onChange={(event) => changeComponent(event.target.value)} aria-invalid={validationAttempted && Boolean(componentError)} aria-describedby={validationAttempted && componentError ? "component-error" : undefined} disabled={componentsLoading || components.length === 0}>{components.length === 0 && <option value="">{componentsLoading ? "Loading components…" : "No components available"}</option>}{components.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>{validationAttempted && componentError ? <small id="component-error" className="validation-error">{componentError}</small> : <small className="field-help">{category === "Academic" ? "Your department is selected by default. You can choose another relevant academic body." : "Select the administration office most relevant to your concern."}</small>}</div>}
+        </section>
+
+        <section className="submit-card">
+          <div className="submit-section-heading"><span className="submit-step">2</span><div><h2>Tell us what happened</h2><p>Include the key details so the team can understand your concern.</p></div></div>
+          <div className="field-block"><label htmlFor="complaint-description">Complaint details<span className="required-mark"> *</span></label><textarea id="complaint-description" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe what happened, when it happened, and how it affected you…" rows={6} minLength={150} maxLength={20_000} aria-invalid={validationAttempted && Boolean(descriptionError)} aria-describedby={validationAttempted && descriptionError ? "description-error" : "description-count"} />{validationAttempted && descriptionError && <small id="description-error" className="validation-error">{descriptionError}</small>}<div className="field-footer"><small>Provide at least 150 characters so the team has enough context.</small><small id="description-count">{description.trim().length} / 150 minimum · 20,000 maximum</small></div></div>
+          <div className="field-block priority-field"><label htmlFor="priority-hint">Priority hint <span className="optional-mark">Optional</span></label><select id="priority-hint" value={priority} onChange={(event) => setPriority(event.target.value as PriorityHint | "")}><option value="">No suggestion</option>{(["Low", "Medium", "High", "Critical"] as PriorityHint[]).map((item) => <option key={item}>{item}</option>)}</select><small className="field-help">This is only a suggestion. The case owner will set the actual priority.</small></div>
+          <div className="field-block"><div className="upload-label"><label>Attachments <span className="optional-mark">Optional</span></label><span>Up to 5 files · 10 MB each</span></div><button type="button" className="upload-dropzone" onClick={() => fileInput.current?.click()} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); processFiles(Array.from(event.dataTransfer.files)); }}><span className="upload-icon"><UploadCloud size={19} /></span><span><b>Choose files or drag them here</b><small>PDF, PNG, JPG, or DOCX</small></span><span className="upload-browse">Browse files</span></button><input ref={fileInput} className="visually-hidden" type="file" accept=".pdf,.png,.jpg,.jpeg,.docx,application/pdf,image/png,image/jpeg,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple onChange={addFiles} aria-label="Choose attachments" />{fileError && <p className="file-error" role="alert">{fileError}</p>}{files.length > 0 && <ul className="file-list">{files.map(({ id, file }) => <li key={id}><span className="file-icon"><FileText size={16} /></span><span className="file-details"><b>{file.name}</b><small>{formatSize(file.size)}</small></span><button type="button" className="remove-file" aria-label={`Remove ${file.name}`} onClick={() => removeFile(id)}><Trash2 size={15} /></button></li>)}</ul>}</div>
+        </section>
+
+        <section className="submit-card">
+          <div className="submit-section-heading"><span className="submit-step">3</span><div><h2>Choose how to share</h2><p>You stay in control of who can see your identity.</p></div></div>
+          <div className="identity-options" role="radiogroup" aria-label="Identity preference">{[false, true].map((value) => <button type="button" key={String(value)} role="radio" aria-checked={anonymous === value} className={`identity-option ${anonymous === value ? "is-selected" : ""}`} onClick={() => { setAnonymous(value); setAcknowledged(false); setResolver(""); }}><span className="category-radio" /><span className="identity-icon">{value ? <ShieldCheck size={17} /> : <FileText size={17} />}</span><span><b>{value ? "Submit anonymously" : "Submit with my name"}</b><small>{value ? "Your identity is hidden from complaint handlers" : "Your name is shared with the team reviewing your case"}</small></span></button>)}</div>
+          {anonymous && <div className="anonymous-details"><div className="privacy-callout"><ShieldCheck size={18} /><p><b>Your identity stays private.</b> It will be hidden from resolvers, the Owner, and CCM, except for one resolver you choose. For “Not sure,” you’ll choose after CCM routes your complaint.</p></div><label className="checkbox-row acknowledgement"><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} aria-invalid={validationAttempted && Boolean(acknowledgementError)} aria-describedby={validationAttempted && acknowledgementError ? "acknowledgement-error" : undefined} /><span>I understand how my identity will be shared.</span></label>{validationAttempted && acknowledgementError && <small id="acknowledgement-error" className="validation-error">{acknowledgementError}</small>}{category === "Not sure" ? <div className="route-note anonymous-route"><CircleHelp size={16} /><span><b>You’ll choose a resolver later.</b><small>After CCM routes your case, you’ll be asked to select one resolver who can see your identity.</small></span></div> : <div className="field-block resolver-field"><label htmlFor="identity-resolver">Choose one resolver to see your identity<span className="required-mark"> *</span></label><select id="identity-resolver" value={resolver} onChange={(event) => setResolver(event.target.value)} aria-invalid={validationAttempted && Boolean(resolverError)} aria-describedby={validationAttempted && resolverError ? "resolver-error" : undefined} disabled={resolversLoading || resolvers.length === 0}><option value="">{resolversLoading ? "Loading resolvers…" : "Select a resolver"}</option>{resolvers.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.title}</option>)}</select>{validationAttempted && resolverError && <small id="resolver-error" className="validation-error">{resolverError}</small>}</div>}</div>}
+        </section>
+
+        <section className="submit-card submit-options-card">
+          <div className="submit-section-heading"><span className="submit-step">4</span><div><h2>Additional options</h2><p>These choices are optional and can help your case.</p></div></div>
+          <label className="checkbox-row"><input type="checkbox" checked={publicOptIn} onChange={(event) => setPublicOptIn(event.target.checked)} /><span><b>Allow on public dashboard</b><small>Share a sanitized version with the university community. Your identity and complaint details stay private.</small></span><span className="default-off">Off by default</span></label>
+          <label className="checkbox-row"><input type="checkbox" checked={alreadyRaised} onChange={(event) => setAlreadyRaised(event.target.checked)} /><span><b>Is this already raised?</b><small>Flag this for the case owner to review for a possible merge with an existing complaint.</small></span></label>
+        </section>
+      </div>
+
+      <aside className="submit-aside">
+        <section className="submit-card assistant-card"><span className="assistant-icon"><Sparkles size={18} /></span><div className="assistant-title"><h2>Writing assistant</h2><span className="coming-soon">Coming soon</span></div><p>Get help making your complaint clear and complete. Your words stay yours to review and edit.</p><div className="assistant-actions"><button type="button" disabled><Bot size={15} /> Rewrite for clarity</button><button type="button" disabled><CircleHelp size={15} /> Find missing details</button><button type="button" disabled><ShieldCheck size={15} /> Check anonymity</button></div><small className="assistant-disabled"><LockKeyhole size={12} /> Assistant isn’t available in this preview</small></section>
+        <section className="submit-card privacy-card"><div className="privacy-card-title"><LockKeyhole size={15} /><h2>Your privacy matters</h2></div><p>Only the people responsible for reviewing your case can access its details. You can follow progress anytime from your dashboard.</p><Link to="/public">Learn how privacy works <ArrowRight size={13} /></Link></section>
+        <div className="submit-actions"><Button type="submit" className="submit-button" disabled={isSubmitting}>{isSubmitting ? "Submitting…" : "Submit complaint"} {!isSubmitting && <ArrowRight size={15} />}</Button><p><Paperclip size={13} /> You can review your details before they’re shared.</p><small>Your complaint and attachments are submitted securely.</small></div>
+      </aside>
+    </form>
+  </main>;
+}

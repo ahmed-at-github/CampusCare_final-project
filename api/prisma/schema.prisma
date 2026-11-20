@@ -1,0 +1,475 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SystemRole {
+  user
+  ccm
+  admin
+
+  @@map("system_role")
+}
+
+enum MemberRole {
+  senior_resolver
+  resolver
+
+  @@map("member_role")
+}
+
+enum ComplaintCategory {
+  Academic
+  Administration
+  NotSure @map("Not sure")
+
+  @@map("complaint_category")
+}
+
+enum ComplaintPriority {
+  Critical
+  High
+  Medium
+  Low
+
+  @@map("complaint_priority")
+}
+
+enum ComplaintStatus {
+  Submitted
+  Triaged
+  Assigned
+  InProgress              @map("In progress")
+  NeedsInfoFromStudent    @map("Needs info from student")
+  ResolutionProposed      @map("Resolution proposed")
+  Closed
+  MergedDuplicate         @map("Merged (duplicate)")
+  Reopened
+  Appealed
+
+  @@map("complaint_status")
+}
+
+enum ComplaintOutcome {
+  Resolved
+  Rejected
+
+  @@map("complaint_outcome")
+}
+
+enum ParticipantKind {
+  complainer
+  cosigner
+
+  @@map("participant_kind")
+}
+
+enum RevealGrantStatus {
+  pending
+  granted
+  revoked
+
+  @@map("reveal_grant_status")
+}
+
+enum ComplaintTaskStatus {
+  Assigned
+  InProgress         @map("In progress")
+  ResolutionProposed @map("Resolution proposed")
+
+  @@map("complaint_task_status")
+}
+
+enum ComplaintViewerReason {
+  shared
+  escalated_from
+  ccm_routing_metadata
+
+  @@map("complaint_viewer_reason")
+}
+
+enum TimelineEventType {
+  status_changed
+  delegated
+  forwarded
+  escalated
+  shared
+  merged
+  owner_reassigned
+  priority_changed
+  resolved
+  reopened
+  appealed
+
+  @@map("timeline_event_type")
+}
+
+enum AttachmentStatus {
+  pending
+  uploaded
+  attached
+  rejected
+
+  @@map("attachment_status")
+}
+
+enum NotificationChannel {
+  in_app
+  email
+  sms
+  push
+
+  @@map("notification_channel")
+}
+
+model User {
+  id                    String   @id @default(uuid()) @db.Uuid
+  email                 String   @unique @db.VarChar(255)
+  name                  String   @db.VarChar(160)
+  passwordHash          String   @map("password_hash") @db.Text
+  systemRole            SystemRole @default(user) @map("system_role")
+  departmentComponentId String?  @map("department_component_id") @db.Uuid
+  facultyComponentId    String?  @map("faculty_component_id") @db.Uuid
+  isActive              Boolean  @default(true) @map("is_active")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  departmentComponent Component? @relation("user_department", fields: [departmentComponentId], references: [id], onDelete: SetNull)
+  facultyComponent    Component? @relation("user_faculty", fields: [facultyComponentId], references: [id], onDelete: SetNull)
+  componentMemberships ComponentMember[]
+  ownedComplaints     Complaint[] @relation("complaint_owner")
+  participants        ComplaintParticipant[]
+  revealGrants        IdentityRevealGrant[] @relation("reveal_resolver")
+  identityAccesses    IdentityAccessAudit[] @relation("identity_accessor")
+  assignedTasks       ComplaintTask[] @relation("task_assignee")
+  complaintViews      ComplaintViewer[]
+  timelineEvents      ComplaintTimelineEvent[]
+  remarks             ComplaintRemark[]
+  uploads             Attachment[]
+  notifications       Notification[]
+  notificationPreferences NotificationPreference?
+
+  @@index([departmentComponentId])
+  @@index([facultyComponentId])
+  @@index([systemRole, isActive])
+  @@map("users")
+}
+
+model Layer {
+  id         String      @id @default(uuid()) @db.Uuid
+  name       String      @unique @db.VarChar(80)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  components Component[]
+
+  @@map("layers")
+}
+
+model Component {
+  id                String   @id @default(uuid()) @db.Uuid
+  layerId           String   @map("layer_id") @db.Uuid
+  parentComponentId String?  @map("parent_component_id") @db.Uuid
+  name              String   @db.VarChar(160)
+  rankLevel         Int      @map("rank_level")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  layer             Layer      @relation(fields: [layerId], references: [id], onDelete: Restrict)
+  parent            Component? @relation("component_hierarchy", fields: [parentComponentId], references: [id], onDelete: SetNull)
+  children          Component[] @relation("component_hierarchy")
+  members           ComponentMember[]
+  delegationRules   DelegationRule[]
+  departmentUsers   User[] @relation("user_department")
+  facultyUsers      User[] @relation("user_faculty")
+  originalComplaints Complaint[] @relation("complaint_original_component")
+  currentComplaints Complaint[] @relation("complaint_current_component")
+  ownedComplaints   Complaint[] @relation("complaint_owner_component")
+  tasks             ComplaintTask[]
+
+  @@unique([layerId, name])
+  @@index([parentComponentId])
+  @@index([layerId, rankLevel])
+  @@map("components")
+}
+
+model ComponentMember {
+  id                String     @id @default(uuid()) @db.Uuid
+  componentId       String     @map("component_id") @db.Uuid
+  userId            String     @map("user_id") @db.Uuid
+  memberRole        MemberRole @map("member_role")
+  title             String     @db.VarChar(120)
+  isAppealsReviewer Boolean    @default(false) @map("is_appeals_reviewer")
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  component Component @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([componentId, userId])
+  @@index([userId, memberRole])
+  @@map("component_members")
+}
+
+model DelegationRule {
+  id             String     @id @default(uuid()) @db.Uuid
+  componentId    String     @map("component_id") @db.Uuid
+  fromMemberRole MemberRole @map("from_member_role")
+  toMemberRole   MemberRole @map("to_member_role")
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  component Component @relation(fields: [componentId], references: [id], onDelete: Cascade)
+
+  @@unique([componentId, fromMemberRole, toMemberRole])
+  @@index([componentId])
+  @@map("delegation_rules")
+}
+
+model Complaint {
+  id                   String            @id @default(uuid()) @db.Uuid
+  trackingId           String            @unique @map("tracking_id") @db.VarChar(40)
+  category             ComplaintCategory
+  originalComponentId  String?           @map("original_component_id") @db.Uuid
+  componentId          String?           @map("component_id") @db.Uuid
+  description          String            @db.Text
+  priorityHint         ComplaintPriority? @map("priority_hint")
+  priority             ComplaintPriority?
+  dueDate              DateTime?         @map("due_date") @db.Timestamptz(6)
+  status               ComplaintStatus   @default(Submitted)
+  resumeStatus         ComplaintStatus?  @map("resume_status")
+  outcome              ComplaintOutcome?
+  resolutionText       String?           @map("resolution_text") @db.Text
+  resolutionReason     String?           @map("resolution_reason") @db.Text
+  ownerUserId          String?           @map("owner_user_id") @db.Uuid
+  ownerComponentId     String?           @map("owner_component_id") @db.Uuid
+  ownedByCcm           Boolean           @default(false) @map("owned_by_ccm")
+  isAnonymous          Boolean           @map("is_anonymous")
+  publicOptIn          Boolean           @default(false) @map("public_opt_in")
+  flaggedAlreadyRaised Boolean           @default(false) @map("flagged_already_raised")
+  mergedIntoId         String?           @map("merged_into_id") @db.Uuid
+  closedAt             DateTime?         @map("closed_at") @db.Timestamptz(6)
+  createdAt            DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  originalComponent Component? @relation("complaint_original_component", fields: [originalComponentId], references: [id], onDelete: SetNull)
+  component         Component? @relation("complaint_current_component", fields: [componentId], references: [id], onDelete: SetNull)
+  owner             User?      @relation("complaint_owner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  ownerComponent    Component? @relation("complaint_owner_component", fields: [ownerComponentId], references: [id], onDelete: SetNull)
+  mergedInto        Complaint? @relation("complaint_merge", fields: [mergedIntoId], references: [id], onDelete: SetNull)
+  mergedComplaints  Complaint[] @relation("complaint_merge")
+  participants      ComplaintParticipant[]
+  identityAudits    IdentityAccessAudit[]
+  tasks             ComplaintTask[]
+  viewers           ComplaintViewer[]
+  timelineEvents    ComplaintTimelineEvent[]
+  remarks           ComplaintRemark[]
+  attachments       Attachment[]
+  overdueNotifications OverdueNotification[]
+  notifications     Notification[]
+
+  @@index([componentId, status, createdAt])
+  @@index([ownerUserId, status, createdAt])
+  @@index([ownerComponentId, status, createdAt])
+  @@index([status, dueDate])
+  @@index([createdAt, id])
+  @@index([mergedIntoId])
+  @@map("complaints")
+}
+
+model ComplaintParticipant {
+  id          String          @id @default(uuid()) @db.Uuid
+  complaintId String          @map("complaint_id") @db.Uuid
+  userId      String          @map("user_id") @db.Uuid
+  kind        ParticipantKind
+  isAnonymous Boolean         @map("is_anonymous")
+  rating      Int?
+  feedback    String?         @db.Text
+  ratedAt     DateTime?       @map("rated_at") @db.Timestamptz(6)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  complaint Complaint             @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  revealGrants IdentityRevealGrant[]
+  identityAccessAudits IdentityAccessAudit[]
+
+  @@unique([complaintId, userId])
+  @@index([userId, createdAt])
+  @@map("complaint_participants")
+}
+
+model IdentityRevealGrant {
+  id             String           @id @default(uuid()) @db.Uuid
+  participantId  String           @map("participant_id") @db.Uuid
+  resolverUserId String?          @map("resolver_user_id") @db.Uuid
+  status         RevealGrantStatus @default(pending)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  participant ComplaintParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  resolver    User?                @relation("reveal_resolver", fields: [resolverUserId], references: [id], onDelete: SetNull)
+
+  @@index([resolverUserId, status])
+  @@map("identity_reveal_grants")
+}
+
+model IdentityAccessAudit {
+  id            String   @id @default(uuid()) @db.Uuid
+  complaintId   String   @map("complaint_id") @db.Uuid
+  participantId String   @map("participant_id") @db.Uuid
+  accessedBy    String   @map("accessed_by") @db.Uuid
+  accessedAt    DateTime @default(now()) @map("accessed_at") @db.Timestamptz(6)
+
+  complaint   Complaint            @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  participant ComplaintParticipant @relation(fields: [participantId], references: [id], onDelete: Restrict)
+  accessor    User                 @relation("identity_accessor", fields: [accessedBy], references: [id], onDelete: Restrict)
+
+  @@index([complaintId, accessedAt])
+  @@index([participantId, accessedAt])
+  @@map("identity_access_audit")
+}
+
+model ComplaintTask {
+  id                 String             @id @default(uuid()) @db.Uuid
+  complaintId        String             @map("complaint_id") @db.Uuid
+  componentId        String             @map("component_id") @db.Uuid
+  assignedResolverId String?            @map("assigned_resolver_id") @db.Uuid
+  status             ComplaintTaskStatus @default(Assigned)
+  dueDate            DateTime?          @map("due_date") @db.Timestamptz(6)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  complaint        Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  component        Component @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  assignedResolver User?     @relation("task_assignee", fields: [assignedResolverId], references: [id], onDelete: SetNull)
+  remarks          ComplaintRemark[]
+
+  @@index([complaintId, status])
+  @@index([assignedResolverId, status])
+  @@index([componentId])
+  @@map("complaint_tasks")
+}
+
+model ComplaintViewer {
+  id          String               @id @default(uuid()) @db.Uuid
+  complaintId String               @map("complaint_id") @db.Uuid
+  userId      String               @map("user_id") @db.Uuid
+  reason      ComplaintViewerReason
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([complaintId, userId, reason])
+  @@index([userId, complaintId])
+  @@map("complaint_viewers")
+}
+
+model ComplaintTimelineEvent {
+  id          String           @id @default(uuid()) @db.Uuid
+  complaintId String           @map("complaint_id") @db.Uuid
+  type        TimelineEventType
+  actorId     String           @map("actor_id") @db.Uuid
+  actorRole   String           @map("actor_role") @db.VarChar(80)
+  fromValue   String?          @map("from_value") @db.Text
+  toValue     String?          @map("to_value") @db.Text
+  note        String?          @db.Text
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  actor     User      @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([complaintId, createdAt, id])
+  @@map("complaint_timeline_events")
+}
+
+model ComplaintRemark {
+  id          String   @id @default(uuid()) @db.Uuid
+  complaintId String   @map("complaint_id") @db.Uuid
+  taskId      String?  @map("task_id") @db.Uuid
+  authorId    String   @map("author_id") @db.Uuid
+  body        String   @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  complaint Complaint      @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  task      ComplaintTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  author    User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([complaintId, createdAt])
+  @@index([taskId])
+  @@map("complaint_remarks")
+}
+
+model Attachment {
+  id          String          @id @default(uuid()) @db.Uuid
+  uploadedBy  String          @map("uploaded_by") @db.Uuid
+  complaintId String?         @map("complaint_id") @db.Uuid
+  status      AttachmentStatus @default(pending)
+  storageKey  String          @unique @map("storage_key") @db.VarChar(512)
+  fileName    String          @map("file_name") @db.VarChar(255)
+  mimeType    String          @map("mime_type") @db.VarChar(120)
+  sizeBytes   Int             @map("size_bytes")
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  uploader  User       @relation(fields: [uploadedBy], references: [id], onDelete: Restrict)
+  complaint Complaint? @relation(fields: [complaintId], references: [id], onDelete: SetNull)
+
+  @@index([uploadedBy, status, createdAt])
+  @@index([complaintId])
+  @@map("attachments")
+}
+
+model OverdueNotification {
+  id          String   @id @default(uuid()) @db.Uuid
+  complaintId String   @map("complaint_id") @db.Uuid
+  dueDate     DateTime @map("due_date") @db.Timestamptz(6)
+  notifiedAt  DateTime @default(now()) @map("notified_at") @db.Timestamptz(6)
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@unique([complaintId, dueDate])
+  @@index([notifiedAt])
+  @@map("overdue_notifications")
+}
+
+model Notification {
+  id          String             @id @default(uuid()) @db.Uuid
+  userId      String             @map("user_id") @db.Uuid
+  complaintId String?            @map("complaint_id") @db.Uuid
+  type        String             @db.VarChar(100)
+  channel     NotificationChannel @default(in_app)
+  readAt      DateTime?          @map("read_at") @db.Timestamptz(6)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  complaint Complaint? @relation(fields: [complaintId], references: [id], onDelete: SetNull)
+
+  @@index([userId, readAt, createdAt])
+  @@index([complaintId])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  userId    String   @id @map("user_id") @db.Uuid
+  email     Boolean  @default(true)
+  sms       Boolean  @default(false)
+  push      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
+}
+
+model AnalyticsEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  name       String   @db.VarChar(100)
+  properties Json    @default("{}") @db.JsonB
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([name, createdAt])
+  @@map("analytics_events")
+}

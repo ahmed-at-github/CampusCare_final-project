@@ -1,0 +1,31 @@
+{
+  "name": "cmp3",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "npm run test -w @cmp3/shared && npm run test -w @cmp3/api",
+    "dev": "concurrently -k -n web,api -c blue,green \"npm run dev -w web\" \"npm run dev -w api\"",
+    "build": "npm run build -w @cmp3/shared && npm run build -w @cmp3/api && npm run build -w @cmp3/web"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "private": true,
+  "engines": {
+    "node": ">=22.9"
+  },
+  "workspaces": [
+    "web",
+    "api",
+    "packages/shared"
+  ],
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.4",
+    "@neon/env": "^2.1.7"
+  }
+}

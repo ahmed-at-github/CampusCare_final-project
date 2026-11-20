@@ -1,0 +1,399 @@
+# Project Overview
+
+## About the Project
+
+A university Grievance Management System where logged-in students submit complaints (Academic, Administration, or Not sure). Each complaint is routed to the correct component and resolved through a transparent, role-based workflow. Every case has a visible status, owner, deadline, and written resolution, and complainants can choose to stay anonymous to resolvers while still tracking their case.
+
+---
+
+## The Problem It Solves
+
+**Before:** Students don't know who to complain to. Complaints get lost between departments, nobody is clearly responsible, status is invisible, and students fear retaliation (especially for faculty-related complaints). The same problem is reported many times by different people with no aggregation. When a complaint touches multiple offices, resolvers overwrite each other or close it prematurely.
+
+**After:**
+
+- Every complaint reaches the right component: directly for Academic/Administration, via CCM for "Not sure".
+- Exactly one overall owner (the first owner is the component's Senior Resolver, or CCM for "Not sure"; with Share + Subtasks it is the highest-ranking component member involved) and one operational writer per task, so there are no access conflicts.
+- Students see status, owner role, due date, timeline, and a written resolution with a reason, even for rejections.
+- Anonymous-but-trackable submissions protect students, with identity revealed only to a resolver the student explicitly chooses.
+- Complainers can flag a complaint as already raised, so the Owner (or CCM) can merge duplicates into one strong, co-signed case.
+- Turn-around-time data helps departments fix recurring problems (exam routine, labs, results).
+
+---
+
+## Pages
+
+```
+/                      → Landing page: what the system is, how it works, "Log in to submit or track a complaint" CTA
+/login                 → Login for everyone: students, resolvers, CCM, admins (login is required to submit or track)
+/submit                → Complaint form: category (Academic / Administration / Not sure), component selector (validated against the student's affiliation), details, attachments, named/anonymous choice with identity-visibility explanation, "Allow on public dashboard" opt-in checkbox (default off), "Is this already raised?" checkbox (complainer checks/unchecks it; checked = flagged as a merging complaint for the Owner), and an optional AI assistant panel for writing clarity
+/dashboard             → Role-based home: student sees own cases; resolver sees assigned cases; owner sees owned cases; CCM sees triage queue; admin sees system overview
+/complaints            → List with filters (status, priority, component, overdue)
+/complaints/[id]       → Case detail: status, owner, due date, timeline, tasks/subtasks, remarks, resolution, rating/feedback, appeal
+/ccm/queue             → CCM triage queue for "Not sure" cases: optional AI routing suggestions, set priority, forward, merge duplicates, reject with reason
+/public                → Public complaint dashboard (login required; sanitized, no identity data, only complaints whose complainer opted in)
+/analytics             → Turn-around-time, recurring issues, workload per component (resolvers, owners, CCM, admins)
+/admin/components      → Admin only: manage layers, components, rank levels, members, roles, and delegation rules; designate the appeals reviewer
+/admin/users           → Admin only: manage user accounts, role assignment, and affiliation records
+/notifications         → Notification list and preferences (email, optional SMS/push)
+```
+
+---
+
+## Navigation
+
+**Top navbar (public):** Home · Login
+
+**Sidebar (after login, items shown by role):**
+
+1. Dashboard
+2. My Complaints / Assigned to Me / Owned by Me
+3. Submit Complaint (students)
+4. CCM Queue (CCM members only)
+5. Public Dashboard
+6. Analytics (resolvers, owners, CCM, admins)
+7. Admin: Components, Users (Admin role only)
+8. Notifications (with preferences)
+
+Tracking a complaint happens through **My Complaints**: all users are logged in, so no separate tracking page or token is needed.
+
+---
+
+## Core User Flow
+
+### Flow 1: Submit a Complaint (Student)
+
+1. Student logs in, opens `/submit`, and picks a category: **Academic**, **Administration**, or **Not sure**.
+2. Student selects the relevant component, which the system validates against the student's affiliation:
+   - **Academic:** defaults to the student's own **Department** (e.g. CSE Department). The student may instead select another relevant academic component, such as their Faculty, the Proctorial Body, or the Controller of Examinations Office. The system only allows components that fit the student's academic affiliation.
+   - **Administration:** student selects the relevant admin component or division (e.g. Registrar's Office, Accounts & Finance, Student Affairs).
+   - **Not sure:** no component is selected, and the complaint goes to CCM.
+3. Student fills in the description, optional attachments (max 5 files, 10 MB each, PDF/PNG/JPG/DOCX), and a priority hint (only a hint; the Owner or CCM sets the real priority), optionally opts the complaint in to the public dashboard (default off), and chooses **named** or **anonymous**. For anonymous, the form must explain, and the student must acknowledge before submitting:
+   - Their identity is hidden from every resolver, owner, and CCM member except the one they choose.
+   - They must choose **exactly one user with a resolver role** in the selected component to reveal their identity to. For Academic/Administration complaints the choice is made at submission. For "Not sure" complaints there is no component yet, so the student acknowledges the rule at submission and makes the choice after CCM routes the case (see Identity and Anonymity); until then the identity is hidden from everyone.
+   - Only that chosen resolver will see who they are.
+4. **AI writing assistant** (optional, student-controlled) works only on the complaint body and its clarity:
+   - Rewrites a rough description into a clear, factual, well-structured complaint, shown as a suggestion the student can accept, edit, or ignore.
+   - Flags missing details (course, date, location, people or offices involved, evidence) with follow-up questions.
+   - For anonymous submissions, warns about identifying details in the text (names, roll numbers, unique events) and suggests generalizing them.
+   - It does **not** suggest the category, component, or priority, and never submits or changes the text without the student's confirmation.
+   - The student is told before first use that the complaint text is sent to an AI service.
+5. Student can check or uncheck an **"Is this already raised?"** field. When checked, the complaint is submitted flagged as a merging complaint: the Owner (or CCM for "Not sure" and cross-component duplicates) reviews it and may merge it into the existing case, and the student then becomes a co-signer of that case. When unchecked, the complaint is submitted as a new case. Co-signers log in like any other user and each chooses named or anonymous under the same visibility rules.
+6. On submit, the system creates the complaint with status `Submitted` and a tracking ID. The student follows it under **My Complaints**.
+7. Routing and first owner:
+   - **Academic / Administration** → the Senior Resolver of the selected component (e.g. Chairman for CSE Department, Registrar/Director for the Registrar's Office) is the **first owner**, triages the case, and sets its priority, which sets the due date.
+   - **Not sure** → **CCM** is the first owner, sets the priority (and so the due date), and forwards the case to the highest resolver-member of the relevant component (CCM decides; an optional AI routing suggestion may assist). If the complaint is anonymous, the student is then notified and prompted to choose the resolver who may see their identity.
+
+### Flow 2: Resolve a Complaint (Resolver side)
+
+1. The first owner (component Senior Resolver, or CCM for "Not sure") triages: sets the priority (which sets the due date per Fixed Definitions), merges duplicates, requests more info (`Needs info from student`), forwards if the case is out of scope, or rejects the case with a written reason. Otherwise status → `Triaged`; a rejection goes straight to `Closed` (outcome `Rejected`).
+2. The Owner either handles the case or **delegates** to an Assigned Resolver (e.g. Senior Teacher, Authorized department officer). Status → `Assigned`.
+3. The Assigned Resolver investigates, adds updates and remarks, and recommends a solution. Status → `In progress`, then `Resolution proposed`.
+4. The Owner approves or rejects the final resolution. Status → `Closed`, with outcome **Resolved** or **Rejected**. A written reason is required for rejections.
+5. Responsibility changes (all Owner-only actions, recorded as timeline events, not statuses):
+   - **Forward:** used when only one other layer is responsible. Ownership transfers, and the previous owner loses ownership, Read, and Write access.
+   - **Escalate:** a forward upward to the next-higher component owner (e.g. Chairman → Dean), with the loss of ownership and Write access for the previous owner.
+   - **Share + Subtasks:** used when multiple layers are genuinely responsible (see Access Control).
+6. Other statuses: `Needs info from student` and `Merged (duplicate)`. After a forward or escalation, the case returns to `Triaged` under the new owner, and task assignments under the previous owner are cleared. The existing priority and due date are kept unless the new owner changes the priority (then the due date is recomputed).
+7. Merging duplicates: the Owner merges within their component. CCM merges "Not sure" cases and cross-component duplicates. Merging a case flagged "Is this already raised?" adds its complainer as a co-signer of the surviving case.
+8. **Admin** does not resolve complaints. If a case's owner position is vacant (e.g. the owner left), Admin reassigns ownership to the correct component member. This is a metadata-only action recorded as a timeline event, and the case returns to `Triaged`
+
+### Flow 3: Results, Feedback, and Appeal (Student side)
+
+1. Student sees on every case: current status and owner role (never a hidden queue), due date and overdue flag, full timeline with timestamps (including ownership changes), and the written resolution (what was decided, action to be taken, by when).
+2. On closing, the student gives a **rating (1–5) and feedback**.
+3. A rating of 1–2 is "low" and prompts the student with an option to appeal. Reopen and appeal are always student-initiated and must be made within **14 days** of closing.
+4. **Reopen** sets status `Reopened` and returns the case to the owner at the time of closing. **Appeal** sets status `Appealed` and moves ownership to the next-higher component owner in the hierarchy (e.g. Chairman → Dean). If the owner is already at the top, the appeals reviewer designated by Admin handles it. The previous owner keeps Read access only (same as an escalation). The appeals reviewer is a designation, not a separate role (see Fixed Definitions). The new owner then moves the case to `Assigned` or `In progress`.
+5. Aggregated, anonymized data feeds the department analytics (turn-around-time, recurring issues).
+
+---
+
+## Fixed Definitions
+
+Use these names, values, and limits everywhere (UI, API, database, tests). They live in `packages/shared` as the single source of truth.
+
+**Statuses:** `Submitted`, `Triaged`, `Assigned`, `In progress`, `Needs info from student`, `Resolution proposed`, `Closed` (outcome: `Resolved` | `Rejected`), `Merged (duplicate)`, `Reopened`, `Appealed`.
+Forward, escalate, and Admin ownership reassignment are **timeline events, not statuses**.
+
+**Roles:** Complainer, Viewer, Assigned Resolver, Owner, CCM member, Admin. The **appeals reviewer** is not a separate role: it is a designation Admin gives to an existing component member, who then acts as the Owner for appealed cases whose owner is already at the top of the hierarchy.
+
+**Priority → due date** (set by the Owner, or by CCM for "Not sure"; the student's priority is only a hint):
+
+| Priority | Due      |
+| -------- | -------- |
+| Critical | 24 hours |
+| High     | 2 days   |
+| Medium   | 14 days  |
+| Low      | 30 days  |
+
+The due date is computed from the moment the priority is set. If the Owner changes the priority, the due date is recomputed and the change is recorded in the timeline **(Assumption)**. A case is overdue when it is past its due date and not `Closed` or `Merged (duplicate)`.
+
+**Rating:** 1–5. A rating of 1–2 is "low" and prompts the appeal option.
+
+**Appeal window:** 14 days after closing (applies to both reopen and appeal).
+
+**Attachments:** max 5 files per complaint, 10 MB each, types PDF / PNG / JPG / DOCX. A file that fails the type, size, or count check is rejected.
+
+--- 
+
+## Workflow States
+
+```
+Submitted → Triaged → Assigned → In progress → Resolution proposed → Closed (Resolved | Rejected, with reason)
+   │           │                     ⇄ Needs info from student
+   │           ├→ In progress (Owner handles directly)
+   │           ├⇄ Needs info from student (reply returns to Triaged)
+   │           └→ Merged (duplicate)
+   └→ Closed (Rejected, with reason: Owner or CCM at triage)
+Closed → Reopened | Appealed (within 14 days) → Assigned | In progress
+Forward / Escalate / Admin reassignment: timeline events (not statuses); any open case returns to Triaged under the new owner
+```
+
+**Allowed transitions**
+
+| From                                      | To                            | Who                                                     |
+| ----------------------------------------- | ----------------------------- | ------------------------------------------------------- |
+| Submitted                                 | Triaged                       | Owner (CCM for "Not sure"); sets priority and due date  |
+| Submitted                                 | Closed (Rejected)             | Owner or CCM at triage; a reason is required            |
+| Submitted, Triaged, Assigned, In progress | Merged (duplicate)            | Owner (within component) or CCM                         |
+| Triaged                                   | Assigned                      | Owner (delegates to an Assigned Resolver)               |
+| Triaged                                   | In progress                   | Owner (handles directly)                                |
+| Assigned                                  | In progress                   | Assigned Resolver                                       |
+| Triaged, In progress                      | Needs info from student       | Owner (CCM for "Not sure"); also the Assigned Resolver when In progress |
+| Needs info from student                   | Triaged or In progress (the status it came from) | Complainer replies                   |
+| In progress                               | Resolution proposed           | Assigned Resolver (or Owner when handling directly)     |
+| Resolution proposed                       | Closed (Resolved or Rejected) | Owner; a reason is required for Rejected                |
+| Resolution proposed                       | In progress                   | Owner (requests rework, with a remark) **(Assumption)** |
+| Closed                                    | Reopened                      | Complainer, within 14 days                              |
+| Closed                                    | Appealed                      | Complainer, within 14 days                              |
+| Reopened, Appealed                        | Assigned or In progress       | Owner (the appeal authority for Appealed)               |
+| Any open status                           | Triaged                       | Forward / Escalate / Admin reassignment (timeline events) |
+
+Any other transition is rejected. Forward, escalate, and Admin reassignment are allowed on any open case (not `Closed` or `Merged (duplicate)`); afterwards the case returns to `Triaged` under the new owner, keeping its priority and due date unless the new owner changes the priority.
+
+**Complaint status with multiple tasks (Share + Subtasks):** the complaint's status follows its tasks: `Assigned` while no task has started, `In progress` as soon as any task is `In progress`, and `Resolution proposed` only when every task is `Resolution proposed`. If the Owner sends it back for rework, it returns to `In progress`. Only the Overall Owner closes it.
+
+---
+
+## Access Control (RBAC)
+
+**Core rules**
+
+- One complaint has **one overall owner**: the **highest-ranking component member** among the components involved. Example: if a complaint involves the CSE Department (Chairman) and the Faculty of Engineering (Dean), the Dean is the owner. Rank levels are set per component in the Component / Role Directory; ties are decided by CCM.
+- **Owner precedence:** the first owner is the Senior Resolver of the selected component (CCM for "Not sure"). Forward moves ownership to the receiving component's Senior Resolver, Escalate to the next-higher component owner, and Appeal as described in Flow 3. Only when Share + Subtasks is used does the owner become the highest-ranking component member among the components involved.
+- A complaint can have **multiple assigned resolver tasks**.
+- **Operational Write** on a task (updates, remarks, investigation, recommendations): only the currently Assigned Resolver on that task, or the Owner when handling it directly.
+- **Supervisory and final actions** (delegate, reassign tasks, forward, escalate, merge, approve/reject, close): Owner only. The one exception is Admin's metadata-only reassignment of ownership when the owner position is vacant (see Admin role).
+- Everyone else authorized keeps Read (R) according to the sharing policy.
+
+**Roles**
+| Role | Access | Capability |
+|---|---|---|
+| Complainer | R (own case) | Reply to "Needs info", rate, appeal, co-sign duplicates |
+| Viewer (shared component member) | R | Can see the complaint, cannot modify it |
+| Assigned Resolver | W on own task | Investigate, add updates and remarks, recommend a solution. Cannot transfer outside the component or take restricted final actions |
+| Owner (highest-ranking component member involved; Senior Resolver of the component) | R + W | Delegate, reassign tasks, forward, escalate, merge, approve/reject final resolution, close |
+| CCM member | Owner for "Not sure" | Triage, set priority, forward, merge, reject with reason. Owner of a "Not sure" case until it is forwarded |
+| Admin | System administration, no case content | Manage the directory (layers, components, rank levels, members, roles, delegation rules) and user accounts, designate the appeals reviewer, view system-wide dashboards and analytics, and reassign ownership of a case whose owner position is vacant (metadata only, recorded in the timeline). Cannot read complaint content or anonymous identity, and cannot resolve, close, or otherwise act as an Owner or Resolver |
+
+**Role scope:** Complainer, Viewer, Assigned Resolver, and Owner are per-complaint roles. One user can hold different roles on different complaints, and Owner is derived from directory rank. CCM member and Admin are system-level roles. A user cannot hold the Admin role together with a resolver or CCM role, to keep administration separate from case handling **(Assumption)**. The appeals reviewer is a designation set by Admin on an existing component member, not a separate role.
+
+**Forward is an action, not a role.** Only the Owner can forward.
+
+**Forwarded vs Shared**
+
+- **Forwarded:** ownership moves to the new layer. The previous owner, and any resolvers assigned under them, **lose ownership, Read, and Write access**. The new owner sees the full case history, including earlier remarks, so no information is lost. When CCM forwards a "Not sure" case, CCM keeps only non-content routing metadata (component, status, timestamps) for monitoring.
+- **Escalated or appealed:** ownership moves to the next-higher component owner (or the appeals reviewer). The previous owner keeps **Read only**; assignments under them are cleared.
+- **Shared:** both layers get Read. Each component's Assigned Resolver gets Write on their own task only. The overall owner is the highest-ranking component member involved.
+
+**Academic and Admin overlap (Hybrid approach)**
+
+- Only one layer responsible → **Forward**.
+- Multiple layers genuinely responsible → **Share + Subtasks**:
+
+```
+Complaint #1025  (Overall Owner = highest-ranking component member involved)
+├── Academic Task → Assigned: Academic Resolver (W on this task)
+├── Admin Task    → Assigned: Admin Resolver (W on this task)
+└── Overall Resolution → Approve/Close: Overall Owner
+```
+
+Both sides can read the whole complaint, but each writes only to its own task. Only the Overall Owner closes the complaint.
+
+**Delegation example:** A laboratory equipment complaint arrives at the CSE Department. Chairman (Owner) delegates to Senior Teacher (Assigned Resolver). The Senior Teacher can read, investigate, add updates, and recommend a solution, but cannot transfer the case outside the department or take restricted final actions. The Chairman can read, reassign tasks, delegate, forward, and approve or reject the final resolution.
+
+---
+
+## Organizational Hierarchy
+
+```
+LAYER
+└── COMPONENT (has a rank level)
+    ├── Senior Complaint Resolver  (component Owner)
+    └── Complaint Resolver         (Assigned Resolver)
+```
+
+**CCM (Central Complaint Manager):** authorized employees or teachers who act as complaint routers.
+
+**Admin:** a system role outside the component hierarchy. Admin maintains the directory and users but is not a complaint resolver.
+
+**Academic layer**
+
+- Faculty component: Dean (Senior Resolver)
+- Department component, under a Faculty: Chairman (Senior Resolver), Senior Teacher and Authorized department officer (Assigned Resolvers)
+- The Proctorial Body
+- Academic Council
+- Controller of Examinations Office
+
+**Administration layer**
+
+- Registrar's Office (Admin component): Registrar/Director (Senior Resolver), Authorized Employee (Assigned Resolver)
+- University Syndicate with divisions: Accounts & Finance, Student Affairs, Information Technology, Library and Information, Logistics & Maintenance, Purchase & Procurement, Transport Management, Student Hall
+
+Resolvers for components not listed above (Proctorial Body, Academic Council, Controller of Examinations, Syndicate divisions) are defined by admins in the directory.
+
+---
+
+## Data Architecture
+
+### Complaint
+
+- Lives in the primary database, one record per complaint, with child records for tasks, timeline events, and remarks. Attachment files live in blob storage and the database holds only their keys and metadata.
+- Holds the `priority` and `due_date`. Both are set by the Owner (or CCM for "Not sure") at triage, per Fixed Definitions.
+- Attachments follow the Fixed Definitions limits (type, size, count).
+- Changes on every status transition, assignment, delegation, forward/escalate/share, merge, resolution, rating, or appeal.
+- Used for tracking, routing, analytics, and the public dashboard (sanitized view only, only if the complainer opted in).
+- Must never be modified by: users without Write access on the relevant task, a previous owner after forwarding, a previous owner after escalating or an appeal, or any resolver closing a multi-task complaint (only the overall owner can). Timeline entries, including ownership changes, are append-only and never edited or deleted.
+
+### Complaint Task (subtask)
+
+- Lives as a child of Complaint: `complaint_id`, `component`, `assigned_resolver`, `status` (`Assigned`, `In progress`, `Resolution proposed`), `due_date`.
+- Changes when its resolver updates it, or when the Owner reassigns it.
+- Used to give separate write domains to Academic and Admin layers.
+
+### Identity and Anonymity
+
+- All users are authenticated. The system always knows the complainer's account.
+- Complainer identity is stored separately from complaint content. For **named** complaints it is visible to resolvers. For **anonymous** complaints it is hidden from every resolver, owner, and CCM member (except the single resolver in the reveal grant, who sees it only in the case detail view), and from exports, notifications, and the public dashboard for everyone.
+- A per-complaint **identity reveal grant** records the single resolver the complainer must choose to reveal themselves to (anonymous complaints only). Only that resolver can see the identity. The complainer is told this before submitting. For "Not sure" complaints the grant starts as **pending**: the complainer acknowledges the rule at submission, and after CCM forwards the case the complainer is notified and prompted to choose the resolver. Until a choice is made, the identity is hidden from everyone.
+- If the reveal grant is cleared or the resolver loses access (e.g. after forwarding), the identity becomes hidden again unless the complainer grants it anew. The complainer is notified and prompted to choose again after any forward, escalation, or appeal.
+- The identity mapping is accessible only for account and abuse-prevention purposes, and never through any admin screen or any resolver screen other than the case detail view of the single chosen resolver. Every access is audited **(Assumption)**.
+- Identity fields are never sent to the AI service.
+- Co-signers follow the same rules: each chooses named or anonymous, and resolvers see the co-signer count.
+
+### Component / Role Directory
+
+- Lives in the admin-managed directory of layers, components, rank levels, members, and roles.
+- Changes when staff join, leave, change roles, or components are reorganized.
+- Used by routing, ownership (highest-ranking member), delegation, and permission checks.
+- Student affiliation (department and faculty) comes from university records and is used to validate component selection **(Assumption)**.
+
+---
+
+## Features In Scope
+
+- Mandatory login for all users, with category selection and component selection validated against the student's affiliation
+- Routing: direct to the selected component for Academic/Administration, via CCM for "Not sure"
+- Status, priority, and progress tracking with a full timeline
+- Role-based read/write access: Complainer, Viewer, Assigned Resolver, Owner (highest-ranking component member involved), CCM member, and Admin (system administration only, no case content)
+- Admin tools: manage the directory (components, rank levels, members, roles, delegation rules), users, and the appeals reviewer
+- Delegation within a component, and Owner-only forward, escalate, and share with subtasks
+- Anonymous-but-trackable submissions, with identity revealed only to a resolver the complainer chooses, and clear explanation of this at submission
+- AI writing assistance during submission, limited to complaint body clarity, missing-detail prompts, and anonymity warnings, always optional and student-confirmed
+- Optional (deferrable) AI routing suggestions at CCM; the "Is this already raised?" flag marks a merging complaint for the Owner, with co-signing on merge
+- Private vs public complaint dashboard (public view is sanitized, opt-in per complaint, and login-only)
+- Priority-based due dates (Critical 24 hours, High 2 days, Medium 14 days, Low 30 days), overdue flags, and Turn-Around-Time analytics
+- Written resolution (reason required for rejections), rating/feedback, and 14-day appeal/reopen
+- Attachments (max 5 files, 10 MB each, PDF/PNG/JPG/DOCX)
+- Notifications: email, with optional SMS/push
+
+---
+
+## Features Out of Scope
+
+- Legal or disciplinary adjudication: this system routes and tracks grievances, it does not issue punishments **(Assumption)**
+- Complaints from outside the university (public, vendors) **(Assumption)**
+- Logged-out access of any kind (including the public dashboard) or token-only anonymous access: all users must log in **(per review decision)**
+- AI suggesting category, component, or priority at submission. In v1 AI only helps with the complaint body; optional extras (CCM routing suggestions, duplicate-match hints) may be added later and are never required for the workflow **(per review decision)**
+- Admin access to complaint content or anonymous identity, or Admin acting as an Owner or Resolver **(Assumption)**
+- AI auto-resolution or auto-submission: humans always decide **(Assumption)**
+- Chat or live-support features: communication is via case remarks and "Needs info" requests **(Assumption)**
+- Native mobile apps: responsive web only for v1 **(Assumption)**
+
+---
+
+## Tech Stack
+
+*(Frontend, backend, UI library, and blob storage are as specified. Items marked **(Assumption)** are suggested defaults to confirm.)*
+
+- **Frontend:** React (Vite, TypeScript), Tailwind CSS, shadcn/ui 
+- **Backend:** Express (Node.js) REST API, which also enforces all RBAC and identity-visibility checks server-side
+- **Database:** PostgreSQL and Prisma
+- **Blob storage:** Neon Object Storage (S3-compatible object storage)
+- **Auth:** Express-based JWT or session auth (e.g. Passport.js) with institutional email login for all users, and affiliation data loaded into the user profile
+- **AI:** Google Gemini (@google/genai)
+- **Other:** Email provider (e.g. Resend), optional SMS/push provider
+
+---
+
+## Repository Structure
+
+```
+web/             React app (src/pages, src/components, src/mocks, src/api)
+api/             Express app (src/routes, src/middleware, src/services, src/db)
+packages/shared/ Shared types, enums (statuses, roles, priorities), zod schemas
+```
+
+`packages/shared` holds the Fixed Definitions (statuses, roles, priorities, due-date rules, limits) so the web app and API never disagree.
+
+---
+
+## Analytics Events
+
+```typescript
+ai_assist_used;             // { feature: "rewrite" | "missing_info" | "anonymity_warning" }
+ai_suggestion_resolved;     // { feature, action: "accepted" | "edited" | "dismissed" }
+complaint_submitted;        // { category, component, is_anonymous, public_opt_in, flagged_already_raised, has_attachments, used_ai_assist }
+complaint_identity_reveal;  // { complaint_id, action: "requested" | "granted" | "revoked", resolver_role }
+complaint_routed;           // { complaint_id, method: "direct" | "ccm" | "ccm_ai_suggested", target_component }
+duplicate_flagged;          // { complaint_id, matched_id, action: "merged" | "kept_separate" }
+complaint_status_changed;   // { complaint_id, from_status, to_status, actor_role }
+complaint_delegated;        // { complaint_id, from_role, to_role, component }
+complaint_forwarded;        // { complaint_id, from_component, to_component }
+complaint_escalated;        // { complaint_id, from_component, to_component }
+complaint_shared;           // { complaint_id, components, task_count }
+complaint_resolved;         // { complaint_id, turnaround_hours, outcome: "resolved" | "rejected" }
+complaint_overdue;          // { complaint_id, component, hours_overdue }
+complaint_rated;            // { complaint_id, rating }
+complaint_appealed;         // { complaint_id, days_since_closed, type: "reopen" | "appeal" }
+complaint_owner_reassigned; // { complaint_id, from_role, to_role, actor_role: "admin" }
+attachment_rejected;        // { complaint_id, reason: "type" | "size" | "count" }
+complaint_viewed;           // { complaint_id, viewer_role }
+```
+
+---
+
+## Target User
+
+**Primary:** University students who have an academic or administrative problem (exam results, lab equipment, certificate delays) and don't know who is responsible, or fear retaliation for speaking up. 
+
+**Secondary:** Complaint resolvers (Chairmen, Senior Teachers, Authorized officers, Deans, Registrar, authorized employees) who need clear ownership and workload visibility, CCM members who route complaints, and Admins who manage the directory, users, and roles and want turn-around-time data to fix recurring problems.
+
+---
+
+## Success Criteria
+
+- 100% of complaints have exactly one overall owner (the first owner, or after Share + Subtasks the highest-ranking component member involved; CCM for a "Not sure" case before forwarding) and, per task, one operational writer.
+- After a forward, the previous owner has zero access to the case, verified by automated access tests.
+- After an escalation or appeal, the previous owner has only Read access to the case, verified by automated access tests.
+- Every case shows status, owner role, due date, and a timeline, and every closed case has a written resolution (with a reason for rejections).
+- Anonymous complainers can track their case while their identity is visible to no resolver except the one they explicitly chose, and every anonymous submission shows the identity-visibility explanation before it is sent. For "Not sure" cases the reveal choice is requested right after CCM routes the case.
+- The component a student selects is always validated against their affiliation, defaulting to their Department for Academic complaints.
+- AI assistance in v1 is limited to the complaint body, is always optional, and is never applied without student confirmation. Optional extras (CCM routing suggestions, duplicate-match hints) are deferrable and the workflow works fully without them. Acceptance rate and complaint completeness (fewer "Needs info" requests) are tracked.
+- "Not sure" complaints are routed by CCM to the right component, with a measurable reduction in re-routing over time.
+- When the complainer checks "Is this already raised?", the complaint is flagged as a merging complaint for the Owner (or CCM), and merged duplicates add their complainers as co-signers.
+- Median Turn-Around-Time is tracked per component and trending down. Overdue cases are flagged automatically, and due dates follow the priority table exactly (Critical 24 hours, High 2 days, Medium 14 days, Low 30 days).
+- Ratings are 1–5. A rating of 1–2 prompts the appeal option. Reopen and appeal are student-initiated and allowed only within 14 days of closing.
+- Attachments never exceed 5 files per complaint or 10 MB per file, only PDF/PNG/JPG/DOCX are accepted.
+- Admin can manage the directory and users but cannot read complaint content or anonymous identity, verified by automated access tests.
+- Every status, role, and priority in the system matches the Fixed Definitions in `packages/shared`.
