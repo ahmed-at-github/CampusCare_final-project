@@ -101,6 +101,8 @@ enum TimelineEventType {
   merged
   owner_reassigned
   priority_changed
+  task_started
+  task_resolution_proposed
   resolved
   reopened
   appealed

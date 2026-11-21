@@ -236,13 +236,18 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
   if (!row) throw new AppError(404, "COMPLAINT_NOT_FOUND", "The complaint is unavailable");
   const now = new Date();
   const status = mapStatus(row.status) as ComplaintStatus;
-  const availableTransitions = status === COMPLAINT_STATUS.NEEDS_INFO
+  const transitionTargets = status === COMPLAINT_STATUS.NEEDS_INFO
     ? access.roles.includes("Complainer") && row.resumeStatus ? [mapStatus(row.resumeStatus) as ComplaintStatus] : []
     : [...new Set(ALLOWED_TRANSITIONS
       .filter((rule) => !rule.action && rule.from.includes(status) && rule.roles.some((role) => access.roles.includes(role)))
       .map((rule) => rule.to)
       .filter((target) => target !== COMPLAINT_STATUS.MERGED && target !== COMPLAINT_STATUS.REOPENED && target !== COMPLAINT_STATUS.APPEALED && target !== COMPLAINT_STATUS.ASSIGNED)
       .filter((target) => !(target === COMPLAINT_STATUS.RESOLUTION_PROPOSED && row.tasks.length > 0 && access.roles.includes("Owner") && !access.roles.includes("Assigned Resolver"))))];
+  const availableTransitions = transitionTargets
+    .filter((target) => target !== COMPLAINT_STATUS.RESOLUTION_PROPOSED || !access.roles.includes("Assigned Resolver") ||
+      row.tasks.some((task) => task.assignedResolverId === user.id && task.status === "InProgress"))
+    .filter((target) => target !== COMPLAINT_STATUS.IN_PROGRESS || !access.roles.includes("Assigned Resolver") ||
+      row.tasks.some((task) => task.assignedResolverId === user.id && task.status === "Assigned"));
   return {
     id: row.id,
     trackingId: row.trackingId,

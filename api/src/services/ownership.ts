@@ -80,6 +80,18 @@ async function validateComponent(tx: Tx, complaint: OwnerContext, componentId: s
   return component;
 }
 
+async function validateShareComponent(tx: Tx, componentId: string) {
+  const component = await tx.component.findUnique({
+    where: { id: componentId },
+    select: { id: true, name: true, parentComponentId: true, rankLevel: true, layer: { select: { name: true } } },
+  });
+  if (!component) throw new AppError(400, "INVALID_COMPONENT", "Choose a valid component");
+  if (component.layer.name !== "Academic" && component.layer.name !== "Administration") {
+    throw new AppError(400, "INVALID_COMPONENT", "Choose an Academic or Administration component");
+  }
+  return component;
+}
+
 async function roleForOwner(tx: Tx, complaint: OwnerContext, user: SessionUser) {
   if (complaint.ownedByCcm && user.systemRole === "ccm") return "senior_resolver" as const;
   if (!complaint.ownerComponentId || complaint.ownerUserId !== user.id) {
@@ -153,12 +165,10 @@ async function notifyAfterCommit(complaintId: string, recipientIds: string[], ty
 export async function getOwnershipOptions(user: SessionUser, trackingId: string) {
   return prisma.$transaction(async (tx) => {
     const complaint = await loadOwnerContext(tx, user, trackingId);
-    const layerFilter = complaint.category === "NotSure" ? {} : { layer: { name: complaint.category } };
     const rows = await tx.component.findMany({
-      where: layerFilter,
       orderBy: [{ rankLevel: "desc" }, { name: "asc" }],
       select: {
-        id: true, name: true, parentComponentId: true, rankLevel: true,
+        id: true, name: true, parentComponentId: true, rankLevel: true, layer: { select: { name: true } },
         members: {
           where: { user: { isActive: true } },
           orderBy: [{ memberRole: "asc" }, { title: "asc" }],
@@ -167,11 +177,12 @@ export async function getOwnershipOptions(user: SessionUser, trackingId: string)
         delegationRules: { where: { fromMemberRole: "senior_resolver" }, select: { toMemberRole: true } },
       },
     });
-    return { components: rows.map((component) => {
+    const mapComponent = (component: typeof rows[number]) => {
       const senior = component.members.find((member) => member.memberRole === "senior_resolver");
       return {
         id: component.id,
         name: component.name,
+        category: component.layer.name,
         parentComponentId: component.parentComponentId,
         rankLevel: component.rankLevel,
         seniorResolverId: senior?.userId ?? null,
@@ -179,7 +190,9 @@ export async function getOwnershipOptions(user: SessionUser, trackingId: string)
         resolvers: component.members.filter((member) => component.delegationRules.some((rule) => rule.toMemberRole === member.memberRole))
           .map((member) => ({ id: member.userId, name: member.user.name, title: member.title, memberRole: member.memberRole })),
       };
-    }) };
+    };
+    const allComponents = rows.map(mapComponent);
+    return { components: allComponents };
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
@@ -334,7 +347,7 @@ export async function shareComplaint(user: SessionUser, trackingId: string, inpu
       failPayload("Choose only components that are not already involved in this complaint");
     }
     const ids = [...new Set([complaint.componentId, ...complaint.taskComponentIds, ...parsed.data.componentIds])];
-    const components = await Promise.all(ids.map((id) => validateComponent(tx, complaint, id)));
+    const components = await Promise.all(ids.map((id) => validateShareComponent(tx, id)));
     const componentOwners = await Promise.all(components.map(async (component) => ({ component, senior: await seniorResolver(tx, component.id) })));
     const highestRank = Math.max(...components.map((component) => component.rankLevel));
     const highest = componentOwners.filter(({ component }) => component.rankLevel === highestRank);

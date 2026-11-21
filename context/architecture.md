@@ -171,7 +171,7 @@ DB transaction:
    Share     → create one task per component and assign that component's Senior Resolver; owner = highest-ranking Senior Resolver involved (component_id = that member's component); involved component members get Read and each assigned resolver gets Write only on their task
    Reassign  → owner position replaced; timeline event only
         ↓
-Forward and Escalate return the case to Triaged under the new owner (priority and due date kept unless changed). Share creates Assigned tasks, so complaint status is Assigned until task work changes it.
+Forward and Escalate return the case to Triaged under the new owner (priority and due date kept unless changed). Share creates Assigned tasks. The overall complaint stays Assigned while any task is Assigned, becomes In progress when all tasks have started, and becomes Resolution proposed when every task has proposed. Each resolver can move their own task independently while the overall status waits for all tasks to catch up.
         ↓
 If anonymous: reset reveal grant to pending and prompt complainer to choose again
         ↓
@@ -809,6 +809,7 @@ Rules the AI agent must never violate:
 - Forward, escalate, and Admin reassignment are timeline events, not statuses.
 - Every complaint endpoint calls `resolveComplaintAccess` before reading or writing. Never trust the client for role or ownership.
 - One complaint has exactly one overall owner. Operational Write on a task belongs only to that task's Assigned Resolver (or the Owner when handling it directly).
+- Share + Subtasks may include Academic and Administration components on the same complaint. Preserve the complaint's original category, allow the current component/owner and task components to belong to either category, and keep Forward restricted to the original category. Server-side sharing accepts only Academic or Administration components with an active Senior Resolver.
 - Only the Owner may delegate, reassign tasks, forward, escalate, merge, approve/reject, or close. Admin's only exception is metadata-only ownership reassignment when the owner position is vacant.
 - After a forward, the previous owner has no access. After an escalation or appeal, the previous owner has Read only. Cover both with automated access tests.
 - Admin can never read complaint content or anonymous identity, and never acts as Owner or Resolver. A user cannot be Admin and also a component member (resolver). This is enforced by both service checks and the database triggers. Never bypass either.

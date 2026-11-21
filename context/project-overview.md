@@ -93,7 +93,7 @@ Tracking a complaint happens through **My Complaints**: all users are logged in,
 5. Responsibility changes (all Owner-only actions, recorded as timeline events, not statuses):
    - **Forward:** used when only one other layer is responsible. Ownership transfers, and the previous owner loses ownership, Read, and Write access.
    - **Escalate:** a forward upward to the next-higher component owner (e.g. Chairman → Dean), with the loss of ownership and Write access for the previous owner.
-   - **Share + Subtasks:** used when multiple layers are genuinely responsible (see Access Control).
+   - **Share + Subtasks:** used when multiple components are genuinely responsible, including components across Academic and Administration. The complaint keeps its submitted category; each involved component gets a task, and the highest-ranked involved component's Senior Resolver becomes Owner. Forward remains restricted to the complaint's category.
 6. Other statuses: `Needs info from student` and `Merged (duplicate)`. After a forward or escalation, the case returns to `Triaged` under the new owner, and task assignments under the previous owner are cleared. The existing priority and due date are kept unless the new owner changes the priority (then the due date is recomputed).
 7. Merging duplicates: the Owner merges within their component. CCM merges "Not sure" cases and cross-component duplicates. Merging a case flagged "Is this already raised?" adds its complainer as a co-signer of the surviving case.
 8. **Admin** does not resolve complaints. If a case's owner position is vacant (e.g. the owner left), Admin reassigns ownership to the correct component member. This is a metadata-only action recorded as a timeline event, and the case returns to `Triaged`
@@ -159,6 +159,8 @@ Forward / Escalate / Admin reassignment: timeline events (not statuses); any ope
 | Triaged                                   | Assigned                      | Owner (delegates to an Assigned Resolver)               |
 | Triaged                                   | In progress                   | Owner (handles directly)                                |
 | Assigned                                  | In progress                   | Assigned Resolver                                       |
+| Assigned, In progress                     | Resolution proposed           | Assigned Resolver (proposes their own In progress task) |
+| In progress                               | In progress                   | Assigned Resolver (starts another Assigned task; complaint status stays In progress) |
 | Triaged, In progress                      | Needs info from student       | Owner (CCM for "Not sure"); also the Assigned Resolver when In progress |
 | Needs info from student                   | Triaged or In progress (the status it came from) | Complainer replies                   |
 | In progress                               | Resolution proposed           | Assigned Resolver (or Owner when handling directly and no delegated tasks exist) |
@@ -171,7 +173,7 @@ Forward / Escalate / Admin reassignment: timeline events (not statuses); any ope
 
 Any other transition is rejected. Forward, escalate, and Admin reassignment are allowed on any open case (not `Closed` or `Merged (duplicate)`); afterwards the case returns to `Triaged` under the new owner, keeping its priority and due date unless the new owner changes the priority.
 
-**Complaint status with multiple tasks (Share + Subtasks):** the complaint's status follows its tasks: `Assigned` while no task has started, `In progress` as soon as any task is `In progress`, and `Resolution proposed` only when every task is `Resolution proposed`. If the Owner sends it back for rework, each proposed task returns to `In progress`, the complaint remains `In progress`, and affected Assigned Resolvers are notified. The Owner can supervise and reassign tasks or change ownership, but cannot submit a direct resolution while delegated tasks exist. Only the Overall Owner closes it.
+**Complaint status with multiple tasks (Share + Subtasks):** the complaint's status follows the slowest task: `Assigned` while any task is `Assigned`, `In progress` once every task has started and at least one remains `In progress`, and `Resolution proposed` only when every task is `Resolution proposed`. Resolvers can start or propose their own task independently while the overall status waits for the other tasks to reach that stage. If the Owner sends it back for rework, each proposed task returns to `In progress`, the complaint remains `In progress`, and affected Assigned Resolvers are notified. The Owner can supervise and reassign tasks or change ownership, but cannot submit a direct resolution while delegated tasks exist. Only the Overall Owner closes it.
 
 ---
 
@@ -182,6 +184,7 @@ Any other transition is rejected. Forward, escalate, and Admin reassignment are 
 - One complaint has **one overall owner**: the **highest-ranking component member** among the components involved. Example: if a complaint involves the CSE Department (Chairman) and the Faculty of Engineering (Dean), the Dean is the owner. Rank levels are set per component in the Component / Role Directory; ties are decided by CCM.
 - **Owner precedence:** the first owner is the Senior Resolver of the selected component (CCM for "Not sure"). Forward moves ownership to the receiving component's Senior Resolver, Escalate to the next-higher component owner, and Appeal as described in Flow 3. Only when Share + Subtasks is used does the owner become the highest-ranking component member among the components involved.
 - A complaint can have **multiple assigned resolver tasks**.
+- Share + Subtasks may include components from either the Academic or Administration category. The complaint category remains its original classification; task components and the current Owner may belong to the other category. Forward remains category-scoped. Components without an active Senior Resolver are unavailable for sharing.
 - **Operational Write** on a task (updates, remarks, investigation, recommendations): only the currently Assigned Resolver on that task, or the Owner when handling it directly.
 - **Supervisory and final actions** (delegate, reassign tasks, forward, escalate, merge, approve/reject, close): Owner only. The one exception is Admin's metadata-only reassignment of ownership when the owner position is vacant (see Admin role).
 - Everyone else authorized keeps Read (R) according to the sharing policy.

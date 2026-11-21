@@ -7,12 +7,14 @@ import { Button } from "../ui/button";
 
 type ComplaintDetail = z.infer<typeof complaintDetailResponseSchema>;
 type Action = "delegate" | "forward" | "escalate" | "share" | null;
+type ShareCategory = "Academic" | "Administration";
 
 export function ComplaintOwnershipPreview({ trackingId, complaint }: { trackingId: string; complaint: ComplaintDetail }) {
   const [action, setAction] = useState<Action>(null);
   const [resolverId, setResolverId] = useState("");
   const [componentId, setComponentId] = useState("");
   const [sharedComponentIds, setSharedComponentIds] = useState<string[]>([]);
+  const [shareCategory, setShareCategory] = useState<ShareCategory>(complaint.category === "Administration" ? "Administration" : "Academic");
   const [priority, setPriority] = useState<Priority>(complaint.priority ?? "Medium");
   const [taskResolvers, setTaskResolvers] = useState<Record<string, string>>({});
   const optionsQuery = useOwnershipOptions(trackingId, complaint.canManageOwnership);
@@ -25,8 +27,10 @@ export function ComplaintOwnershipPreview({ trackingId, complaint }: { trackingI
   const currentComponent = components.find((component) => component.id === complaint.componentId);
   const parent = currentComponent?.parentComponentId ? components.find((component) => component.id === currentComponent.parentComponentId) : undefined;
   const includedComponentIds = useMemo(() => new Set([complaint.componentId, ...complaint.tasks.map((task) => task.componentId)].filter((id): id is string => Boolean(id))), [complaint.componentId, complaint.tasks]);
-  const forwardTargets = components.filter((component) => component.id !== complaint.componentId && component.seniorResolverId);
+  const forwardTargets = components.filter((component) => component.id !== complaint.componentId && component.seniorResolverId && (complaint.category === "Not sure" || component.category === complaint.category));
   const shareTargets = components.filter((component) => !includedComponentIds.has(component.id) && component.seniorResolverId);
+  const selectedShareTargets = shareTargets.filter((component) => sharedComponentIds.includes(component.id));
+  const visibleShareTargets = shareTargets.filter((component) => component.category === shareCategory);
   const isDelegatable = ["Triaged", "Reopened", "Appealed"].includes(complaint.status);
   const pending = delegate.isPending || reassign.isPending || forward.isPending || escalate.isPending || share.isPending;
   const error = delegate.error ?? reassign.error ?? forward.error ?? escalate.error ?? share.error;
@@ -79,7 +83,23 @@ export function ComplaintOwnershipPreview({ trackingId, complaint }: { trackingI
       {action === "delegate" && <><label className="ownership-dialog-field">Resolver<select value={resolverId} onChange={(event) => setResolverId(event.target.value)}><option value="">Choose an active resolver</option>{currentComponent?.resolvers.map((resolver) => <option key={resolver.id} value={resolver.id}>{resolver.name} · {resolver.title} · {resolver.memberRole.replaceAll("_", " ")}</option>)}</select><small>Delegation follows the component’s configured role rules.</small></label>{["Reopened", "Appealed"].includes(complaint.status) && <label className="ownership-dialog-field">Priority<select id="ownership-priority" value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>{PRIORITIES.map((value) => <option key={value}>{value}</option>)}</select><small>Resuming work sets a new due date from this priority.</small></label>}</>}
       {action === "forward" && <label className="ownership-dialog-field">Receiving component<select value={componentId} onChange={(event) => setComponentId(event.target.value)}><option value="">Choose a component</option>{forwardTargets.map((component) => <option key={component.id} value={component.id}>{component.name} · {component.seniorResolverTitle}</option>)}</select><small>The receiving component’s Senior Resolver becomes Owner.</small></label>}
       {action === "escalate" && <div className="ownership-dialog-note">Ownership moves to {parent?.name} and the previous Owner keeps read-only access.</div>}
-      {action === "share" && <fieldset className="ownership-share-options"><legend>Additional components</legend>{shareTargets.map((component) => <label key={component.id}><input type="checkbox" checked={sharedComponentIds.includes(component.id)} onChange={(event) => setSharedComponentIds((current) => event.target.checked ? [...current, component.id] : current.filter((id) => id !== component.id))} /><span>{component.name}<small>{component.seniorResolverTitle} · rank {component.rankLevel}</small></span></label>)}<small className="ownership-owner-preview">Each component’s Senior Resolver is assigned. The highest-ranked Senior Resolver becomes Owner.</small></fieldset>}
+      {action === "share" && <div className="ownership-share-picker">
+        <div className="ownership-share-filters" role="group" aria-label="Filter components by category">
+          {(["Academic", "Administration"] as const).map((category) => <button key={category} type="button" className={shareCategory === category ? "ownership-share-filter is-active" : "ownership-share-filter"} aria-pressed={shareCategory === category} onClick={() => setShareCategory(category)}>{category}</button>)}
+        </div>
+        {selectedShareTargets.length > 0 && <section className="ownership-share-selected" aria-label="Selected components">
+          <h4>Selected components</h4>
+          {(["Academic", "Administration"] as const).map((category) => {
+            const categorySelections = selectedShareTargets.filter((component) => component.category === category);
+            return categorySelections.length > 0 && <div className="ownership-share-selected-group" key={category}>
+              <strong>{category}</strong>
+              {categorySelections.map((component) => <span className="ownership-share-selected-item" key={component.id}>{component.name}<button type="button" aria-label={`Remove ${component.name}`} onClick={() => setSharedComponentIds((current) => current.filter((id) => id !== component.id))}>×</button></span>)}
+            </div>;
+          })}
+        </section>}
+        <fieldset className="ownership-share-options"><legend>{shareCategory} components</legend>{visibleShareTargets.length ? visibleShareTargets.map((component) => <label key={component.id}><input type="checkbox" checked={sharedComponentIds.includes(component.id)} onChange={(event) => setSharedComponentIds((current) => event.target.checked ? [...current, component.id] : current.filter((id) => id !== component.id))} /><span>{component.name}<small>{component.seniorResolverTitle} · rank {component.rankLevel}</small></span></label>) : <p className="ownership-share-empty">No additional {shareCategory} components have an active Senior Resolver.</p>}</fieldset>
+        <p className="ownership-owner-preview">The complaint keeps its original category. Each component’s Senior Resolver is assigned, and the highest-ranked involved Senior Resolver becomes Owner.</p>
+      </div>}
       <div className="ownership-dialog-footer"><Button variant="secondary" onClick={() => setAction(null)}>Cancel</Button><Button onClick={applyAction} disabled={pending || action === "delegate" && !resolverId || action === "forward" && !componentId || action === "share" && !sharedComponentIds.length}>{pending ? "Saving…" : "Confirm change"}</Button></div>
     </section></div>}
     {!complaint.canManageOwnership && <p className="ownership-help">Only the complaint Owner can delegate work or change task assignments. Contact the Owner if this task needs to be reassigned.</p>}

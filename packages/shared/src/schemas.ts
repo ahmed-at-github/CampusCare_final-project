@@ -136,6 +136,7 @@ export const ownershipComponentOptionsResponseSchema = z.object({
   components: z.array(z.object({
     id: userIdSchema,
     name: z.string().min(1).max(160),
+    category: complaintCategorySchema,
     parentComponentId: userIdSchema.nullable(),
     rankLevel: z.number().int(),
     seniorResolverId: userIdSchema.nullable(),

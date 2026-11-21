@@ -537,7 +537,22 @@ tbody tr:hover { background: var(--color-surface-secondary); }
 .ownership-share-options input { margin-top: 2px; accent-color: var(--color-accent); }
 .ownership-share-options label span { display: grid; gap: 3px; }
 .ownership-share-options .ownership-owner-preview { border-top: 1px solid var(--color-border); padding-top: 10px; }
+.ownership-share-picker { display: grid; gap: 12px; min-width: 0; }
+.ownership-share-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ownership-share-filter { min-height: 36px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-text-secondary); font: inherit; font-size: 12px; font-weight: 600; }
+.ownership-share-filter:hover { border-color: var(--color-accent); }
+.ownership-share-filter.is-active { border-color: var(--color-accent); background: var(--color-accent-muted); color: var(--color-accent); }
+.ownership-share-filter:focus-visible, .ownership-share-selected-item button:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--color-accent-light); }
+.ownership-share-selected { display: grid; gap: 8px; border: 1px solid var(--color-border); border-radius: 9px; background: var(--color-surface-secondary); padding: 10px; }
+.ownership-share-selected h4 { margin: 0; color: var(--color-text-primary); font-size: 12px; font-weight: 600; }
+.ownership-share-selected-group { display: grid; gap: 5px; }
+.ownership-share-selected-group > strong { color: var(--color-text-secondary); font-size: 11px; font-weight: 600; }
+.ownership-share-selected-item { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; color: var(--color-text-primary); font-size: 12px; }
+.ownership-share-selected-item button { flex: 0 0 26px; width: 26px; height: 26px; border: 1px solid var(--color-border); border-radius: 7px; background: var(--color-surface); color: var(--color-text-secondary); font-size: 16px; line-height: 1; }
+.ownership-share-options { max-height: min(36vh, 300px); overflow-y: auto; padding: 1px 4px 1px 0; }
+.ownership-share-empty { margin: 0; border: 1px dashed var(--color-border); border-radius: 9px; padding: 12px; color: var(--color-text-muted); font-size: 12px; }
+.ownership-owner-preview { margin: 0; border-top: 1px solid var(--color-border); padding-top: 10px; color: var(--color-text-muted); font-size: 11px; }
 .ownership-dialog-footer { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--color-border); padding-top: 13px; }
 .ownership-dialog button:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--color-accent-light); }
-@media (max-width: 560px) { .ownership-preview-banner { align-items: flex-start; } .ownership-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ownership-actions > button:last-child { grid-column: 1 / -1; } .ownership-previous-toggle { align-items: stretch; flex-direction: column; gap: 7px; } .ownership-previous-toggle .ownership-previous-button { width: 100%; } .ownership-dialog { padding: 16px; } }
+@media (max-width: 560px) { .ownership-preview-banner { align-items: flex-start; } .ownership-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ownership-actions > button:last-child { grid-column: 1 / -1; } .ownership-previous-toggle { align-items: stretch; flex-direction: column; gap: 7px; } .ownership-previous-toggle .ownership-previous-button { width: 100%; } .ownership-dialog { max-height: calc(100dvh - 24px); overflow-y: auto; padding: 16px; } }
 @media (max-width: 360px) { .ownership-actions { grid-template-columns: minmax(0, 1fr); } .ownership-actions > button:last-child { grid-column: auto; } }

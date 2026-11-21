@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ALLOWED_TRANSITIONS, COMPLAINT_STATUS, type ComplaintStatus } from "@cmp3/shared";
-import { authorizeComplaintTransition, validateTransitionPayload } from "./transitions.js";
+import { authorizeComplaintTransition, deriveComplaintStatus, validateTransitionPayload } from "./transitions.js";
 
 const deferredToLaterFeatures: ComplaintStatus[] = [COMPLAINT_STATUS.MERGED, COMPLAINT_STATUS.REOPENED, COMPLAINT_STATUS.APPEALED];
 const feature08Rows = ALLOWED_TRANSITIONS.flatMap((rule) => rule.from
@@ -23,6 +23,12 @@ test("wrong roles receive 403 and invalid transitions receive 409", () => {
     () => authorizeComplaintTransition(COMPLAINT_STATUS.SUBMITTED, COMPLAINT_STATUS.IN_PROGRESS, ["Owner"]),
     (error: unknown) => error instanceof Error && "status" in error && error.status === 409,
   );
+});
+
+test("shared complaint status waits for all tasks to reach each workflow stage", () => {
+  assert.equal(deriveComplaintStatus(["Assigned", "InProgress", "ResolutionProposed"]), "Assigned");
+  assert.equal(deriveComplaintStatus(["InProgress", "ResolutionProposed"]), "InProgress");
+  assert.equal(deriveComplaintStatus(["ResolutionProposed", "ResolutionProposed"]), "ResolutionProposed");
 });
 
 test("needs-info replies resume to the saved status and require a message", () => {

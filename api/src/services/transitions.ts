@@ -89,10 +89,10 @@ export function validateTransitionPayload(
   }
 }
 
-function deriveComplaintStatus(statuses: ComplaintTaskStatus[]): DbComplaintStatus {
+export function deriveComplaintStatus(statuses: ComplaintTaskStatus[]): DbComplaintStatus {
   if (statuses.length > 0 && statuses.every((status) => status === "ResolutionProposed")) return "ResolutionProposed";
-  if (statuses.some((status) => status === "InProgress" || status === "ResolutionProposed")) return "InProgress";
-  return "Assigned";
+  if (statuses.some((status) => status === "Assigned")) return "Assigned";
+  return statuses.length > 0 ? "InProgress" : "Assigned";
 }
 
 export async function applyComplaintTransition(user: SessionUser, trackingId: string, input: unknown) {
@@ -197,12 +197,16 @@ export async function applyComplaintTransition(user: SessionUser, trackingId: st
     if (to === COMPLAINT_STATUS.RESOLUTION_PROPOSED) {
       await tx.complaintRemark.create({ data: { complaintId: complaint.id, authorId: user.id, taskId: payload.taskId ?? null, body: payload.resolutionText! } });
     }
-    const note = to === COMPLAINT_STATUS.NEEDS_INFO ? payload.message
+    const taskOnlyChange = statusAfter === from && taskWrites.length > 0;
+    const taskEventType = taskWrites[0]?.next === "InProgress" ? "task_started" : "task_resolution_proposed";
+    const note = taskOnlyChange ? (taskWrites[0]?.next === "InProgress" ? "Started assigned task" : "Proposed a resolution for assigned task")
+      : to === COMPLAINT_STATUS.NEEDS_INFO ? payload.message
       : to === COMPLAINT_STATUS.IN_PROGRESS && from === COMPLAINT_STATUS.RESOLUTION_PROPOSED ? payload.reason ?? payload.message
         : to === COMPLAINT_STATUS.CLOSED && outcome === "Rejected" ? payload.reason : undefined;
     await tx.complaintTimelineEvent.create({ data: {
       complaintId: complaint.id,
-      type: to === COMPLAINT_STATUS.CLOSED && outcome === "Resolved" ? "resolved" : "status_changed",
+      type: to === COMPLAINT_STATUS.CLOSED && outcome === "Resolved" ? "resolved"
+        : taskOnlyChange ? taskEventType : "status_changed",
       actorId: user.id,
       actorRole: actorRole as ComplaintRole,
       fromValue: from,
@@ -220,7 +224,8 @@ export async function applyComplaintTransition(user: SessionUser, trackingId: st
       } });
     }
     await tx.analyticsEvent.createMany({ data: [
-      { name: "complaint_status_changed", properties: { from: from, to: statusAfter } },
+      ...(statusAfter !== from ? [{ name: "complaint_status_changed", properties: { from, to: statusAfter } }] : []),
+      ...(taskOnlyChange ? [{ name: "complaint_task_updated", properties: { task_status: taskWrites[0]?.next } }] : []),
       ...(to === COMPLAINT_STATUS.CLOSED && outcome === "Resolved" ? [{ name: "complaint_resolved", properties: { outcome } }] : []),
     ] });
 
@@ -232,6 +237,7 @@ export async function applyComplaintTransition(user: SessionUser, trackingId: st
       outcome,
       resolutionText,
       resolutionReason,
+      notificationType: taskOnlyChange ? "complaint_task_updated" : "complaint_status_changed",
       recipientIds: [
         ...new Set([
           ...(await tx.complaintParticipant.findMany({ where: { complaintId: complaint.id }, select: { userId: true } })).map((participant) => participant.userId),
@@ -244,12 +250,12 @@ export async function applyComplaintTransition(user: SessionUser, trackingId: st
 
   try {
     await prisma.notification.createMany({
-      data: result.recipientIds.map((userId) => ({ userId, complaintId: result.complaintId, type: "complaint_status_changed" })),
+      data: result.recipientIds.map((userId) => ({ userId, complaintId: result.complaintId, type: result.notificationType })),
     });
   } catch {
     console.error("Complaint transition notification creation failed");
   }
-  const { complaintId: _complaintId, recipientIds: _recipientIds, ...response } = result;
+  const { complaintId: _complaintId, recipientIds: _recipientIds, notificationType: _notificationType, ...response } = result;
   return response;
 }
 
