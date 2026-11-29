@@ -42,7 +42,7 @@ const statusToDb: Record<ComplaintStatus, DbComplaintStatus> = {
 function transitionRules(from: ComplaintStatus, to: ComplaintStatus) {
   if (to === COMPLAINT_STATUS.ASSIGNED) return [];
   return ALLOWED_TRANSITIONS.filter((rule) => !rule.action && rule.from.includes(from) && rule.to === to &&
-    to !== COMPLAINT_STATUS.MERGED && to !== COMPLAINT_STATUS.REOPENED && to !== COMPLAINT_STATUS.APPEALED);
+    to !== COMPLAINT_STATUS.REOPENED && to !== COMPLAINT_STATUS.APPEALED);
 }
 
 export function authorizeComplaintTransition(from: ComplaintStatus, to: ComplaintStatus, roles: string[]): ComplaintRole {

@@ -3,7 +3,7 @@ import test from "node:test";
 import { prisma } from "../db/client.js";
 import type { SessionUser } from "../types/auth.js";
 import { resolveComplaintAccess } from "./access.js";
-import { delegateComplaint, escalateComplaint, forwardComplaint, getOwnershipOptions, mergeComplaint, reassignComplaintTask, shareComplaint } from "./ownership.js";
+import { delegateComplaint, escalateComplaint, forwardComplaint, getOwnerMergeCandidates, getOwnershipOptions, mergeComplaint, reassignComplaintTask, shareComplaint } from "./ownership.js";
 import { getCcmQueue, getCcmRoutedMetadata, setCcmPriority } from "./ccm.js";
 import { applyComplaintTransition } from "./transitions.js";
 import { submitComplaint } from "./submission.js";
@@ -180,6 +180,18 @@ test("ownership workflow enforces delegation rules, access changes, timeline eve
 
     const ownerMergeDuplicate = await createComplaint("OWNER_MERGE_SOURCE");
     const ownerMergeSurvivor = await createComplaint("OWNER_MERGE_TARGET");
+    const crossComponentCandidate = await prisma.complaint.create({ data: {
+      trackingId: `F10-${nonce}-OWNER_CROSS_COMPONENT`, category: "Academic", componentId: other.id,
+      originalComponentId: other.id, description: "A different component complaint.", status: "Triaged",
+      ownerUserId: actors["other-owner"]!.id, ownerComponentId: other.id, isAnonymous: false,
+    } });
+    createdComplaintIds.push(crossComponentCandidate.id);
+    const ownerCandidates = await getOwnerMergeCandidates(owner, ownerMergeDuplicate.trackingId, { search: ownerMergeSurvivor.trackingId });
+    assert.deepEqual(ownerCandidates.items.map((candidate) => candidate.trackingId), [ownerMergeSurvivor.trackingId]);
+    assert.equal(ownerCandidates.items[0]?.component, `Department ${nonce}`);
+    assert.deepEqual((await getOwnerMergeCandidates(owner, ownerMergeDuplicate.trackingId, { search: crossComponentCandidate.trackingId })).items, []);
+    await assert.rejects(getOwnerMergeCandidates(session(actors["other-owner"]!, [`Other ${nonce}`], ["senior_resolver"]), ownerMergeDuplicate.trackingId, {}), (error: unknown) => error instanceof Error && "status" in error && (error.status === 403 || error.status === 404));
+    await assert.rejects(mergeComplaint(owner, ownerMergeDuplicate.trackingId, { survivorTrackingId: crossComponentCandidate.trackingId }), (error: unknown) => error instanceof Error && "code" in error && error.code === "CROSS_COMPONENT_MERGE_REQUIRES_CCM");
     await mergeComplaint(owner, ownerMergeDuplicate.trackingId, { survivorTrackingId: ownerMergeSurvivor.trackingId });
     assert.equal((await prisma.complaint.findUniqueOrThrow({ where: { id: ownerMergeDuplicate.id }, select: { mergedIntoId: true } })).mergedIntoId, ownerMergeSurvivor.id);
 

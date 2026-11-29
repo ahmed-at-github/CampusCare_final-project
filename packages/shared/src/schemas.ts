@@ -71,6 +71,8 @@ const complaintListItemSchema = z.object({
   category: complaintCategorySchema,
   status: complaintStatusSchema,
   priority: prioritySchema.nullable(),
+  flaggedAlreadyRaised: z.boolean(),
+  coSignerCount: z.number().int().nonnegative(),
   ownerRole: z.string().min(1).max(120),
   ownerName: z.string().nullable(),
   ownerTitle: z.string().nullable(),
@@ -145,6 +147,7 @@ const ccmQueueItemSchema = z.object({
   priority: prioritySchema.nullable(),
   dueDate: isoDateSchema.nullable(),
   flaggedAlreadyRaised: z.boolean(),
+  isMergeSurvivor: z.boolean(),
   coSignerCount: z.number().int().nonnegative(),
   createdAt: isoDateSchema,
   updatedAt: isoDateSchema,
@@ -167,6 +170,21 @@ export const ccmMergeCandidatesResponseSchema = z.object({
     status: complaintStatusSchema,
     coSignerCount: z.number().int().nonnegative(),
   }).strict()),
+}).strict();
+export const ownerMergeCandidatesQuerySchema = z.object({
+  search: z.string().trim().max(100).optional(),
+  cursor: userIdSchema.optional(),
+}).strict();
+export const ownerMergeCandidatesResponseSchema = z.object({
+  items: z.array(z.object({
+    id: userIdSchema,
+    trackingId: trackingIdSchema,
+    title: z.string().min(1).max(160),
+    component: z.string().min(1).max(160),
+    status: complaintStatusSchema,
+    coSignerCount: z.number().int().nonnegative(),
+  }).strict()),
+  nextCursor: userIdSchema.nullable(),
 }).strict();
 export const ccmRoutedMetadataResponseSchema = z.object({
   items: z.array(z.object({
@@ -226,6 +244,9 @@ export const complaintDetailResponseSchema = z.object({
   component: z.string().min(1).max(160),
   status: complaintStatusSchema,
   priority: prioritySchema.nullable(),
+  flaggedAlreadyRaised: z.boolean(),
+  coSignerCount: z.number().int().nonnegative(),
+  isMergeSurvivor: z.boolean(),
   ownerRole: z.string().min(1).max(120),
   ownerName: z.string().nullable(),
   ownerTitle: z.string().nullable(),

@@ -291,6 +291,7 @@ Wires CCM triage, routing, and duplicate merging.
 - CCM triage: set priority and due date, `Submitted → Triaged`, reject with reason, request more info
 - CCM forward: set `component_id` (and `original_component_id` the first time only), set `owned_by_ccm = false`, owner becomes the component's Senior Resolver, add a `ccm_routing_metadata` viewer (non-content fields only)
 - Merge: Owner within the component, CCM for Not sure and cross-component duplicates. Allowed from `Submitted`, `Triaged`, `Assigned`, `In progress`. Sets `merged_into_id` and status `Merged (duplicate)`. A flagged complaint's complainer becomes a co-signer of the surviving case, keeping their own named/anonymous choice (anonymous co-signers get a `pending` grant)
+- Once a complaint has absorbed a duplicate, it is protected from becoming a duplicate itself; it remains eligible as a survivor target for later merges. Enforce this in the transactional merge operation and surface it in Owner and CCM controls.
 - Replace the mocks with API calls
 
 Implementation note (2026-11-21): The CCM queue now uses live API queries and actions. CCM's post-forward projection contains routing/status metadata only; complaint detail, identity, attachments, and general complaint-list access remain unavailable through that relationship. Merges preserve the duplicate's records, add a flagged complainer to the survivor, and create a pending identity grant for an anonymous co-signer. CCM can request more information before triage; student replies resume at `Triaged` so CCM can continue routing.

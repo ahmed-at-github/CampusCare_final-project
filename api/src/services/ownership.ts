@@ -1,5 +1,6 @@
 import { Prisma, type ComplaintStatus } from "@prisma/client";
 import {
+  COMPLAINT_STATUS,
   delegateComplaintRequestSchema,
   reassignComplaintTaskRequestSchema,
   forwardComplaintRequestSchema,
@@ -28,6 +29,17 @@ type OwnerContext = {
   dueDate: Date | null;
   taskComponentIds: string[];
 };
+
+const mergeableStatuses = ["Submitted", "Triaged", "Assigned", "InProgress"] as const;
+
+function complaintTitle(description: string): string {
+  const firstLine = description.trim().split(/[\n.!?]/, 1)[0]?.trim() ?? "Complaint details";
+  return firstLine.length > 157 ? `${firstLine.slice(0, 157).trimEnd()}…` : firstLine || "Complaint details";
+}
+
+function mapMergeCandidateStatus(status: string) {
+  return status === "InProgress" ? COMPLAINT_STATUS.IN_PROGRESS : status;
+}
 
 function failPayload(message: string): never {
   throw new AppError(400, "INVALID_OWNERSHIP_ACTION", message);
@@ -318,8 +330,15 @@ export async function mergeComplaint(user: SessionUser, trackingId: string, inpu
   if (!parsed.success) failPayload("Choose the complaint that will survive the merge");
   const result = await prisma.$transaction(async (tx) => {
     const duplicate = await loadOwnerContext(tx, user, trackingId);
-    if (!(duplicate.status === "Submitted" || duplicate.status === "Triaged" || duplicate.status === "Assigned" || duplicate.status === "InProgress")) {
+    if (!mergeableStatuses.includes(duplicate.status as (typeof mergeableStatuses)[number])) {
       throw new AppError(409, "INVALID_MERGE_STATUS", "This complaint can no longer be merged");
+    }
+    const existingDuplicates = await tx.complaint.findFirst({
+      where: { mergedIntoId: duplicate.id },
+      select: { id: true },
+    });
+    if (existingDuplicates) {
+      throw new AppError(409, "MERGE_SURVIVOR_PROTECTED", "This case is already the survivor of merged complaints and cannot be merged away");
     }
     const survivor = await tx.complaint.findUnique({
       where: { trackingId: parsed.data.survivorTrackingId },
@@ -331,7 +350,7 @@ export async function mergeComplaint(user: SessionUser, trackingId: string, inpu
       },
     });
     if (!survivor || survivor.id === duplicate.id) throw new AppError(400, "INVALID_MERGE_TARGET", "Choose a different existing complaint");
-    if (!(survivor.status === "Submitted" || survivor.status === "Triaged" || survivor.status === "Assigned" || survivor.status === "InProgress")) {
+    if (!mergeableStatuses.includes(survivor.status as (typeof mergeableStatuses)[number])) {
       throw new AppError(409, "INVALID_MERGE_TARGET", "The surviving complaint must still be open");
     }
     if (!duplicate.ownedByCcm && duplicate.componentId !== survivor.componentId) {
@@ -382,6 +401,64 @@ export async function mergeComplaint(user: SessionUser, trackingId: string, inpu
     return { mergedIntoTrackingId: survivor.trackingId };
   }, { timeout: 8_000, isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   return { status: "Merged (duplicate)" as const, ...result };
+}
+
+export async function getOwnerMergeCandidates(
+  user: SessionUser,
+  trackingId: string,
+  input: { search?: string; cursor?: string },
+) {
+  const duplicate = await prisma.$transaction((tx) => loadOwnerContext(tx, user, trackingId));
+  if (duplicate.ownedByCcm || user.systemRole === "ccm") {
+    throw new AppError(403, "FORBIDDEN", "This merge candidate list is for component Owners");
+  }
+  if (!mergeableStatuses.includes(duplicate.status as (typeof mergeableStatuses)[number])) {
+    throw new AppError(409, "INVALID_MERGE_STATUS", "This complaint can no longer be merged");
+  }
+  const existingDuplicates = await prisma.complaint.findFirst({
+    where: { mergedIntoId: duplicate.id },
+    select: { id: true },
+  });
+  if (existingDuplicates) {
+    throw new AppError(409, "MERGE_SURVIVOR_PROTECTED", "This case is already the survivor of merged complaints and cannot be merged away");
+  }
+  if (!duplicate.componentId) throw new AppError(409, "NO_OWNER_COMPONENT", "This complaint has no component for a same-component merge");
+
+  const search = input.search?.trim();
+  const rows = await prisma.complaint.findMany({
+    where: {
+      id: { not: duplicate.id },
+      componentId: duplicate.componentId,
+      status: { in: [...mergeableStatuses] },
+      ...(search ? { OR: [
+        { trackingId: { contains: search, mode: "insensitive" as const } },
+        { description: { contains: search, mode: "insensitive" as const } },
+      ] } : {}),
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
+    take: 26,
+    select: { id: true, trackingId: true, description: true, status: true, component: { select: { name: true } } },
+  });
+  const hasMore = rows.length > 25;
+  const page = hasMore ? rows.slice(0, 25) : rows;
+  const counts = await prisma.complaintParticipant.groupBy({
+    by: ["complaintId"],
+    where: { complaintId: { in: page.map((row) => row.id) }, kind: "cosigner" },
+    _count: { _all: true },
+  });
+  const coSignerCounts = new Map(counts.map((row) => [row.complaintId, row._count._all]));
+  return {
+    items: page.map((row) => ({
+      id: row.id,
+      trackingId: row.trackingId,
+      title: complaintTitle(row.description),
+      component: row.component?.name ?? "Unknown component",
+      status: mapMergeCandidateStatus(row.status),
+      coSignerCount: coSignerCounts.get(row.id) ?? 0,
+    })),
+    nextCursor: hasMore ? page.at(-1)?.id ?? null : null,
+  };
 }
 
 export async function escalateComplaint(user: SessionUser, trackingId: string) {

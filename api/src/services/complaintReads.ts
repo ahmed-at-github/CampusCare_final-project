@@ -117,6 +117,7 @@ export async function listComplaints(user: SessionUser, input: unknown) {
         category: true,
         status: true,
         priority: true,
+        flaggedAlreadyRaised: true,
         dueDate: true,
         createdAt: true,
         updatedAt: true,
@@ -135,6 +136,12 @@ export async function listComplaints(user: SessionUser, input: unknown) {
       select: { componentId: true, component: { select: { name: true } } },
     }),
   ]);
+  const coSignerRows = records.length ? await prisma.complaintParticipant.groupBy({
+    by: ["complaintId"],
+    where: { complaintId: { in: records.map(({ id }) => id) }, kind: "cosigner" },
+    _count: { _all: true },
+  }) : [];
+  const coSignerCounts = new Map(coSignerRows.map((row) => [row.complaintId, row._count._all]));
 
   return {
     page,
@@ -150,6 +157,8 @@ export async function listComplaints(user: SessionUser, input: unknown) {
       category: mapCategory(complaint.category),
       status: mapStatus(complaint.status),
       priority: complaint.priority,
+      flaggedAlreadyRaised: complaint.flaggedAlreadyRaised,
+      coSignerCount: coSignerCounts.get(complaint.id) ?? 0,
       ...ownerDetails(complaint.ownedByCcm, complaint.ownerUserId, complaint.owner, complaint.ownerComponent),
       dueDate: complaint.dueDate?.toISOString() ?? null,
       overdue: isOverdue(complaint.dueDate, complaint.status, now),
@@ -199,6 +208,9 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
       category: true,
       status: true,
       priority: true,
+      flaggedAlreadyRaised: true,
+      participants: { where: { kind: "cosigner" }, select: { id: true } },
+      mergedComplaints: { take: 1, select: { id: true } },
       dueDate: true,
       outcome: true,
       resolutionText: true,
@@ -273,6 +285,9 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
     component: row.component?.name ?? (row.ownedByCcm ? "CCM Queue" : "Unrouted"),
     status,
     priority: row.priority,
+    flaggedAlreadyRaised: row.flaggedAlreadyRaised,
+    coSignerCount: row.participants.length,
+    isMergeSurvivor: row.mergedComplaints.length > 0,
     ...ownerDetails(row.ownedByCcm, row.ownerUserId, row.owner, row.ownerComponent),
     dueDate: row.dueDate?.toISOString() ?? null,
     overdue: isOverdue(row.dueDate, row.status, now),

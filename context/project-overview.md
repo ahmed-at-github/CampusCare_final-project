@@ -143,11 +143,15 @@ Submitted → Triaged → Assigned → In progress → Resolution proposed → C
    │           │                     ⇄ Needs info from student
    │           ├→ In progress (Owner handles directly)
    │           ├⇄ Needs info from student (reply returns to Triaged)
-   │           └→ Merged (duplicate)
+   │
    └→ Closed (Rejected, with reason: Owner or CCM at triage)
 Closed → Reopened | Appealed (within 14 days) → Assigned | In progress
 Forward / Escalate / Admin reassignment: timeline events (not statuses); any open case returns to Triaged under the new owner
 ```
+
+Duplicate merging is a dedicated operation, not a plain status transition. It is available while both complaints are `Submitted`, `Triaged`, `Assigned`, or `In progress`. The Owner can merge within their component; CCM can merge across components. The operation requires a different surviving complaint, marks the duplicate `Merged (duplicate)`, links it to the survivor, and records the merge on both complaints.
+
+A complaint that has absorbed at least one duplicate is a protected survivor: it cannot later be merged away as the duplicate. It remains eligible to receive additional duplicate complaints, so its history and tracking ID stay canonical. The merge endpoint enforces this rule; the Owner and CCM merge controls explain the protected state.
 
 **Allowed transitions**
 
@@ -155,7 +159,6 @@ Forward / Escalate / Admin reassignment: timeline events (not statuses); any ope
 | ----------------------------------------- | ----------------------------- | ------------------------------------------------------- |
 | Submitted                                 | Triaged                       | Owner (CCM for "Not sure"); sets priority and due date  |
 | Submitted                                 | Closed (Rejected)             | Owner or CCM at triage; a reason is required            |
-| Submitted, Triaged, Assigned, In progress | Merged (duplicate)            | Owner (within component) or CCM                         |
 | Triaged                                   | Assigned                      | Owner (delegates to an Assigned Resolver)               |
 | Triaged                                   | In progress                   | Owner (handles directly)                                |
 | Assigned                                  | In progress                   | Assigned Resolver                                       |

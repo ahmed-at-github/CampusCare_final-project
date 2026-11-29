@@ -36,7 +36,7 @@ export async function getCcmQueue(user: SessionUser) {
     prisma.complaint.findMany({
       where: { ownedByCcm: true, status: { notIn: ["Closed", "MergedDuplicate"] } },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      select: { id: true, trackingId: true, description: true, status: true, priority: true, dueDate: true, flaggedAlreadyRaised: true, createdAt: true, updatedAt: true },
+      select: { id: true, trackingId: true, description: true, status: true, priority: true, dueDate: true, flaggedAlreadyRaised: true, createdAt: true, updatedAt: true, mergedComplaints: { take: 1, select: { id: true } } },
     }),
     prisma.component.findMany({
       where: { layer: { name: { in: ["Academic", "Administration"] } }, members: { some: { memberRole: "senior_resolver", user: { isActive: true } } } },
@@ -64,6 +64,7 @@ export async function getCcmQueue(user: SessionUser) {
       priority: row.priority,
       dueDate: row.dueDate?.toISOString() ?? null,
       flaggedAlreadyRaised: row.flaggedAlreadyRaised,
+      isMergeSurvivor: row.mergedComplaints.length > 0,
       coSignerCount: counts.get(row.id) ?? 0,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
@@ -82,9 +83,12 @@ export async function getCcmQueue(user: SessionUser) {
 
 export async function getCcmMergeCandidates(user: SessionUser, trackingId: string) {
   assertCcm(user);
-  const source = await prisma.complaint.findUnique({ where: { trackingId }, select: { id: true, ownedByCcm: true, status: true } });
+  const source = await prisma.complaint.findUnique({ where: { trackingId }, select: { id: true, ownedByCcm: true, status: true, mergedComplaints: { take: 1, select: { id: true } } } });
   if (!source?.ownedByCcm || !mergeableStatuses.includes(source.status as (typeof mergeableStatuses)[number])) {
     throw new AppError(404, "COMPLAINT_NOT_FOUND", "The complaint is unavailable");
+  }
+  if (source.mergedComplaints.length > 0) {
+    throw new AppError(409, "MERGE_SURVIVOR_PROTECTED", "This case is already the survivor of merged complaints and cannot be merged away");
   }
   const rows = await prisma.complaint.findMany({
     where: { id: { not: source.id }, status: { in: [...mergeableStatuses] } },

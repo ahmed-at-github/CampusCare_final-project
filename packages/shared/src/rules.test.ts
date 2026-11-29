@@ -45,4 +45,11 @@ describe("allowed transitions", () => {
   it("allows CCM to request more information before triage", () => {
     expect(isTransitionAllowed("Submitted", "Needs info from student", "CCM member")).toBe(true);
   });
+
+  it("requires the dedicated merge operation instead of a plain status transition", () => {
+    for (const from of ["Submitted", "Triaged", "Assigned", "In progress"] as const) {
+      expect(isTransitionAllowed(from, "Merged (duplicate)", "Owner")).toBe(false);
+      expect(isTransitionAllowed(from, "Merged (duplicate)", "CCM member")).toBe(false);
+    }
+  });
 });

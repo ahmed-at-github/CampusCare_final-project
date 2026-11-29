@@ -23,6 +23,10 @@ test("wrong roles receive 403 and invalid transitions receive 409", () => {
     () => authorizeComplaintTransition(COMPLAINT_STATUS.SUBMITTED, COMPLAINT_STATUS.IN_PROGRESS, ["Owner"]),
     (error: unknown) => error instanceof Error && "status" in error && error.status === 409,
   );
+  assert.throws(
+    () => authorizeComplaintTransition(COMPLAINT_STATUS.SUBMITTED, COMPLAINT_STATUS.MERGED, ["Owner"]),
+    (error: unknown) => error instanceof Error && "status" in error && error.status === 409,
+  );
 });
 
 test("shared complaint status waits for all tasks to reach each workflow stage", () => {

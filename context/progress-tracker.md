@@ -177,6 +177,16 @@ Implementation note (2026-11-21): Connected `/ccm/queue` to the CCM-only API, in
 
 2026-11-22 Feature 12 merge visibility follow-up: The survivor keeps its Owner. Merges add a timeline event to both complaints. The permission-checked survivor view shows duplicate readers the tracking ID, status, Owner role/title, component and status for each task, and the resolution message when present. Assignees, due dates, remarks, rejection reason, description, attachments, timeline, and complainer identity remain hidden. The notification list, unread badge, and Feature 12 triage/merge alerts are deferred to Feature 17 in Phase 7; existing notification records and workflow writes from earlier features remain in place until then. Production builds passed before the task-status update; no tests or builds were run for the resolution-message update.
 
+2026-11-29 Feature 12 non-CCM Owner merge UI: Added a merge action to the complaint detail action panel for the current Owner, a same-component candidate endpoint with search and cursor pagination, and a confirmation dialog matching the CCM candidate picker. The existing transactional merge service remains responsible for status changes, timeline entries, and flagged complainer co-signing. Merge UI notifications remain deferred to Feature 17.
+
+2026-11-29 Feature 12 merge transition consistency: Removed `Merged (duplicate)` from the generic shared transition table. Duplicate merging is documented and tested as a dedicated operation so shared transition checks and API authorization agree.
+
+2026-11-29 Already-raised Owner visibility: Complaint list and detail read models now include the flag, and authorized complaint views display a warning badge/callout. Added response-schema and ownership integration coverage.
+
+2026-11-29 Co-signer visibility: Complaint list and detail responses include aggregate co-signer counts. The list shows a co-signer pill when the count is positive; case detail always shows the count beside People on this case. Participant identities remain gated by the existing audited access path.
+
+2026-11-29 Merge survivor protection: Once a complaint has absorbed duplicates, the Owner or CCM cannot later merge it away. The transactional merge API and source-candidate endpoints reject protected complaints; Owner and CCM views explain the protected state. Protected survivors remain valid targets for additional duplicate merges.
+
 **13 Identity Reveal — Choose, Change and Reset** — UI + logic
 - [ ] Tests prove only the granted resolver sees identity (not Owner, other resolvers, CCM, Admin) across detail, list, notifications, exports, analytics
 - [ ] Forward, escalation, or appeal resets the grant to `pending`
@@ -282,6 +292,7 @@ Implementation note (2026-11-21): Connected `/ccm/queue` to the CCM-only API, in
 - **2026-11-19** — Feature 06: list scope comes from the signed-in user's complaint relationships; identity is read through a separate audited detail request; an active identity grant provides read-only case access to the chosen resolver. TanStack Query owns browser server state, and its cache clears when the account changes.
 - **2026-11-19** — Feature 10: delegation and task reassignment require an explicit matching `delegation_rules` row. Share assigns each component's Senior Resolver to its task; the highest-ranked involved Senior Resolver owns the complaint. Forward and escalation revoke former shared viewers and task assignees; escalation retains read-only access only for the previous Owner.
 - **2026-11-21** — Feature 11 UI: merge controls are limited to the CCM queue; merged-case detail display is deferred to Feature 12. No Academic or Administration Owner merge preview.
+- **2026-11-29** — Feature 12 follow-up: same-component duplicate merge controls are available to non-CCM Owners from complaint detail; CCM retains cross-component merging.
 
 ---
 

@@ -16,6 +16,8 @@ import {
   complaintListResponseSchema,
   dashboardSummaryResponseSchema,
   mergedComplaintSummaryResponseSchema,
+  ownerMergeCandidatesQuerySchema,
+  ownerMergeCandidatesResponseSchema,
   componentResolversResponseSchema,
   MOCK_USER_ROLE,
   selectableComponentsResponseSchema,
@@ -27,7 +29,7 @@ import { confirmAttachmentUpload, requestAttachmentUpload } from "../services/at
 import { getAttachmentDownload, getComplaintDetail, getComplaintIdentity, getDashboardSummary, getMergedComplaintSummary, listComplaints } from "../services/complaintReads.js";
 import { getComponentResolvers, getSelectableComponents, submitComplaint } from "../services/submission.js";
 import { addComplaintRemark, applyComplaintTransition } from "../services/transitions.js";
-import { delegateComplaint, escalateComplaint, forwardComplaint, getOwnershipOptions, mergeComplaint, reassignComplaintTask, shareComplaint } from "../services/ownership.js";
+import { delegateComplaint, escalateComplaint, forwardComplaint, getOwnerMergeCandidates, getOwnershipOptions, mergeComplaint, reassignComplaintTask, shareComplaint } from "../services/ownership.js";
 import { getCcmMergeCandidates, getCcmQueue, getCcmRoutedMetadata, setCcmPriority } from "../services/ccm.js";
 import type { SessionUser } from "../types/auth.js";
 
@@ -70,6 +72,13 @@ complaintsRouter.get("/ccm/queue/:trackingId/merge-candidates", requireSystemRol
   const params = complaintParamsSchema.safeParse(request.params);
   if (!params.success) throw new AppError(400, "INVALID_COMPLAINT", "Invalid complaint");
   response.json({ data: ccmMergeCandidatesResponseSchema.parse(await getCcmMergeCandidates(authenticatedUser(request), params.data.trackingId)) });
+});
+
+complaintsRouter.get("/complaints/:trackingId/merge-candidates", async (request, response) => {
+  const params = complaintParamsSchema.safeParse(request.params);
+  const query = ownerMergeCandidatesQuerySchema.safeParse(request.query);
+  if (!params.success || !query.success) throw new AppError(400, "INVALID_MERGE_CANDIDATES", "Invalid merge candidate search");
+  response.json({ data: ownerMergeCandidatesResponseSchema.parse(await getOwnerMergeCandidates(authenticatedUser(request), params.data.trackingId, query.data)) });
 });
 
 complaintsRouter.get("/ccm/routed-metadata", requireSystemRole("ccm"), async (request, response) => {

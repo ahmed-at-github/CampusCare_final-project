@@ -7,6 +7,8 @@ import {
   complaintIdentityResponseSchema,
   ccmQueueResponseSchema,
   ccmMergeCandidatesResponseSchema,
+  ownerMergeCandidatesQuerySchema,
+  ownerMergeCandidatesResponseSchema,
   ccmRoutedMetadataResponseSchema,
   ccmTriageRequestSchema,
   ccmTriageResponseSchema,
@@ -138,6 +140,14 @@ export async function getCcmQueue(signal?: AbortSignal) {
 
 export async function getCcmMergeCandidates(trackingId: string, signal?: AbortSignal) {
   return ccmMergeCandidatesResponseSchema.parse(await apiRequest<unknown>(`/ccm/queue/${encodeURIComponent(trackingId)}/merge-candidates`, {}, signal));
+}
+
+export async function getOwnerMergeCandidates(trackingId: string, input: { search?: string; cursor?: string }, signal?: AbortSignal) {
+  const queryInput = ownerMergeCandidatesQuerySchema.parse(input);
+  const query = new URLSearchParams();
+  if (queryInput.search) query.set("search", queryInput.search);
+  if (queryInput.cursor) query.set("cursor", queryInput.cursor);
+  return ownerMergeCandidatesResponseSchema.parse(await apiRequest<unknown>(`/complaints/${encodeURIComponent(trackingId)}/merge-candidates?${query.toString()}`, {}, signal));
 }
 
 export async function getCcmRoutedMetadata(signal?: AbortSignal) {
