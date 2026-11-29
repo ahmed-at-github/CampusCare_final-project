@@ -12,6 +12,7 @@ import { prisma } from "../db/client.js";
 import { AppError } from "../middleware/errors.js";
 import type { SessionUser } from "../types/auth.js";
 import { resolveComplaintAccess } from "./access.js";
+import { assertIdentitySelectionComplete } from "./identityGrants.js";
 
 const dbToStatus: Record<DbComplaintStatus, ComplaintStatus> = {
   Submitted: "Submitted",
@@ -120,6 +121,9 @@ export async function applyComplaintTransition(user: SessionUser, trackingId: st
     const access = await resolveComplaintAccess(user, complaint.id, tx);
     const from = dbToStatus[complaint.status];
     const actorRole = authorizeComplaintTransition(from, to, access.roles);
+    if (to === COMPLAINT_STATUS.IN_PROGRESS || to === COMPLAINT_STATUS.RESOLUTION_PROPOSED) {
+      await assertIdentitySelectionComplete(tx, complaint.id);
+    }
     if (from === COMPLAINT_STATUS.NEEDS_INFO) {
       if (!access.roles.includes("Complainer")) throw new AppError(403, "FORBIDDEN", "Only a complaint participant can reply");
     }

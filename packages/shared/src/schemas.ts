@@ -114,6 +114,9 @@ export const complaintTransitionResponseSchema = z.object({
   resolutionReason: z.string().nullable(),
 }).strict();
 
+export const identityGrantRequestSchema = z.object({ resolverUserId: userIdSchema }).strict();
+export const identityGrantResponseSchema = z.object({ status: z.literal("granted") }).strict();
+
 export const complaintRemarkRequestSchema = z.object({
   body: z.string().trim().min(1).max(10_000),
   taskId: userIdSchema.optional(),
@@ -261,6 +264,20 @@ export const complaintDetailResponseSchema = z.object({
   canManageOwnership: z.boolean(),
   createdAt: isoDateSchema,
   canRequestIdentity: z.boolean(),
+  identitySelectionRequired: z.boolean(),
+  identityReveal: z.object({
+    status: z.enum(["pending", "granted"]),
+    resolverUserId: userIdSchema.nullable(),
+    resolverName: z.string().min(1).max(160).nullable(),
+    resolverTitle: z.string().min(1).max(120).nullable(),
+    resolvers: z.array(z.object({
+      id: userIdSchema,
+      name: z.string().min(1).max(160),
+      title: z.string().min(1).max(120),
+      componentId: userIdSchema,
+      component: z.string().min(1).max(160),
+    }).strict()),
+  }).strict().nullable(),
   mergedInto: z.object({
     trackingId: trackingIdSchema,
     status: complaintStatusSchema,

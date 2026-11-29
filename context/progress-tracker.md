@@ -2,11 +2,11 @@
 
 # Progress Tracker
 
-**Last updated:** 2026-11-22
-**Current phase:** Phase 4 — CCM, Merging and Anonymity
-**Current feature:** 13 — Identity Reveal — Choose, Change and Reset
-**Overall status:** Features 01–12 complete; Feature 07 preview route was removed during Feature 08
-**Progress:** 12 / 21 features complete
+**Last updated:** 2026-11-29
+**Current phase:** Phase 5 — Close-out: Feedback, Reopen and Appeal
+**Current feature:** 14 — Rating, Reopen and Appeal
+**Overall status:** Features 01–13 complete; Feature 07 preview route was removed during Feature 08
+**Progress:** 13 / 21 features complete
 
 ---
 
@@ -34,6 +34,8 @@ Feature 08 is complete. Complaint transitions and remarks are API-backed with ro
 
 Feature 10 is complete. Delegation and task reassignment enforce explicit component rules; forward, escalation, and Share + Subtasks update ownership, access, task assignments, timeline, analytics, and in-app notifications. Database-backed API tests pass for former-owner access, task-scoped writes, top-level escalation, anonymous identity reset, timeline events, and notifications. Shared/API tests and the production build pass.
 
+Feature 13 is complete. Anonymous participants choose and replace their identity resolver; only the selected resolver can access anonymous identity, including when that resolver is the Owner. CCM, Admin, and other resolvers are denied. Database-backed tests verify access boundaries and strict list/detail response privacy; identity-reveal analytics contain no properties. Grant reset and pending-work enforcement are covered. All 77 shared tests, all 7 API test files, the production build, and `git diff --check` pass. Visuals confirmed (2026-11-29). Notification read and export surfaces do not exist yet; add their privacy assertions when implemented. Appeal and Admin owner-reassignment integrations remain scoped to Features 14 and 16.
+
 2026-11-20 Feature 10 follow-up: Share + Subtasks now supports Academic and Administration components on the same complaint while preserving the complaint's original category. Forward remains category-scoped. Ownership options include all categories so the current Owner, task assignees, and hierarchy remain available after sharing. Integration coverage verifies cross-category tasks, owner selection, category preservation, and category-scoped forwarding. `npm test` (81 shared tests and all 6 API test files) and `npm run build` pass.
 
 2026-11-20 ownership UI refinement: Added separate Academic and Administration filters to the Share + Subtasks dialog. Category switching preserves selections, which display in separate category groups with remove controls. Component results scroll within the dialog on narrow screens. `npm run build` and `git diff --check` pass.
@@ -49,7 +51,7 @@ Delegation rework correction (2026-11-20): Owner rework now resets proposed task
 Resolver and role identity display (2026-11-20): Authorized complaint readers now receive Owner and Assigned Resolver names, component titles, and member roles in complaint lists, the case overview, ownership/task panels, and remarks. Complainer/co-signer names and student titles remain subject to the separate identity access check. Timeline events remain role-only. Workspace build passes; tests were not run.
 
 ## In Progress
-- No feature currently in progress.
+None.
 
 ## Up Next
 - [x] **01** Monorepo, Shared Package and App Shell — complete
@@ -63,7 +65,8 @@ Resolver and role identity display (2026-11-20): Authorized complaint readers no
 - [x] **09** Delegation, Forward, Escalate and Share — Full UI — complete
 - [x] **10** Ownership Changes — Logic — complete
 - [x] **11** CCM Queue and Merging — Full UI — complete
-- [ ] **12** CCM Queue and Merging — Logic — next
+- [x] **12** CCM Queue and Merging — Logic — complete
+- [x] **13** Identity Reveal — Choose, Change and Reset — complete
 
 Feature 06 — Done when:
 - [x] Access policy tests cover Complainer, Viewer, Assigned Resolver, Owner, CCM, Admin, identity grant, and unrelated-user denial
@@ -188,10 +191,13 @@ Implementation note (2026-11-21): Connected `/ccm/queue` to the CCM-only API, in
 2026-11-29 Merge survivor protection: Once a complaint has absorbed duplicates, the Owner or CCM cannot later merge it away. The transactional merge API and source-candidate endpoints reject protected complaints; Owner and CCM views explain the protected state. Protected survivors remain valid targets for additional duplicate merges.
 
 **13 Identity Reveal — Choose, Change and Reset** — UI + logic
-- [ ] Tests prove only the granted resolver sees identity (not Owner, other resolvers, CCM, Admin) across detail, list, notifications, exports, analytics
-- [ ] Forward, escalation, or appeal resets the grant to `pending`
-- [ ] Second active grant for one participant rejected by the database
-- [ ] Person confirmed the visuals
+- [x] Tests prove only the granted resolver (including an explicitly selected Owner) sees anonymous identity; other resolvers, CCM, and Admin are denied. Current detail/list response schemas exclude unauthorized identity and reveal analytics contain no identity properties.
+- [x] Forward, escalation, and Share + Subtasks reset every anonymous participant's grant to `pending`; appeal coverage follows Feature 14.
+- [x] Resolver work and delegation are blocked while any anonymous participant has no active grant.
+- [x] Second active grant for one participant rejected by the database.
+- [x] Person confirmed the visuals (2026-11-29)
+
+Implementation note (2026-11-29): Added participant-only grant selection and replacement, per-participant grant state on detail, active resolver choices from all task components (or the routed component before tasks exist), audited resolver identity display, and transactional grant replacement. Anonymous co-signer grants now reset and receive reselection prompts on forward, escalation, and Share + Subtasks. Pending grants block delegation and resolver work while triage, routing, and assignment remain available. Added database-backed privacy assertions for the explicitly selected Owner, other resolvers, CCM and Admin, plus strict response-schema checks on actual list/detail read models. Shared/API tests, production build, and diff check pass. The person confirmed the visuals. Appeal and Admin owner-reassignment hooks remain with Features 14 and 16.
 
 ### Phase 5 — Close-out: Feedback, Reopen and Appeal
 

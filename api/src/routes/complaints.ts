@@ -12,6 +12,7 @@ import {
   ccmTriageResponseSchema,
   mergeComplaintResponseSchema,
   complaintIdentityResponseSchema,
+  identityGrantResponseSchema,
   complaintListQuerySchema,
   complaintListResponseSchema,
   dashboardSummaryResponseSchema,
@@ -27,6 +28,7 @@ import { requireCsrfToken } from "../middleware/csrf.js";
 import { AppError } from "../middleware/errors.js";
 import { confirmAttachmentUpload, requestAttachmentUpload } from "../services/attachments.js";
 import { getAttachmentDownload, getComplaintDetail, getComplaintIdentity, getDashboardSummary, getMergedComplaintSummary, listComplaints } from "../services/complaintReads.js";
+import { setIdentityGrant } from "../services/identityGrants.js";
 import { getComponentResolvers, getSelectableComponents, submitComplaint } from "../services/submission.js";
 import { addComplaintRemark, applyComplaintTransition } from "../services/transitions.js";
 import { delegateComplaint, escalateComplaint, forwardComplaint, getOwnerMergeCandidates, getOwnershipOptions, mergeComplaint, reassignComplaintTask, shareComplaint } from "../services/ownership.js";
@@ -114,6 +116,13 @@ complaintsRouter.get("/complaints/:trackingId/identity", denyAdminComplaintConte
   const params = complaintParamsSchema.safeParse(request.params);
   if (!params.success) throw new AppError(400, "INVALID_COMPLAINT", "Invalid complaint");
   const data = complaintIdentityResponseSchema.parse(await getComplaintIdentity(authenticatedUser(request), params.data.trackingId));
+  response.json({ data });
+});
+
+complaintsRouter.post("/complaints/:trackingId/identity-grant", requireCsrfToken, async (request, response) => {
+  const params = complaintParamsSchema.safeParse(request.params);
+  if (!params.success) throw new AppError(400, "INVALID_COMPLAINT", "Invalid complaint");
+  const data = identityGrantResponseSchema.parse(await setIdentityGrant(authenticatedUser(request), params.data.trackingId, request.body));
   response.json({ data });
 });
 

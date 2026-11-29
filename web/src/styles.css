@@ -688,6 +688,31 @@ tbody tr:hover { background: var(--color-surface-secondary); }
 .person-row > span:nth-child(2) { display: grid; flex: 1; gap: 3px; }
 .person-row b { color: var(--color-text-dark); font-size: 12px; }
 .person-row small { color: var(--color-text-muted); font-size: 11px; }
+.identity-grant-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 13px; margin-bottom: 14px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); padding: 14px 16px; box-shadow: var(--shadow-card); }
+.identity-grant-card.is-pending { border-color: var(--color-info-light); background: var(--color-info-lightest); }
+.identity-grant-card.is-granted { border-color: var(--color-success-light); background: var(--color-success-lightest); }
+.identity-grant-heading { display: flex; min-width: 0; align-items: flex-start; gap: 10px; }
+.identity-grant-heading > div { min-width: 0; }
+.identity-grant-heading h3 { margin: 0; color: var(--color-text-primary); font-size: 13px; font-weight: 600; }
+.identity-grant-heading p { margin: 4px 0 0; color: var(--color-text-secondary); font-size: 11px; line-height: 1.5; }
+.identity-grant-icon { display: grid; width: 31px; height: 31px; flex: 0 0 auto; place-items: center; border-radius: 9px; background: var(--color-surface); color: var(--color-info-foreground); }
+.is-granted .identity-grant-icon { color: var(--color-success-foreground); }
+.identity-grant-current { display: flex; min-width: 0; align-items: center; gap: 8px; color: var(--color-success-foreground); }
+.identity-grant-current > span { display: grid; min-width: 0; gap: 2px; }
+.identity-grant-current b { overflow: hidden; color: var(--color-text-primary); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.identity-grant-current small { color: var(--color-text-secondary); font-size: 10px; }
+.identity-grant-backdrop { z-index: 35; }
+.identity-grant-dialog { width: min(100%, 470px); gap: 14px; }
+.identity-grant-dialog .panel-heading { align-items: flex-start; padding-bottom: 2px; }
+.identity-grant-dialog .panel-heading > div { min-width: 0; }
+.identity-grant-dialog .panel-heading h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.identity-grant-dialog .panel-heading p { margin: 5px 0 0; color: var(--color-text-muted); font-size: 12px; line-height: 1.5; }
+.identity-grant-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; border-radius: 8px; background: var(--color-info-lightest); padding: 10px; color: var(--color-info-foreground); font-size: 11px; line-height: 1.5; }
+.identity-grant-note svg { flex: 0 0 auto; }
+.identity-grant-empty { margin: 0; border: 1px dashed var(--color-border); border-radius: 9px; padding: 13px; color: var(--color-text-secondary); font-size: 12px; line-height: 1.5; }
+.identity-selection-wait { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 14px; border-radius: 9px; background: var(--color-info-lightest); padding: 10px 12px; color: var(--color-info-foreground); font-size: 11px; line-height: 1.5; }
+.identity-selection-wait svg { flex: 0 0 auto; }
+@media (max-width: 560px) { .identity-grant-card { grid-template-columns: 1fr; align-items: stretch; padding: 13px; } .identity-grant-card > button { width: 100%; } .identity-grant-current { padding-left: 41px; } .identity-grant-dialog { max-height: calc(100dvh - 24px); padding: 16px; } .identity-grant-dialog .ownership-dialog-footer { flex-direction: column-reverse; } .identity-grant-dialog .ownership-dialog-footer > button { width: 100%; } }
 .attachment-note { display: flex; align-items: flex-start; gap: 10px; }
 .attachment-note b { color: var(--color-text-primary); font-size: 13px; }
 .attachment-note p { margin: 4px 0 0; color: var(--color-text-secondary); font-size: 12px; line-height: 1.6; }

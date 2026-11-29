@@ -173,7 +173,9 @@ DB transaction:
         ↓
 Forward and Escalate return the case to Triaged under the new owner (priority and due date kept unless changed). Share creates Assigned tasks. The overall complaint stays Assigned while any task is Assigned, becomes In progress when all tasks have started, and becomes Resolution proposed when every task has proposed. Each resolver can move their own task independently while the overall status waits for all tasks to catch up.
         ↓
-If anonymous: reset reveal grant to pending and prompt complainer to choose again
+For each anonymous participant: reset their reveal grant to pending and prompt them to choose again
+        ↓
+The case may be triaged and routed, but delegation and resolver work wait until every anonymous participant chooses an active resolver
         ↓
 Append timeline event. Notify new owner and complainer
 ```
@@ -187,9 +189,11 @@ Identity stored in complaint_participants (separate from complaint content)
         ↓
 identity_reveal_grants row: resolver chosen at submission (Academic/Administration) or status pending (Not sure)
         ↓
+After routing or an ownership change, each anonymous participant chooses an active resolver from the current task components (or routed component before tasks exist); resolver work waits until all choices are granted
+        ↓
 Case detail request
         ↓
-Service: identity included in response ONLY if caller is the single granted resolver AND this is the case detail view
+Service: an anonymous participant's identity is included only for the single granted resolver on case detail; participants can view their own identity and grant state
         ↓
 Every identity read is written to identity_access_audit
         ↓
@@ -413,7 +417,7 @@ ALTER TABLE identity_reveal_grants
   CHECK (status <> 'granted' OR resolver_user_id IS NOT NULL);
 ```
 
-Granting a new resolver sets the previous grant to `revoked` and inserts the new row in the same transaction.
+Changing a resolver sets the previous grant to `revoked` and inserts the replacement row in the same transaction. A participant cannot revoke without choosing a replacement.
 
 ### `identity_access_audit`
 

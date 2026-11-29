@@ -311,22 +311,24 @@ Completes the anonymity flow after routing, forwards, escalations, and appeals.
 
 **UI:**
 
-- Banner on the student's case detail when the grant is `pending`, with a "Choose who can see your identity" dialog (resolvers of the current component, name and title)
-- Change and revoke controls, plus a clear status line ("Your identity is hidden from everyone")
+- Banner on an anonymous participant's case detail when the grant is `pending`, with a "Choose who can see your identity" dialog. Include active resolvers from every component with a current task; before tasks exist, use the routed component. Show resolver name, title, and component
+- Change control and a clear status line ("Your identity is hidden from everyone"). A granted participant cannot revoke without choosing a replacement
 - Resolver-side identity card shown only to the granted resolver on the case detail view
 
 **Logic:**
 
-- `POST /api/complaints/:id/identity-grant { resolver_user_id }` and a revoke endpoint, participant only. The chosen user must be a member of the case's current component. Revoke the old grant and insert the new one in one transaction (one active grant per participant)
-- In-app prompts to the complainer after any forward, escalation, appeal, or Admin reassignment on an anonymous case
+- `POST /api/complaints/:id/identity-grant { resolver_user_id }`, participant only. The chosen user must be an active resolver in a component handling a current task, or the routed component before tasks exist. Replace the old grant and insert the new one in one transaction (one active grant per participant); no revoke-to-pending operation after a choice
+- Pending selection blocks delegation and starting/proposing resolver work. Case triage, routing, and task assignment may continue. Every anonymous participant, including co-signers, must have a granted resolver before work starts
+- In-app prompts to each anonymous participant after forward, escalation, Share + Subtasks, appeal, or Admin reassignment. The Phase 7 notification list remains deferred
 - Per-co-signer grants follow the same rules
 
 **Analytics events:** `complaint_identity_reveal`
 
 **Done when:**
 
-- Tests prove only the granted resolver can see the identity, and Owner, other resolvers, CCM, and Admin cannot, in detail, list, notifications, exports, and analytics
-- A forward, escalation, or appeal resets the grant to `pending`
+- Tests prove only the granted resolver (including an explicitly selected Owner) can see anonymous identity; other resolvers, CCM, and Admin cannot. Current list/detail responses and identity-reveal analytics contain no participant identity; notification read and export surfaces must preserve this boundary when implemented.
+- A forward, escalation, or Share + Subtasks resets each anonymous participant's grant to `pending`; appeal and Admin owner-reassignment resets are covered by Features 14 and 16
+- Resolver work and delegation are rejected while any anonymous participant has no granted resolver
 - A second active grant for one participant is rejected by the database
 
 ---

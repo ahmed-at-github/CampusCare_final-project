@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ComplaintListQuery, ComplaintRemarkRequest, ComplaintTransitionRequest, DelegateComplaintRequest, ForwardComplaintRequest, ShareComplaintRequest } from "@cmp3/shared";
-import { addComplaintRemark, delegateComplaint, escalateComplaint, forwardComplaint, getAttachmentDownloadUrl, getComplaintDetail, getComplaintIdentity, getComplaints, getDashboardSummary, getOwnershipOptions, reassignComplaintTask, shareComplaint, transitionComplaint, getCcmQueue, getCcmMergeCandidates, getCcmRoutedMetadata, getOwnerMergeCandidates, setCcmPriority, mergeComplaint, getMergedComplaintSummary } from "../api/complaints";
+import { addComplaintRemark, delegateComplaint, escalateComplaint, forwardComplaint, getAttachmentDownloadUrl, getComplaintDetail, getComplaintIdentity, getComplaints, getDashboardSummary, getOwnershipOptions, reassignComplaintTask, shareComplaint, transitionComplaint, getCcmQueue, getCcmMergeCandidates, getCcmRoutedMetadata, getOwnerMergeCandidates, setCcmPriority, mergeComplaint, getMergedComplaintSummary, setComplaintIdentityGrant } from "../api/complaints";
 
 export const complaintKeys = {
   all: ["complaints"] as const,
@@ -116,9 +116,22 @@ export function useComplaintIdentity(trackingId: string, enabled: boolean) {
     queryKey: complaintKeys.identity(trackingId),
     queryFn: ({ signal }) => getComplaintIdentity(trackingId, signal),
     enabled: enabled && trackingId.length > 0,
-    staleTime: Infinity,
+    staleTime: 0,
     gcTime: 0,
     retry: false,
+  });
+}
+
+export function useSetComplaintIdentityGrant(trackingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ resolverUserId }: { resolverUserId: string }) => setComplaintIdentityGrant(trackingId, resolverUserId),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: complaintKeys.detail(trackingId) }),
+        queryClient.invalidateQueries({ queryKey: complaintKeys.identity(trackingId) }),
+      ]);
+    },
   });
 }
 

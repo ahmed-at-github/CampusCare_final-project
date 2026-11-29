@@ -64,12 +64,13 @@ export function ComplaintOwnershipPreview({ trackingId, complaint }: { trackingI
       {optionsQuery.isLoading && <p className="muted-copy">Loading component assignments…</p>}
       {optionsQuery.error && <p className="workflow-form-error" role="alert">{optionsQuery.error.message}</p>}
       <div className="ownership-actions">
-        <Button variant="secondary" onClick={() => openAction("delegate")} disabled={!isDelegatable || optionsQuery.isLoading}>Delegate</Button>
+        <Button variant="secondary" onClick={() => openAction("delegate")} disabled={!isDelegatable || complaint.identitySelectionRequired || optionsQuery.isLoading}>Delegate</Button>
         <Button variant="secondary" onClick={() => openAction("forward")} disabled={optionsQuery.isLoading}>Forward</Button>
         <Button variant="secondary" onClick={() => openAction("escalate")} disabled={optionsQuery.isLoading || !parent?.seniorResolverId} title={!parent?.seniorResolverId ? "No higher component with an active Senior Resolver is available." : undefined}>Escalate</Button>
         <Button onClick={() => openAction("share")} disabled={optionsQuery.isLoading || shareTargets.length === 0 || !["Triaged", "Assigned"].includes(complaint.status)}><Users size={14} /> Share + Subtasks</Button>
       </div>
       {!isDelegatable && <p className="ownership-help">Delegation is available when the complaint is Triaged, Reopened, or Appealed. Current status: {complaint.status}.</p>}
+      {complaint.identitySelectionRequired && <p className="ownership-help">Anonymous participants must choose a resolver before work can be delegated or started.</p>}
       {optionsQuery.isLoading && <p className="ownership-help">Delegate will be available after resolver assignments finish loading.</p>}
       {!parent?.seniorResolverId && <p className="ownership-help">This component has no higher component with an active Senior Resolver.</p>}
       {complaint.tasks.length > 0 && <div className="ownership-task-list"><div className="ownership-subheading"><b>Task assignments</b><small>{complaint.tasks.length} {complaint.tasks.length === 1 ? "task" : "tasks"}</small></div>{complaint.tasks.map((task) => {

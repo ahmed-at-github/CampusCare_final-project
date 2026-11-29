@@ -705,3 +705,22 @@ Last updated: 2026-11-22
 | Task status rows | `.merged-status-task-row` uses a 1px `var(--color-border)` border, 10px radius, secondary surface, and 10px 12px padding; `.task-state` uses the existing info foreground token |
 
 **Pattern notes:** The merged duplicate shows a banner linking to a restricted survivor status view. That view reveals survivor tracking ID, current status, Owner role/title, component-labeled task statuses, and the resolution message when present to authorized readers of the duplicate. Task rows wrap on narrow widths and pair the component label with the current status. The view does not show assignees, due dates, remarks, rejection reason, description, attachments, timeline, or complainer identity. The notification list, unread indicator, and merge alerts are deferred to Feature 17 in Phase 7.
+
+### Identity Reveal Choice
+
+File: `web/src/components/complaints/IdentityRevealPanel.tsx` and identity styles in `web/src/styles.css`
+Last updated: 2026-11-29
+
+| Property | Class / pattern |
+| --- | --- |
+| Background | Pending banner uses `var(--color-info-lightest)`; granted banner uses `var(--color-success-lightest)`; dialog uses shared `.ownership-dialog` surface |
+| Border | `var(--color-info-light)` pending, `var(--color-success-light)` granted, shared `var(--color-border)` for neutral controls |
+| Border radius | 12px banner, 9px icon and dialog controls; shared dialog radius |
+| Text — primary | `var(--color-text-primary)` for the choice heading and resolver name; 13px heading |
+| Text — secondary | `var(--color-text-secondary)` for privacy explanation and resolver component/title |
+| Spacing | 14–16px banner padding, 10px icon gap, shared field and dialog spacing |
+| Interactive state | Shared button variants and field focus treatment; Escape and backdrop close the dialog |
+| Shadow | Shared `var(--shadow-card)` on the banner |
+| Accent usage | Info state communicates pending selection; success state confirms the active resolver; errors use `.workflow-form-error` |
+
+**Pattern notes:** Each anonymous participant sees only their own grant state and can choose or replace a resolver from current task components. When tasks do not exist yet, use the routed component. A granted participant must select a replacement; do not offer a revoke-to-none control. Keep the pending banner visible above case details, and show the separate work-wait message only when another participant's pending choice blocks resolver work.

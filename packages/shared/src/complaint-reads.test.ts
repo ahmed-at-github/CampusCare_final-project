@@ -55,6 +55,8 @@ const detailResponse = {
   canManageOwnership: false,
   createdAt: "2026-11-19T10:00:00.000Z",
   canRequestIdentity: false,
+  identitySelectionRequired: false,
+  identityReveal: null,
   mergedInto: null,
   timeline: [{
     id: "123e4567-e89b-42d3-a456-426614174002",
@@ -82,6 +84,8 @@ describe("complaint read response privacy", () => {
 
   it("rejects actor ids and identity fields in detail and timeline responses", () => {
     expect(complaintDetailResponseSchema.safeParse(detailResponse).success).toBe(true);
+    expect(complaintDetailResponseSchema.safeParse({ ...detailResponse, identityReveal: { status: "pending", resolverUserId: null, resolverName: null, resolverTitle: null, resolvers: [] } }).success).toBe(true);
+    expect(complaintDetailResponseSchema.safeParse({ ...detailResponse, identityReveal: { status: "pending", resolverUserId: null, resolverName: null, resolverTitle: null, resolvers: [], email: "leak@example.edu" } }).success).toBe(false);
     expect(complaintDetailResponseSchema.safeParse({ ...detailResponse, timeline: [{ ...detailResponse.timeline[0], actor_id: "internal" }] }).success).toBe(false);
     expect(complaintDetailResponseSchema.safeParse({ ...detailResponse, complainerEmail: "student@example.edu" }).success).toBe(false);
   });

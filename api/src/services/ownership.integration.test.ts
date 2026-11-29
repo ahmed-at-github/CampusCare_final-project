@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { complaintDetailResponseSchema, complaintListResponseSchema } from "@cmp3/shared";
 import { prisma } from "../db/client.js";
 import type { SessionUser } from "../types/auth.js";
 import { resolveComplaintAccess } from "./access.js";
@@ -7,7 +8,8 @@ import { delegateComplaint, escalateComplaint, forwardComplaint, getOwnerMergeCa
 import { getCcmQueue, getCcmRoutedMetadata, setCcmPriority } from "./ccm.js";
 import { applyComplaintTransition } from "./transitions.js";
 import { submitComplaint } from "./submission.js";
-import { getComplaintDetail, getComplaintIdentity } from "./complaintReads.js";
+import { getComplaintDetail, getComplaintIdentity, listComplaints } from "./complaintReads.js";
+import { setIdentityGrant } from "./identityGrants.js";
 
 const nonce = `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;
 const createdComplaintIds: string[] = [];
@@ -61,6 +63,7 @@ test("ownership workflow enforces delegation rules, access changes, timeline eve
     await prisma.componentMember.createMany({ data: [
       { componentId: department.id, userId: actors.owner!.id, memberRole: "senior_resolver", title: "Department Head" },
       { componentId: department.id, userId: actors.resolver!.id, memberRole: "resolver", title: "Department Resolver" },
+      { componentId: department.id, userId: actors["other-resolver"]!.id, memberRole: "resolver", title: "Second Department Resolver" },
       { componentId: faculty.id, userId: actors["faculty-owner"]!.id, memberRole: "senior_resolver", title: "Dean" },
       { componentId: faculty.id, userId: actors.resolver!.id, memberRole: "resolver", title: "Faculty Resolver" },
       { componentId: other.id, userId: actors["other-owner"]!.id, memberRole: "senior_resolver", title: "Council Chair" },
@@ -93,6 +96,7 @@ test("ownership workflow enforces delegation rules, access changes, timeline eve
     const priorResolver = session(actors.resolver!, [`Department ${nonce}`], ["resolver"]);
     const student = session(actors.student!);
     const ccmUser: SessionUser = { ...session(actors.ccm!), systemRole: "ccm", viewRole: "CCM" };
+    const adminUser: SessionUser = { ...session(actors.ccm!), systemRole: "admin", viewRole: "Admin" };
 
     const delegatedCase = await createComplaint("DELEGATE");
     await assert.rejects(delegateComplaint(owner, delegatedCase.trackingId, { resolverId: actors.resolver!.id }), (error: unknown) => error instanceof Error && "status" in error && error.status === 403);
@@ -125,6 +129,8 @@ test("ownership workflow enforces delegation rules, access changes, timeline eve
     assert.equal((await getCcmQueue(ccmUser)).items.some((item) => item.trackingId === notSureCase.trackingId), true);
     const triagedCcmCase = await setCcmPriority(ccmUser, notSureCase.trackingId, { priority: "High" });
     assert.equal(triagedCcmCase.status, "Triaged");
+    await assert.rejects(setIdentityGrant(student, notSureCase.trackingId, { resolverUserId: actors.resolver!.id }),
+      (error: unknown) => error instanceof Error && "code" in error && error.code === "COMPONENT_NOT_READY");
     await forwardComplaint(ccmUser, notSureCase.trackingId, { componentId: administration.id });
     const routedNotSureCase = await prisma.complaint.findUniqueOrThrow({ where: { id: notSureCase.id }, select: { originalComponentId: true, componentId: true, ownedByCcm: true } });
     assert.equal(routedNotSureCase.originalComponentId, administration.id);
@@ -139,10 +145,15 @@ test("ownership workflow enforces delegation rules, access changes, timeline eve
     assert.deepEqual(Object.keys(routedRecord ?? {}).sort(), ["createdAt", "destination", "dueDate", "priority", "status", "trackingId", "updatedAt"]);
     assert.equal(routedRecord?.destination, `Administration ${nonce}`);
     assert.equal((await prisma.identityRevealGrant.findFirstOrThrow({ where: { participantId: notSureParticipant.id }, select: { status: true, resolverUserId: true } })).status, "pending");
+    await assert.rejects(delegateComplaint(session(actors["other-owner"]!, [`Administration ${nonce}`], ["senior_resolver"]), notSureCase.trackingId, { resolverId: actors["other-owner"]!.id }),
+      (error: unknown) => error instanceof Error && "code" in error && error.code === "IDENTITY_SELECTION_REQUIRED");
+    await setIdentityGrant(student, notSureCase.trackingId, { resolverUserId: actors["other-owner"]!.id });
+    assert.equal((await prisma.identityRevealGrant.findFirstOrThrow({ where: { participantId: notSureParticipant.id }, select: { status: true, resolverUserId: true } })).resolverUserId, actors["other-owner"]!.id);
     await forwardComplaint(session(actors["other-owner"]!, [`Administration ${nonce}`], ["senior_resolver"]), notSureCase.trackingId, { componentId: other.id });
     const reroutedNotSureCase = await prisma.complaint.findUniqueOrThrow({ where: { id: notSureCase.id }, select: { originalComponentId: true, componentId: true } });
     assert.equal(reroutedNotSureCase.originalComponentId, administration.id);
     assert.equal(reroutedNotSureCase.componentId, other.id);
+    assert.equal((await prisma.identityRevealGrant.findFirstOrThrow({ where: { participantId: notSureParticipant.id }, select: { status: true, resolverUserId: true } })).status, "pending");
 
     const needsInfoCase = await prisma.complaint.create({ data: {
       trackingId: `F10-${nonce}-CCM_INFO`, category: "NotSure", description: "Feature 12 CCM more-information integration fixture.",
@@ -175,6 +186,11 @@ test("ownership workflow enforces delegation rules, access changes, timeline eve
     assert.equal(survivorCosigner.kind, "cosigner");
     assert.equal(survivorCosigner.isAnonymous, true);
     assert.deepEqual(survivorCosigner.revealGrants, [{ status: "pending", resolverUserId: null }]);
+    await setIdentityGrant(student, mergeSurvivor.trackingId, { resolverUserId: actors.resolver!.id });
+    assert.equal((await prisma.identityRevealGrant.findFirstOrThrow({ where: { participant: { complaintId: mergeSurvivor.id } }, select: { status: true, resolverUserId: true } })).status, "granted");
+    await shareComplaint(owner, mergeSurvivor.trackingId, { componentIds: [faculty.id] });
+    assert.equal((await prisma.identityRevealGrant.findFirstOrThrow({ where: { participant: { complaintId: mergeSurvivor.id, kind: "cosigner" } }, select: { status: true, resolverUserId: true } })).status, "pending");
+    assert.equal(await prisma.notification.count({ where: { complaintId: mergeSurvivor.id, type: "identity_reselection_required", userId: actors.student!.id } }), 1);
     const mergedList = await (await import("./complaintReads.js")).listComplaints(ccmUser, { search: mergeDuplicate.trackingId });
     assert.equal(mergedList.items[0]?.overdue, false);
 
@@ -238,6 +254,44 @@ test("ownership workflow enforces delegation rules, access changes, timeline eve
     const grant = await prisma.identityRevealGrant.findFirstOrThrow({ where: { participant: { complaintId: sharedCase.id } } });
     assert.equal(grant.status, "pending");
     assert.equal(grant.resolverUserId, null);
+    const pendingIdentityDetail = await getComplaintDetail(student, sharedCase.trackingId);
+    assert.equal(pendingIdentityDetail.identitySelectionRequired, true);
+    assert.equal(pendingIdentityDetail.identityReveal?.status, "pending");
+    assert.deepEqual(new Set(pendingIdentityDetail.identityReveal?.resolvers.map((resolver) => resolver.component)), new Set([`Department ${nonce}`, `Faculty ${nonce}`, `Administration ${nonce}`]));
+    await assert.rejects(applyComplaintTransition(priorResolver, sharedCase.trackingId, { to: "In progress", payload: { taskId: facultyTask.id } }),
+      (error: unknown) => error instanceof Error && "code" in error && error.code === "IDENTITY_SELECTION_REQUIRED");
+    await setIdentityGrant(student, sharedCase.trackingId, { resolverUserId: actors.resolver!.id });
+    const identityRevealEvent = await prisma.analyticsEvent.findFirstOrThrow({
+      where: { name: "complaint_identity_reveal" },
+      orderBy: { createdAt: "desc" },
+      select: { properties: true },
+    });
+    assert.deepEqual(identityRevealEvent.properties, {});
+    const grantedIdentityDetail = await getComplaintDetail(student, sharedCase.trackingId);
+    assert.equal(grantedIdentityDetail.identitySelectionRequired, false);
+    assert.equal(grantedIdentityDetail.identityReveal?.resolverUserId, actors.resolver!.id);
+    assert.equal((await getComplaintIdentity(priorResolver, sharedCase.trackingId)).participants[0]?.name, actors.student!.name);
+    const resolverDetail = await getComplaintDetail(priorResolver, sharedCase.trackingId);
+    assert.equal(resolverDetail.identityReveal, null);
+    assert.equal(complaintDetailResponseSchema.safeParse(resolverDetail).success, true);
+    const participantList = await listComplaints(student, { search: sharedCase.trackingId });
+    assert.equal(complaintListResponseSchema.safeParse(participantList).success, true);
+    assert.equal(JSON.stringify(participantList).includes(actors.student!.email), false);
+    assert.equal(JSON.stringify(participantList).includes(actors.student!.name), false);
+    const otherResolver = session(actors["other-resolver"]!, [`Department ${nonce}`], ["resolver"]);
+    assert.equal((await resolveComplaintAccess(otherResolver, sharedCase.id)).canRead, true);
+    await assert.rejects(getComplaintIdentity(otherResolver, sharedCase.trackingId), (error: unknown) => error instanceof Error && "status" in error && error.status === 403);
+    const facultyOwner = session(actors["faculty-owner"]!, [`Faculty ${nonce}`], ["senior_resolver"]);
+    await assert.rejects(getComplaintIdentity(facultyOwner, sharedCase.trackingId), (error: unknown) => error instanceof Error && "status" in error && error.status === 403);
+    await assert.rejects(getComplaintIdentity(ccmUser, sharedCase.trackingId), (error: unknown) => error instanceof Error && "status" in error && error.status === 404);
+    await assert.rejects(getComplaintIdentity(adminUser, sharedCase.trackingId), (error: unknown) => error instanceof Error && "status" in error && error.status === 403);
+    await assert.rejects(prisma.identityRevealGrant.create({ data: { participantId: grant.participantId, resolverUserId: actors["other-resolver"]!.id, status: "granted" } }));
+    await assert.rejects(applyComplaintTransition(priorResolver, sharedCase.trackingId, { to: "In progress", payload: { taskId: facultyTask.id } }));
+    await setIdentityGrant(student, sharedCase.trackingId, { resolverUserId: actors["faculty-owner"]!.id });
+    assert.equal((await getComplaintIdentity(facultyOwner, sharedCase.trackingId)).participants[0]?.name, actors.student!.name);
+    assert.equal((await getComplaintDetail(facultyOwner, sharedCase.trackingId)).identityReveal, null);
+    await assert.rejects(getComplaintIdentity(priorResolver, sharedCase.trackingId), (error: unknown) => error instanceof Error && "status" in error && error.status === 403);
+    assert.equal((await prisma.identityRevealGrant.findMany({ where: { participant: { complaintId: sharedCase.id }, status: { in: ["pending", "granted"] } } })).length, 1);
     assert.equal(await prisma.complaintTimelineEvent.count({ where: { complaintId: sharedCase.id, type: "shared" } }), 1);
     assert.equal(await prisma.notification.count({ where: { complaintId: sharedCase.id, type: "complaint_shared", userId: { in: [actors["faculty-owner"]!.id, actors.owner!.id, actors["other-owner"]!.id, actors.student!.id] } } }), 4);
     assert.equal(await prisma.notification.count({ where: { complaintId: sharedCase.id, type: "identity_reselection_required", userId: actors.student!.id } }), 1);

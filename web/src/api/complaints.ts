@@ -5,6 +5,8 @@ import {
   attachmentDownloadResponseSchema,
   complaintDetailResponseSchema,
   complaintIdentityResponseSchema,
+  identityGrantRequestSchema,
+  identityGrantResponseSchema,
   ccmQueueResponseSchema,
   ccmMergeCandidatesResponseSchema,
   ownerMergeCandidatesQuerySchema,
@@ -132,6 +134,16 @@ export async function shareComplaint(trackingId: string, input: ShareComplaintRe
 
 export async function getComplaintIdentity(trackingId: string, signal?: AbortSignal) {
   return complaintIdentityResponseSchema.parse(await apiRequest<unknown>(`/complaints/${encodeURIComponent(trackingId)}/identity`, {}, signal));
+}
+
+export async function setComplaintIdentityGrant(trackingId: string, resolverUserId: string) {
+  const csrfToken = await getCsrfToken();
+  const input = identityGrantRequestSchema.parse({ resolverUserId });
+  return identityGrantResponseSchema.parse(await apiRequest<unknown>(`/complaints/${encodeURIComponent(trackingId)}/identity-grant`, {
+    method: "POST",
+    headers: { "X-CSRF-Token": csrfToken },
+    body: JSON.stringify(input),
+  }));
 }
 
 export async function getCcmQueue(signal?: AbortSignal) {

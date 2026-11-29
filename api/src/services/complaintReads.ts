@@ -209,7 +209,18 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
       status: true,
       priority: true,
       flaggedAlreadyRaised: true,
-      participants: { where: { kind: "cosigner" }, select: { id: true } },
+      participants: {
+        select: {
+          id: true,
+          userId: true,
+          kind: true,
+          isAnonymous: true,
+          revealGrants: {
+            where: { status: { in: ["pending", "granted"] } },
+            select: { status: true, resolverUserId: true, resolver: { select: { name: true } } },
+          },
+        },
+      },
       mergedComplaints: { take: 1, select: { id: true } },
       dueDate: true,
       outcome: true,
@@ -261,6 +272,27 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
     },
   });
   if (!row) throw new AppError(404, "COMPLAINT_NOT_FOUND", "The complaint is unavailable");
+  const identityParticipant = row.participants.find((participant) => participant.userId === user.id && participant.isAnonymous);
+  const identitySelectionRequired = row.participants.some((participant) => participant.isAnonymous && !participant.revealGrants.some((grant) => grant.status === "granted"));
+  let eligibleIdentityResolvers: { id: string; name: string; title: string; componentId: string; component: string }[] = [];
+  if (identityParticipant) {
+    const componentIds = [...new Set(row.tasks.length ? row.tasks.map((task) => task.componentId) : row.componentId ? [row.componentId] : [])];
+    if (componentIds.length) {
+      const members = await prisma.componentMember.findMany({
+        where: {
+          componentId: { in: componentIds },
+          memberRole: { in: ["resolver", "senior_resolver"] },
+          user: { isActive: true },
+        },
+        orderBy: [{ component: { name: "asc" } }, { title: "asc" }],
+        select: { userId: true, title: true, componentId: true, component: { select: { name: true } }, user: { select: { name: true } } },
+      });
+      eligibleIdentityResolvers = members.map((member) => ({ id: member.userId, name: member.user.name, title: member.title, componentId: member.componentId, component: member.component.name }));
+    }
+  }
+  const ownGrant = identityParticipant?.revealGrants[0];
+  const ownGrantGranted = ownGrant?.status === "granted";
+  const ownResolver = ownGrantGranted ? eligibleIdentityResolvers.find((resolver) => resolver.id === ownGrant.resolverUserId) : undefined;
   const now = new Date();
   const status = mapStatus(row.status) as ComplaintStatus;
   const transitionTargets = status === COMPLAINT_STATUS.NEEDS_INFO
@@ -274,7 +306,8 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
     .filter((target) => target !== COMPLAINT_STATUS.RESOLUTION_PROPOSED || !access.roles.includes("Assigned Resolver") ||
       row.tasks.some((task) => task.assignedResolverId === user.id && task.status === "InProgress"))
     .filter((target) => target !== COMPLAINT_STATUS.IN_PROGRESS || !access.roles.includes("Assigned Resolver") ||
-      row.tasks.some((task) => task.assignedResolverId === user.id && task.status === "Assigned"));
+      row.tasks.some((task) => task.assignedResolverId === user.id && task.status === "Assigned"))
+    .filter((target) => !identitySelectionRequired || (target !== COMPLAINT_STATUS.IN_PROGRESS && target !== COMPLAINT_STATUS.RESOLUTION_PROPOSED));
   return {
     id: row.id,
     trackingId: row.trackingId,
@@ -286,7 +319,7 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
     status,
     priority: row.priority,
     flaggedAlreadyRaised: row.flaggedAlreadyRaised,
-    coSignerCount: row.participants.length,
+    coSignerCount: row.participants.filter((participant) => participant.kind === "cosigner").length,
     isMergeSurvivor: row.mergedComplaints.length > 0,
     ...ownerDetails(row.ownedByCcm, row.ownerUserId, row.owner, row.ownerComponent),
     dueDate: row.dueDate?.toISOString() ?? null,
@@ -299,6 +332,14 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
     canManageOwnership: access.canOwnerAct && access.roles.includes("Owner"),
     createdAt: row.createdAt.toISOString(),
     canRequestIdentity: access.canSeeIdentity,
+    identitySelectionRequired,
+    identityReveal: identityParticipant ? {
+      status: ownGrantGranted ? "granted" as const : "pending" as const,
+      resolverUserId: ownGrantGranted ? ownGrant.resolverUserId : null,
+      resolverName: ownGrantGranted ? ownGrant.resolver?.name ?? null : null,
+      resolverTitle: ownResolver?.title ?? null,
+      resolvers: eligibleIdentityResolvers,
+    } : null,
     mergedInto: row.mergedInto ? {
       trackingId: row.mergedInto.trackingId,
       status: mapStatus(row.mergedInto.status) as ComplaintStatus,
