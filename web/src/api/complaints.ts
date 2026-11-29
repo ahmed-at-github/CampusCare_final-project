@@ -40,7 +40,7 @@ import {
 } from "@cmp3/shared";
 import { getCsrfToken } from "./auth";
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:4000";
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "";
 
 type ApiEnvelope<T> = { data?: T; error?: { message?: string } };
 

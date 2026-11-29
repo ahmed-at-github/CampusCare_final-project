@@ -11,6 +11,7 @@ import { AppError, errorHandler } from "./middleware/errors.js";
 import { config } from "./config.js";
 
 export const app = express();
+export default app;
 app.disable("x-powered-by");
 app.set("trust proxy", config.TRUST_PROXY_HOPS);
 app.use((request, response, next) => {

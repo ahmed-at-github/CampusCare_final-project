@@ -1,0 +1,26 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "api": {
+      "root": "api",
+      "framework": "express",
+      "entrypoint": "src/app.ts",
+      "installCommand": "npm install --workspace=@cmp3/api --workspace=@cmp3/shared",
+      "buildCommand": "npm run build --workspace=@cmp3/shared && npm run db:generate --workspace=@cmp3/api && npm run build --workspace=@cmp3/api"
+    },
+    "web": {
+      "root": "web",
+      "framework": "vite",
+      "installCommand": "npm install --workspace=@cmp3/web --workspace=@cmp3/shared",
+      "buildCommand": "npm run build --workspace=@cmp3/shared && npm run build --workspace=@cmp3/web",
+      "outputDirectory": "dist",
+      "rewrites": [
+        { "source": "/(.*)", "destination": "/index.html" }
+      ]
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
+}
