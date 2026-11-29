@@ -157,7 +157,7 @@ export function SubmitComplaintPage() {
         attachmentIds,
       });
       showToast({ kind: "success", message: `Complaint submitted successfully. Tracking ID: ${complaint.trackingId}` });
-      navigate(`/complaints/${complaint.id}`, { state: { trackingId: complaint.trackingId } });
+      navigate(`/complaints/${complaint.trackingId}`);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Your complaint could not be submitted. Please try again.";
       setSubmitError(message);
