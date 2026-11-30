@@ -3,10 +3,10 @@
 # Progress Tracker
 
 **Last updated:** 2026-11-30
-**Current phase:** Phase 5 — Close-out: Feedback, Reopen and Appeal
-**Current feature:** 14 — Rating, Reopen and Appeal
-**Overall status:** Features 01–13 and 15–16 complete; Feature 14 remains in progress. Feature 07 preview route was removed during Feature 08.
-**Progress:** 15 / 21 features complete
+**Current phase:** Phase 7 — Notifications, AI, Public View and Analytics
+**Current feature:** 17 — Notifications and Overdue Detection
+**Overall status:** Features 01–13 and 15–17 complete; Feature 14 remains in progress. Feature 07 preview route was removed during Feature 08.
+**Progress:** 16 / 21 features complete
 
 ---
 
@@ -67,6 +67,7 @@ None.
 - [x] **11** CCM Queue and Merging — Full UI — complete
 - [x] **12** CCM Queue and Merging — Logic — complete
 - [x] **13** Identity Reveal — Choose, Change and Reset — complete
+- [x] **17** Notifications and Overdue Detection — API-backed in-app center, atomic action notices, and local hourly overdue job complete. Email delivery, retries, and production scheduling deferred.
 
 Feature 06 — Done when:
 - [x] Access policy tests cover Complainer, Viewer, Assigned Resolver, Owner, CCM, Admin, identity grant, and unrelated-user denial
@@ -231,12 +232,15 @@ Follow-up (2026-11-30): Removed layer editing from the Admin directory and API. 
 ### Phase 7 — Notifications, AI, Public View and Analytics
 
 **17 Notifications and Overdue Detection** — UI + logic
-- [ ] Running the overdue job twice notifies once, a recomputed due date can notify again
-- [ ] Test inspects every email body and finds no complaint content or identity
-- [ ] Email failure does not fail the triggering action
-- [ ] All earlier notification calls (Features 04, 10, 12, 13, 14, 16) moved onto `services/notifications.ts`
-- [ ] Feature 12 triage alerts notify complaint participants after a case status change; merge alerts notify duplicate and survivor participants, Owners, and assigned resolvers, with the relevant complaint link and status only
-- [ ] Person confirmed the visuals
+- [x] Mock Notifications page and unread badge built and visually reviewed; person confirmed the visuals
+- [x] Running the overdue job twice notifies once; a recomputed due date can notify again
+- [x] Existing in-app notification writes moved into `services/notifications.ts` and share the triggering action transaction
+- [x] Submission, status changes (including CCM triage), delegation, task reassignment, forward, escalation, Share + Subtasks, identity re-selection, Admin Owner reassignment, merge, and overdue actions create notices
+- [x] Merge alerts reach duplicate and survivor participants, Owners, and assigned resolvers; notices carry only tracking ID and current status metadata, with current access enforced on case open
+- [x] Email delivery, email preferences, retries, and production scheduler deferred by the person; local hourly scheduler only
+- [x] Shared/API tests and production build pass; `git diff --check` passes
+
+Implementation note (2026-11-30): Replaced the approved mock list with authenticated notification APIs, unread badge polling, per-item and bulk read actions, strict status-only response schemas, and transaction-scoped notices across existing case actions. Added a local hourly job that deduplicates by complaint and due date and notifies the current Owner. Integration coverage verifies merge alerts, repeated overdue runs, and re-notification after a due-date change. Shared suite: 79 tests pass; API suite: 8 test files pass; production build passes. The web bundle reports the existing-size warning above 500 KB.
 
 **18 AI Writing Assistant** — UI + logic
 - [ ] Mocked Gemini test proves only the body text is sent
@@ -273,10 +277,10 @@ Follow-up (2026-11-30): Removed layer editing from the Admin directory and API. 
 | 3 | Resolver Workflow | 07–10 | 4 / 4 |
 | 4 | CCM, Merging and Anonymity | 11–13 | 3 / 3 |
 | 5 | Close-out: Feedback, Reopen and Appeal | 14 | 0 / 1 |
-| 6 | Administration | 15–16 | 1 / 2 |
-| 7 | Notifications, AI, Public View and Analytics | 17–20 | 0 / 4 |
+| 6 | Administration | 15–16 | 2 / 2 |
+| 7 | Notifications, AI, Public View and Analytics | 17–20 | 1 / 4 |
 | 8 | Hardening | 21 | 0 / 1 |
-| **Total** | | | **14 / 21** |
+| **Total** | | | **16 / 21** |
 
 ---
 
@@ -311,6 +315,7 @@ Follow-up (2026-11-30): Removed layer editing from the Admin directory and API. 
 - **2026-11-19** — Feature 10: delegation and task reassignment require an explicit matching `delegation_rules` row. Share assigns each component's Senior Resolver to its task; the highest-ranked involved Senior Resolver owns the complaint. Forward and escalation revoke former shared viewers and task assignees; escalation retains read-only access only for the previous Owner.
 - **2026-11-21** — Feature 11 UI: merge controls are limited to the CCM queue; merged-case detail display is deferred to Feature 12. No Academic or Administration Owner merge preview.
 - **2026-11-29** — Feature 12 follow-up: same-component duplicate merge controls are available to non-CCM Owners from complaint detail; CCM retains cross-component merging.
+- **2026-11-30** — Feature 17: in-app notification writes are atomic with case actions; old notices stay in history while case opening checks current access. Only a local hourly overdue scheduler is included. Email work and production scheduling are deferred.
 
 ---
 

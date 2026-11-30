@@ -402,28 +402,27 @@ Wires admin management and vacant-owner reassignment.
 
 ### 17 Notifications and Overdue Detection
 
-Delivers in-app and email notifications and the overdue job.
+Delivers the in-app notification center and local overdue detection. Email delivery and production scheduling are deferred.
 
 **UI:**
 
 - `/notifications` list (unread state, mark read, link to the case) and an unread badge in the sidebar
-- Preferences: email toggle (default on). SMS and push shown as disabled "coming later"
+- Keep notification rows status-only: tracking ID and current status metadata, with no complaint description or identity fields
 
 **Logic:**
 
-- `services/notifications.ts`: in-app notifications are always created; email goes out through Resend only after the transaction commits and only if `notification_preferences.email` is on. Emails contain tracking ID, a short status line, and a link to `{APP_BASE_URL}/complaints/[id]`, never the description, attachments, or identity
-- A failed email is logged and never rolls back or fails a complaint action
-- Move every earlier in-app notification call (Features 04, 10, 12, 13, 14, 16) onto this service
-- Feature 12 triage alerts notify complaint participants after a case status change. Merge alerts notify duplicate and survivor participants, Owners, and assigned resolvers; each alert links to the relevant complaint and contains status metadata only
-- Hourly overdue job (Flow 7): find overdue open cases without an `overdue_notifications` row for `(complaint_id, due_date)`, insert the row and notify the owner in one transaction
+- `services/notifications.ts`: create each in-app notification in the same database transaction as its case action; list and mark notifications read for the signed-in user
+- Create notices for complaint submission; status changes (including CCM triage); task delegation and reassignment; forward, escalation, and Share + Subtasks; anonymous identity re-selection; Admin Owner reassignment; duplicate and surviving complaint merge alerts; and overdue cases
+- Keep status-only history when case access changes; opening the case must enforce current access
+- Hourly local job (Flow 7): find overdue open cases without an `overdue_notifications` row for `(complaint_id, due_date)`, insert the row and notify the current Owner in one transaction
+- Email preferences, Resend delivery, durable email retries, and a production scheduled trigger are deferred
 
 **Analytics events:** `complaint_overdue`
 
 **Done when:**
 
+- A notification privacy test rejects complaint content and identity fields
 - Running the overdue job twice notifies once; a recomputed due date can notify again
-- A test inspects every email body and finds no complaint content or identity
-- Email failure does not fail the triggering action
 
 ---
 

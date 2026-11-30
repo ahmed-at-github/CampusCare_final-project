@@ -10,6 +10,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../db/client.js";
 import { AppError } from "../middleware/errors.js";
 import type { SessionUser } from "../types/auth.js";
+import { createInAppNotifications } from "./notifications.js";
 
 const componentLookup = {
   id: true,
@@ -215,6 +216,8 @@ export async function submitComplaint(user: SessionUser, input: unknown) {
           { name: "complaint_routed", properties: { method: component ? "direct" : "ccm" } },
           ...(submission.flaggedAlreadyRaised ? [{ name: "duplicate_flagged", properties: { category: submission.category } }] : []),
         ] });
+        const recipients = new Set([user.id, ...(component ? [component.ownerUserId] : ccmUsers.map((ccm) => ccm.id))]);
+        await createInAppNotifications(tx, [...recipients].map((userId) => ({ userId, complaintId: complaint.id, type: "complaint_submitted" })));
         return {
           ...complaint,
           status: "Submitted" as const,
@@ -228,16 +231,6 @@ export async function submitComplaint(user: SessionUser, input: unknown) {
     }
   }
   if (!saved) throw new AppError(503, "SUBMISSION_FAILED", "The complaint could not be saved. Try again.");
-
-  const recipients = new Set([user.id, ...(component ? [component.ownerUserId] : ccmUsers.map((ccm) => ccm.id))]);
-  try {
-    await prisma.notification.createMany({
-      data: [...recipients].map((userId) => ({ userId, complaintId: saved!.id, type: "complaint_submitted" })),
-    });
-  } catch {
-    // Notification delivery is best-effort after the complaint commit.
-    console.error("Complaint submission notification creation failed");
-  }
 
   return complaintSubmissionResponseSchema.parse({
     id: saved.id,

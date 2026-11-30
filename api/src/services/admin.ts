@@ -3,6 +3,7 @@ import argon2 from "argon2";
 import { Prisma } from "@prisma/client";
 import { COMPLAINT_STATUS } from "@cmp3/shared";
 import { prisma } from "../db/client.js";
+import { createInAppNotifications } from "./notifications.js";
 import { config } from "../config.js";
 import { AppError } from "../middleware/errors.js";
 
@@ -216,9 +217,9 @@ async function resetCase(tx: Tx, complaint: { id: string; trackingId: string; ow
   await tx.analyticsEvent.create({ data: { name: "complaint_owner_reassigned", properties: {} } });
   const participants = await tx.complaintParticipant.findMany({ where: { complaintId: complaint.id }, select: { userId: true, isAnonymous: true } });
   const recipients = [...new Set([targetId, ...participants.map((item) => item.userId)])];
-  await tx.notification.createMany({ data: recipients.map((userId) => ({ userId, complaintId: complaint.id, type: "owner_reassigned" })) });
+  await createInAppNotifications(tx, recipients.map((userId) => ({ userId, complaintId: complaint.id, type: "owner_reassigned" })));
   const anonymous = participants.filter((item) => item.isAnonymous).map((item) => item.userId);
-  if (anonymous.length) await tx.notification.createMany({ data: anonymous.map((userId) => ({ userId, complaintId: complaint.id, type: "identity_reselection_required" })) });
+  await createInAppNotifications(tx, anonymous.map((userId) => ({ userId, complaintId: complaint.id, type: "identity_reselection_required" })));
 }
 
 export async function reassignVacantOwner(actorId: string, trackingId: string, targetId: string) {

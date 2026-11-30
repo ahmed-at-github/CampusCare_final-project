@@ -2,6 +2,7 @@ import { COMPLAINT_STATUS, ccmTriageRequestSchema, dueDateFromPriority } from "@
 import { prisma } from "../db/client.js";
 import { AppError } from "../middleware/errors.js";
 import type { SessionUser } from "../types/auth.js";
+import { createInAppNotifications } from "./notifications.js";
 
 const mergeableStatuses = ["Submitted", "Triaged", "Assigned", "InProgress"] as const;
 
@@ -157,6 +158,8 @@ export async function setCcmPriority(user: SessionUser, trackingId: string, inpu
     if (status !== complaint.status) {
       await tx.complaintTimelineEvent.create({ data: { complaintId: complaint.id, actorId: user.id, actorRole: "CCM member", type: "status_changed", fromValue: complaint.status, toValue: status } });
       await tx.analyticsEvent.create({ data: { name: "complaint_status_changed", properties: { from: complaint.status, to: status } } });
+      const participants = await tx.complaintParticipant.findMany({ where: { complaintId: complaint.id }, select: { userId: true } });
+      await createInAppNotifications(tx, participants.map(({ userId }) => ({ userId, complaintId: complaint.id, type: "complaint_status_changed" })));
     }
     if (complaint.priority !== parsed.data.priority) {
       await tx.complaintTimelineEvent.create({ data: { complaintId: complaint.id, actorId: user.id, actorRole: "CCM member", type: "priority_changed", fromValue: complaint.priority, toValue: parsed.data.priority } });

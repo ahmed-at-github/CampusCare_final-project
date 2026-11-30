@@ -253,6 +253,43 @@ export const dashboardSummaryResponseSchema = z.object({
   triagePending: z.number().int().nonnegative(),
 }).strict();
 
+export const notificationTypeSchema = z.enum([
+  "complaint_submitted",
+  "complaint_status_changed",
+  "complaint_task_updated",
+  "complaint_delegated",
+  "complaint_task_reassigned",
+  "complaint_forwarded",
+  "complaint_escalated",
+  "complaint_shared",
+  "identity_reselection_required",
+  "owner_reassigned",
+  "complaint_merged_duplicate",
+  "complaint_duplicate_merged",
+  "complaint_overdue",
+]);
+export type NotificationType = z.infer<typeof notificationTypeSchema>;
+
+export const notificationItemSchema = z.object({
+  id: userIdSchema,
+  type: notificationTypeSchema,
+  createdAt: isoDateSchema,
+  readAt: isoDateSchema.nullable(),
+  complaint: z.object({ trackingId: trackingIdSchema, status: complaintStatusSchema }).strict().nullable(),
+}).strict();
+
+export const notificationsResponseSchema = z.object({
+  items: z.array(notificationItemSchema),
+  unreadCount: z.number().int().nonnegative(),
+}).strict();
+
+export const notificationUnreadCountResponseSchema = z.object({ unreadCount: z.number().int().nonnegative() }).strict();
+
+export const notificationReadResponseSchema = z.object({
+  updated: z.number().int().nonnegative(),
+  unreadCount: z.number().int().nonnegative(),
+}).strict();
+
 export const complaintDetailResponseSchema = z.object({
   id: userIdSchema,
   trackingId: trackingIdSchema,

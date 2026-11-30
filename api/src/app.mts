@@ -5,6 +5,7 @@ import helmet from "helmet";
 import { authRouter } from "./routes/auth.js";
 import { complaintsRouter } from "./routes/complaints.js";
 import { adminRouter } from "./routes/admin.js";
+import { notificationsRouter } from "./routes/notifications.js";
 import { sessionMiddleware } from "./auth/session.js";
 import { passport } from "./auth/passport.js";
 import { isDatabaseReady } from "./services/health.js";
@@ -56,6 +57,7 @@ app.get("/api/ready", async (_request, response) => {
 
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/admin", adminRouter);
+app.use("/api/v1/notifications", notificationsRouter);
 app.use("/api/v1", complaintsRouter);
 app.use((_request, _response, next) => next(new AppError(404, "NOT_FOUND", "Route not found")));
 app.use(errorHandler);

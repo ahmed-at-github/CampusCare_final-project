@@ -13,6 +13,7 @@ import { AppError } from "../middleware/errors.js";
 import type { SessionUser } from "../types/auth.js";
 import { resolveComplaintAccess } from "./access.js";
 import { assertIdentitySelectionComplete } from "./identityGrants.js";
+import { createInAppNotifications } from "./notifications.js";
 
 const dbToStatus: Record<DbComplaintStatus, ComplaintStatus> = {
   Submitted: "Submitted",
@@ -235,6 +236,15 @@ export async function applyComplaintTransition(user: SessionUser, trackingId: st
       ...(to === COMPLAINT_STATUS.CLOSED && outcome === "Resolved" ? [{ name: "complaint_resolved", properties: { outcome } }] : []),
     ] });
 
+    const recipientIds = [
+      ...new Set([
+        ...(await tx.complaintParticipant.findMany({ where: { complaintId: complaint.id }, select: { userId: true } })).map((participant) => participant.userId),
+        ...(complaint.ownerUserId ? [complaint.ownerUserId] : []),
+        ...(reworkTaskIds.length ? (await tx.complaintTask.findMany({ where: { complaintId: complaint.id, id: { in: reworkTaskIds } }, select: { assignedResolverId: true } })).flatMap((task) => task.assignedResolverId ? [task.assignedResolverId] : []) : []),
+      ]),
+    ];
+    const notificationType = taskOnlyChange ? "complaint_task_updated" : "complaint_status_changed";
+    await createInAppNotifications(tx, recipientIds.map((userId) => ({ userId, complaintId: complaint.id, type: notificationType })));
     return {
       complaintId: complaint.id,
       status: statusAfter,
@@ -243,25 +253,10 @@ export async function applyComplaintTransition(user: SessionUser, trackingId: st
       outcome,
       resolutionText,
       resolutionReason,
-      notificationType: taskOnlyChange ? "complaint_task_updated" : "complaint_status_changed",
-      recipientIds: [
-        ...new Set([
-          ...(await tx.complaintParticipant.findMany({ where: { complaintId: complaint.id }, select: { userId: true } })).map((participant) => participant.userId),
-          ...(complaint.ownerUserId ? [complaint.ownerUserId] : []),
-          ...(reworkTaskIds.length ? (await tx.complaintTask.findMany({ where: { complaintId: complaint.id, id: { in: reworkTaskIds } }, select: { assignedResolverId: true } })).flatMap((task) => task.assignedResolverId ? [task.assignedResolverId] : []) : []),
-        ]),
-      ],
     };
   }, { timeout: 5_000, isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
-  try {
-    await prisma.notification.createMany({
-      data: result.recipientIds.map((userId) => ({ userId, complaintId: result.complaintId, type: result.notificationType })),
-    });
-  } catch {
-    console.error("Complaint transition notification creation failed");
-  }
-  const { complaintId: _complaintId, recipientIds: _recipientIds, notificationType: _notificationType, ...response } = result;
+  const { complaintId: _complaintId, ...response } = result;
   return response;
 }
 

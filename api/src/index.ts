@@ -3,11 +3,13 @@ import { config } from "./config.js";
 import { sessionPool } from "./auth/session.js";
 import { closeDatabase } from "./services/shutdown.js";
 import { startOrphanAttachmentCleanupJob } from "./jobs/orphanAttachments.js";
+import { startOverdueNotificationJob } from "./jobs/overdueNotifications.js";
 
 const server = app.listen(config.API_PORT, () => {
   console.log(`API listening on port ${config.API_PORT} (${config.NODE_ENV})`);
 });
 const orphanCleanupTask = startOrphanAttachmentCleanupJob();
+const overdueNotificationTask = startOverdueNotificationJob();
 
 let closing = false;
 async function shutdown(signal: string) {
@@ -15,6 +17,7 @@ async function shutdown(signal: string) {
   closing = true;
   console.log(`Received ${signal}; shutting down`);
   orphanCleanupTask.stop();
+  overdueNotificationTask.stop();
   server.close(async (error) => {
     if (error) console.error("HTTP server shutdown failed");
     await Promise.allSettled([closeDatabase(), sessionPool.end()]);

@@ -13,6 +13,7 @@ import { AppError } from "../middleware/errors.js";
 import type { SessionUser } from "../types/auth.js";
 import { resolveComplaintAccess } from "./access.js";
 import { assertIdentitySelectionComplete } from "./identityGrants.js";
+import { createInAppNotifications } from "./notifications.js";
 
 type Tx = Prisma.TransactionClient;
 type OwnerContext = {
@@ -171,15 +172,6 @@ async function getAnonymousParticipantIds(tx: Tx, complaintId: string) {
   return (await tx.complaintParticipant.findMany({ where: { complaintId, isAnonymous: true }, select: { userId: true } })).map(({ userId }) => userId);
 }
 
-async function notifyAfterCommit(complaintId: string, recipientIds: string[], type: string) {
-  try {
-    const uniqueIds = [...new Set(recipientIds)];
-    if (uniqueIds.length) await prisma.notification.createMany({ data: uniqueIds.map((userId) => ({ userId, complaintId, type })) });
-  } catch {
-    console.error("Ownership change notification creation failed");
-  }
-}
-
 export async function getOwnershipOptions(user: SessionUser, trackingId: string) {
   return prisma.$transaction(async (tx) => {
     const complaint = await loadOwnerContext(tx, user, trackingId);
@@ -251,11 +243,10 @@ export async function delegateComplaint(user: SessionUser, trackingId: string, i
     if (parsed.data.priority && parsed.data.priority !== complaint.priority) {
       await tx.complaintTimelineEvent.create({ data: { complaintId: complaint.id, actorId: user.id, actorRole: actorRole(user, complaint), type: "priority_changed", fromValue: complaint.priority, toValue: parsed.data.priority } });
     }
-    return { complaintId: complaint.id, taskId: task.id, status: "Assigned" as const, recipients: [...await getParticipantIds(tx, complaint.id), parsed.data.resolverId] };
+    await createInAppNotifications(tx, [...new Set([...await getParticipantIds(tx, complaint.id), parsed.data.resolverId])].map((userId) => ({ userId, complaintId: complaint.id, type: "complaint_delegated" })));
+    return { taskId: task.id, status: "Assigned" as const };
   }, { timeout: 8_000, isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-  await notifyAfterCommit(result.complaintId, result.recipients, "complaint_delegated");
-  const { complaintId: _complaintId, recipients: _recipients, ...response } = result;
-  return response;
+  return result;
 }
 
 export async function reassignComplaintTask(user: SessionUser, trackingId: string, taskId: string, input: unknown) {
@@ -277,10 +268,10 @@ export async function reassignComplaintTask(user: SessionUser, trackingId: strin
     await appendTimeline(tx, { complaintId: complaint.id, userId: user.id, actorRole: actorRole(user, complaint), type: "delegated", fromValue: task.assignedResolverId, toValue: parsed.data.resolverId, note: "Task reassigned" });
     await recordAnalytics(tx, "complaint_delegated", { task_count: 1, reassigned: true });
     const participantIds = await getParticipantIds(tx, complaint.id);
-    return { complaintId: complaint.id, recipients: [...participantIds, parsed.data.resolverId] };
+    await createInAppNotifications(tx, [...new Set([...participantIds, ...(task.assignedResolverId ? [task.assignedResolverId] : []), parsed.data.resolverId])].map((userId) => ({ userId, complaintId: complaint.id, type: "complaint_task_reassigned" })));
+    return { success: true };
   }, { timeout: 8_000, isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-  await notifyAfterCommit(result.complaintId, result.recipients, "complaint_task_reassigned");
-  return { success: true };
+  return result;
 }
 
 export async function forwardComplaint(user: SessionUser, trackingId: string, input: unknown) {
@@ -322,12 +313,11 @@ export async function forwardComplaint(user: SessionUser, trackingId: string, in
     }
     const participantIds = await getParticipantIds(tx, complaint.id);
     const anonymousParticipantIds = await getAnonymousParticipantIds(tx, complaint.id);
-    return { complaintId: complaint.id, recipients: [...participantIds, senior.userId], participantIds: anonymousParticipantIds };
+    await createInAppNotifications(tx, [...new Set([...participantIds, senior.userId])].map((userId) => ({ userId, complaintId: complaint.id, type: "complaint_forwarded" })));
+    await createInAppNotifications(tx, anonymousParticipantIds.map((userId) => ({ userId, complaintId: complaint.id, type: "identity_reselection_required" })));
+    return {};
   }, { timeout: 8_000, isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-  await notifyAfterCommit(result.complaintId, result.recipients, "complaint_forwarded");
-  if (result.participantIds.length) await notifyAfterCommit(result.complaintId, result.participantIds, "identity_reselection_required");
-  const { complaintId: _complaintId, recipients: _recipients, participantIds: _participantIds, ...response } = result;
-  return response;
+  return result;
 }
 
 export async function mergeComplaint(user: SessionUser, trackingId: string, input: unknown) {
@@ -352,6 +342,7 @@ export async function mergeComplaint(user: SessionUser, trackingId: string, inpu
         trackingId: true,
         componentId: true,
         status: true,
+        ownerUserId: true,
       },
     });
     if (!survivor || survivor.id === duplicate.id) throw new AppError(400, "INVALID_MERGE_TARGET", "Choose a different existing complaint");
@@ -403,6 +394,22 @@ export async function mergeComplaint(user: SessionUser, trackingId: string, inpu
       type: "duplicate_merged",
       note: `Duplicate ${duplicate.trackingId} was merged into this complaint.`,
     } });
+    const [duplicateParticipants, survivorParticipants, duplicateTasks, survivorTasks] = await Promise.all([
+      tx.complaintParticipant.findMany({ where: { complaintId: duplicate.id }, select: { userId: true } }),
+      tx.complaintParticipant.findMany({ where: { complaintId: survivor.id }, select: { userId: true } }),
+      tx.complaintTask.findMany({ where: { complaintId: duplicate.id }, select: { assignedResolverId: true } }),
+      tx.complaintTask.findMany({ where: { complaintId: survivor.id }, select: { assignedResolverId: true } }),
+    ]);
+    await createInAppNotifications(tx, [...new Set([
+      ...duplicateParticipants.map(({ userId }) => userId),
+      ...(duplicate.ownerUserId ? [duplicate.ownerUserId] : []),
+      ...duplicateTasks.flatMap(({ assignedResolverId }) => assignedResolverId ? [assignedResolverId] : []),
+    ])].map((userId) => ({ userId, complaintId: duplicate.id, type: "complaint_merged_duplicate" })));
+    await createInAppNotifications(tx, [...new Set([
+      ...survivorParticipants.map(({ userId }) => userId),
+      ...(survivor.ownerUserId ? [survivor.ownerUserId] : []),
+      ...survivorTasks.flatMap(({ assignedResolverId }) => assignedResolverId ? [assignedResolverId] : []),
+    ])].map((userId) => ({ userId, complaintId: survivor.id, type: "complaint_duplicate_merged" })));
     return { mergedIntoTrackingId: survivor.trackingId };
   }, { timeout: 8_000, isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   return { status: "Merged (duplicate)" as const, ...result };
@@ -487,12 +494,11 @@ export async function escalateComplaint(user: SessionUser, trackingId: string) {
     if (updated.count !== 1) throw new AppError(409, "COMPLAINT_CHANGED", "The complaint changed. Refresh and try again.");
     await appendTimeline(tx, { complaintId: complaint.id, userId: user.id, actorRole: actorRole(user, complaint), type: "escalated", fromValue: complaint.ownerComponentId, toValue: parent.id, note: `Escalated to ${parent.name}` });
     await recordAnalytics(tx, "complaint_escalated", { category: complaint.category });
-    return { complaintId: complaint.id, recipients: [...await getParticipantIds(tx, complaint.id), senior.userId], participantIds: await getAnonymousParticipantIds(tx, complaint.id) };
+    await createInAppNotifications(tx, [...new Set([...await getParticipantIds(tx, complaint.id), senior.userId])].map((userId) => ({ userId, complaintId: complaint.id, type: "complaint_escalated" })));
+    await createInAppNotifications(tx, (await getAnonymousParticipantIds(tx, complaint.id)).map((userId) => ({ userId, complaintId: complaint.id, type: "identity_reselection_required" })));
+    return {};
   }, { timeout: 8_000, isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-  await notifyAfterCommit(result.complaintId, result.recipients, "complaint_escalated");
-  if (result.participantIds.length) await notifyAfterCommit(result.complaintId, result.participantIds, "identity_reselection_required");
-  const { complaintId: _complaintId, recipients: _recipients, participantIds: _participantIds, ...response } = result;
-  return response;
+  return result;
 }
 
 export function escalationAtTop() {
@@ -534,10 +540,9 @@ export async function shareComplaint(user: SessionUser, trackingId: string, inpu
     if (updated.count !== 1) throw new AppError(409, "COMPLAINT_CHANGED", "The complaint changed. Refresh and try again.");
     await appendTimeline(tx, { complaintId: complaint.id, userId: user.id, actorRole: actorRole(user, complaint), type: "shared", fromValue: complaint.componentId, toValue: ids.join(","), note: `Shared with ${components.filter((component) => component.id !== complaint.componentId).map(({ name }) => name).join(", ")}` });
     await recordAnalytics(tx, "complaint_shared", { component_count: components.length });
-    return { complaintId: complaint.id, recipients: [...await getParticipantIds(tx, complaint.id), ...componentOwners.map(({ senior }) => senior.userId)], participantIds: await getAnonymousParticipantIds(tx, complaint.id) };
+    await createInAppNotifications(tx, [...new Set([...await getParticipantIds(tx, complaint.id), ...componentOwners.map(({ senior }) => senior.userId)])].map((userId) => ({ userId, complaintId: complaint.id, type: "complaint_shared" })));
+    await createInAppNotifications(tx, (await getAnonymousParticipantIds(tx, complaint.id)).map((userId) => ({ userId, complaintId: complaint.id, type: "identity_reselection_required" })));
+    return {};
   }, { timeout: 8_000, isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-  await notifyAfterCommit(result.complaintId, result.recipients, "complaint_shared");
-  if (result.participantIds.length) await notifyAfterCommit(result.complaintId, result.participantIds, "identity_reselection_required");
-  const { complaintId: _complaintId, recipients: _recipients, participantIds: _participantIds, ...response } = result;
-  return response;
+  return result;
 }

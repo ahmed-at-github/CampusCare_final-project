@@ -745,6 +745,25 @@ Last updated: 2026-11-22
 
 **Pattern notes:** The merged duplicate shows a banner linking to a restricted survivor status view. That view reveals survivor tracking ID, current status, Owner role/title, component-labeled task statuses, and the resolution message when present to authorized readers of the duplicate. Task rows wrap on narrow widths and pair the component label with the current status. The view does not show assignees, due dates, remarks, rejection reason, description, attachments, timeline, or complainer identity. The notification list, unread indicator, and merge alerts are deferred to Feature 17 in Phase 7.
 
+### Feature 17 Notifications
+
+File: `web/src/pages/NotificationsPage.tsx` and notification styles in `web/src/styles.css`
+Last updated: 2026-11-30
+
+| Property | Class / pattern |
+| --- | --- |
+| Background | Shared `.panel`; unread rows use `var(--color-accent-muted)`; type icons sit on `var(--color-surface)` |
+| Border | `var(--color-border)` separators and filter control border |
+| Border radius | 16px panel, 11px type icon, 9px filter group, 7px active filter |
+| Text — primary | Existing 14px page/body hierarchy; notification title uses 14px semibold |
+| Text — secondary | `var(--color-text-secondary)` for detail; `var(--color-text-muted)` for time and helper note |
+| Spacing | 18px row padding, 14px icon gap, 9px metadata rhythm; reduce to 15px rows on narrow screens |
+| Interactive state | Active filter uses white surface and card shadow; unread rows use accent-muted surface; mark-read uses ghost button |
+| Shadow | Shared `var(--shadow-card)` on panel and active filter |
+| Accent usage | Accent identifies unread state; info, error, and accent tokens distinguish identity, overdue, and merge notice icons |
+
+**Pattern notes:** Each row shows a status-only title and detail, tracking ID link, optional status chip, timestamp, and a read action when unread. All/Unread filters and Mark all as read update the API-backed list and unread badge. Loading, request errors, and empty results use a centered state within the panel body; request errors use `role="alert"`. At narrow widths, filters become equal-width controls and notification metadata wraps. Case links use the normal case route so current access is checked. Notification content excludes complaint descriptions, participant names, and identity details.
+
 ### Identity Reveal Choice
 
 File: `web/src/components/complaints/IdentityRevealPanel.tsx` and identity styles in `web/src/styles.css`

@@ -10,6 +10,7 @@ import { applyComplaintTransition } from "./transitions.js";
 import { submitComplaint } from "./submission.js";
 import { getComplaintDetail, getComplaintIdentity, listComplaints } from "./complaintReads.js";
 import { setIdentityGrant } from "./identityGrants.js";
+import { notifyOverdueCases } from "./overdueNotifications.js";
 
 const nonce = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1_000_000).toString(36)}`;
 const createdComplaintIds: string[] = [];
@@ -191,6 +192,7 @@ test("ownership workflow enforces delegation rules, access changes, timeline eve
     await shareComplaint(owner, mergeSurvivor.trackingId, { componentIds: [faculty.id] });
     assert.equal((await prisma.identityRevealGrant.findFirstOrThrow({ where: { participant: { complaintId: mergeSurvivor.id, kind: "cosigner" }, status: "pending" }, select: { status: true } })).status, "pending");
     assert.equal(await prisma.notification.count({ where: { complaintId: mergeSurvivor.id, type: "identity_reselection_required", userId: actors.student!.id } }), 1);
+    assert.equal(await prisma.notification.count({ where: { complaintId: mergeSurvivor.id, type: "complaint_duplicate_merged", userId: actors["survivor-student"]!.id } }), 1);
     const mergedList = await (await import("./complaintReads.js")).listComplaints(ccmUser, { search: mergeDuplicate.trackingId });
     assert.equal(mergedList.items[0]?.overdue, false);
 
@@ -210,6 +212,21 @@ test("ownership workflow enforces delegation rules, access changes, timeline eve
     await assert.rejects(mergeComplaint(owner, ownerMergeDuplicate.trackingId, { survivorTrackingId: crossComponentCandidate.trackingId }), (error: unknown) => error instanceof Error && "code" in error && error.code === "CROSS_COMPONENT_MERGE_REQUIRES_CCM");
     await mergeComplaint(owner, ownerMergeDuplicate.trackingId, { survivorTrackingId: ownerMergeSurvivor.trackingId });
     assert.equal((await prisma.complaint.findUniqueOrThrow({ where: { id: ownerMergeDuplicate.id }, select: { mergedIntoId: true } })).mergedIntoId, ownerMergeSurvivor.id);
+
+    const overdueCase = await prisma.complaint.create({ data: {
+      trackingId: `F17-${nonce}-OVERDUE`, category: "Academic", componentId: department.id,
+      description: "Feature 17 overdue notification integration fixture.", status: "Triaged",
+      ownerUserId: actors.owner!.id, ownerComponentId: department.id, dueDate: new Date(Date.now() - 3_600_000), isAnonymous: false,
+    } });
+    createdComplaintIds.push(overdueCase.id);
+    await notifyOverdueCases();
+    await notifyOverdueCases();
+    assert.equal(await prisma.overdueNotification.count({ where: { complaintId: overdueCase.id } }), 1);
+    assert.equal(await prisma.notification.count({ where: { complaintId: overdueCase.id, type: "complaint_overdue", userId: actors.owner!.id } }), 1);
+    await prisma.complaint.update({ where: { id: overdueCase.id }, data: { dueDate: new Date(Date.now() - 2 * 3_600_000) } });
+    await notifyOverdueCases();
+    assert.equal(await prisma.overdueNotification.count({ where: { complaintId: overdueCase.id } }), 2);
+    assert.equal(await prisma.notification.count({ where: { complaintId: overdueCase.id, type: "complaint_overdue", userId: actors.owner!.id } }), 2);
 
     const crossCategoryForwardCase = await createComplaint("CROSS_CATEGORY_FORWARD");
     await assert.rejects(forwardComplaint(owner, crossCategoryForwardCase.trackingId, { componentId: administration.id }), (error: unknown) => error instanceof Error && "status" in error && error.status === 400);
