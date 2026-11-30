@@ -2,11 +2,11 @@
 
 # Progress Tracker
 
-**Last updated:** 2026-11-29
+**Last updated:** 2026-11-30
 **Current phase:** Phase 5 — Close-out: Feedback, Reopen and Appeal
 **Current feature:** 14 — Rating, Reopen and Appeal
-**Overall status:** Features 01–13 complete; Feature 07 preview route was removed during Feature 08
-**Progress:** 13 / 21 features complete
+**Overall status:** Features 01–13 and 15–16 complete; Feature 14 remains in progress. Feature 07 preview route was removed during Feature 08.
+**Progress:** 15 / 21 features complete
 
 ---
 
@@ -209,12 +209,24 @@ Implementation note (2026-11-29): Added participant-only grant selection and rep
 ### Phase 6 — Administration
 
 **15 Admin Directory and Users — Full UI**
-- [ ] All screens and error messages visible with mock data
-- [ ] Person confirmed the visuals
+- [x] All screens and error messages visible with mock data
+- [x] Person confirmed the visuals (2026-11-30)
 
-**16 Admin Directory and Users — Logic**
-- [ ] Tests prove Admin cannot read content or identity, cannot transition a case, cannot become a component member (service and database)
-- [ ] Reassigning a vacant owner works end to end, new owner sees full case history
+Implementation note (2026-11-30): Built interactive mock Admin pages for layers, components, hierarchy/rank, members, delegation rules, appeals-reviewer designation, vacant-owner metadata and reassignment, and searchable user management with role, affiliation, and active controls. Mock mutations remain in browser state across Admin page navigation and show rule-specific errors for protected changes. The Admin user table becomes labeled cards on narrow screens; phone-width browser review found and fixed app-shell horizontal overflow. No API writes were added. Web production build and diff check passed; the person confirmed the visuals.
+
+**16 Admin Directory and Users — Done**
+- [x] Tests prove Admin cannot read content or identity, cannot transition a case, cannot become a component member (service and database)
+- [x] Reassigning a vacant owner works end to end, new owner sees full case history
+- [x] Admin UI and API actions match the approved scope; layers are read-only and components remain manageable within them
+- [x] Person confirmed Feature 16 as Done (2026-11-30)
+
+Implementation note (2026-11-30): Replaced the Feature 15 local Admin preview with Admin-only directory and user APIs backed by Prisma. Admin can view layers and manage components, ranks, members, delegation rules, accounts, affiliations, and the appeals reviewer. Account creation accepts an initial password or generates one that is shown once; only an Argon2id hash is stored. A Senior Resolver handover promotes an existing active Resolver and transfers open cases atomically. Vacant cases are listed with metadata only and can be reassigned to an active Senior Resolver in the owner component. Both paths return cases to Triaged, clear active tasks and content viewers, retain case history, priority, and due date, reset anonymous grants, and create in-app notifications. Database-backed integration coverage passes for Admin privacy, the membership triggers, handover, vacancy recovery, history access, identity reset, and password hashing. Shared/API tests and production build pass against a disposable local PostgreSQL database. Feature 16 is confirmed Done by the person (2026-11-30).
+
+Follow-up (2026-11-30): Removed layer creation from the Admin directory and removed the API endpoint that created layers. Components can still be added to existing layers. This keeps the directory aligned with the fixed Academic, Administration, and Not sure submission categories.
+
+Follow-up (2026-11-30): Removed layer deletion from the Admin directory and API.
+
+Follow-up (2026-11-30): Removed layer editing from the Admin directory and API. Layers are now read-only in Admin; components can still be managed within them.
 
 ### Phase 7 — Notifications, AI, Public View and Analytics
 
@@ -259,12 +271,12 @@ Implementation note (2026-11-29): Added participant-only grant selection and rep
 | 1 | Foundation and App Shell | 01–02 | 2 / 2 |
 | 2 | Submit and Track | 03–06 | 4 / 4 |
 | 3 | Resolver Workflow | 07–10 | 4 / 4 |
-| 4 | CCM, Merging and Anonymity | 11–13 | 2 / 3 |
+| 4 | CCM, Merging and Anonymity | 11–13 | 3 / 3 |
 | 5 | Close-out: Feedback, Reopen and Appeal | 14 | 0 / 1 |
-| 6 | Administration | 15–16 | 0 / 2 |
+| 6 | Administration | 15–16 | 1 / 2 |
 | 7 | Notifications, AI, Public View and Analytics | 17–20 | 0 / 4 |
 | 8 | Hardening | 21 | 0 / 1 |
-| **Total** | | | **12 / 21** |
+| **Total** | | | **14 / 21** |
 
 ---
 

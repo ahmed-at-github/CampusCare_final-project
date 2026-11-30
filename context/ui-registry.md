@@ -18,6 +18,45 @@ After building any component — update this file with the component name, file 
 
 ## Components
 
+### Feature 15 Admin Directory and Users
+
+Files: `web/src/pages/AdminComponentsPage.tsx`, `web/src/pages/AdminUsersPage.tsx`, `web/src/pages/AdminControls.tsx`, `web/src/pages/adminData.tsx`, and `web/src/pages/admin.css`
+Last updated: 2026-11-30
+
+| Property | Class / pattern |
+| --- | --- |
+| Background | `.panel` and user cards use `var(--color-surface)`; selected layer/component rows use `var(--color-accent-muted)`; guidance uses info/success tokens |
+| Border | `1px solid var(--color-border)` on panels, rows, fields, and dialogs; selected component uses `var(--color-accent)` |
+| Border radius | 16px panels/dialog; 8–10px inputs, rows, and callouts; 999px role/status pills |
+| Text — primary | `var(--color-text-primary)` for 16px/600 section headings and 13–14px/600 names |
+| Text — secondary | `var(--color-text-secondary)` at 12px for descriptions and labels; `var(--color-text-muted)` at 11px for hints |
+| Spacing | 18px page section gap; 20px panel/dialog padding; 10–14px row and field rhythm |
+| Interactive states | Selected directory rows and tabs use accent color; search/select fields use accent border and `0 0 0 3px var(--color-accent-light)` focus ring |
+| Shadow | `var(--shadow-card)` on shared panels and dialogs |
+| Accent usage | `var(--color-accent)` for primary actions and selection; info/error/success semantic tokens for guidance and feedback |
+
+**Pattern notes:** The directory uses a layer selector and visibly indented component rows beside one focused component panel for rank, members, and delegation rules. Layers are read-only in Admin: they cannot be added, removed, or renamed; the submission flow has fixed Academic, Administration, and Not sure categories. Components within a layer can still be managed. The vacant-owner tab lists only tracking ID, component, status, and due date; its reassignment dialog keeps the same metadata boundary. The user directory uses a searchable table on desktop and labeled cards with field names on narrow screens. Admin forms use the shared dialog surface and button variants. Feature 16 replaces local mock edits with a loading/error state and API-backed actions. The Senior Resolver row adds a Handover button that opens the shared dialog with an active Resolver picker; pending writes disable the submit button. Create user adds a Generate password checkbox and a one-time password notice. `.admin-generated-password` uses the shared success notice, token border/surface, an 8px radius, and wrapping selectable text. Blocked actions show a specific inline error. At phone widths, keep the app shell navigation horizontally scrollable inside the viewport and Admin content in a single column.
+
+### Feature 16 Searchable member picker
+
+Files: `web/src/pages/AdminComponentsPage.tsx`, `web/src/pages/AdminControls.tsx`, and `web/src/pages/admin.css`
+Last updated: 2026-11-30
+
+| Property | Class / pattern |
+| --- | --- |
+| Background | Search, result, and selected-user surfaces use `var(--color-surface)`; hovered or active results use `var(--color-accent-muted)` |
+| Border | Search, selected user, and result list use `1px solid var(--color-border)`; focused search uses `var(--color-accent)` |
+| Border radius | 8px search/result/selected surfaces; selected status icon uses 50% |
+| Text | Names use `var(--color-text-primary)` at 13px/600; email and availability use `var(--color-text-secondary)` at 11px; helper copy uses `var(--color-text-muted)` |
+| Spacing | 7px picker gap; 9px 10px result padding; 7px 9px selected-user padding; 10px between selected-user elements |
+| Hover and active | Results use `var(--color-accent-muted)`; unavailable accounts use muted text and a disabled cursor |
+| Shadow | Results use `var(--shadow-card)` |
+| Accent and focus | Search focus uses `0 0 0 3px var(--color-accent-light)`; selected status uses success surface/foreground tokens |
+| Interaction | Search matches user name and email; Arrow keys and Enter select eligible results; Escape closes results; unavailable Admin and inactive accounts remain visible and disabled |
+
+**Pattern notes:** The shared `AdminUserPicker` keeps a selected member visible with a secondary Change action. Its compact list scrolls within the dialog, and eligibility reasons appear alongside unavailable accounts. Keep search and result focus/selection states on the shared accent tokens, and selected-user confirmation on semantic success tokens.
+
+
 ### CCM Queue and Case Review Panel
 
 Files: `web/src/pages/CcmQueuePage.tsx`, `web/src/components/complaints/OwnerMergeAction.tsx`, and merge styles in `web/src/styles.css`

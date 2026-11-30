@@ -6,7 +6,7 @@
     "dev": "npm run build && node --env-file-if-exists=.env dist/index.js",
     "build": "tsc -p tsconfig.json",
     "prepare:vercel": "node scripts/prepare-vercel.mjs",
-    "test": "node --env-file=.env.test --import=tsx --test src/services/*.test.ts",
+    "test": "node --env-file=.env.test --import=tsx --test --test-concurrency=1 src/services/*.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",

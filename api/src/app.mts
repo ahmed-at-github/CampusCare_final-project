@@ -4,6 +4,7 @@ import express from "express";
 import helmet from "helmet";
 import { authRouter } from "./routes/auth.js";
 import { complaintsRouter } from "./routes/complaints.js";
+import { adminRouter } from "./routes/admin.js";
 import { sessionMiddleware } from "./auth/session.js";
 import { passport } from "./auth/passport.js";
 import { isDatabaseReady } from "./services/health.js";
@@ -33,7 +34,7 @@ app.use(helmet({
 app.use(cors({
   origin: config.WEB_ORIGIN,
   credentials: true,
-  methods: ["GET", "POST", "OPTIONS"],
+  methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "X-CSRF-Token"],
 }));
 app.use(express.json({ limit: "32kb" }));
@@ -54,6 +55,7 @@ app.get("/api/ready", async (_request, response) => {
 });
 
 app.use("/api/v1/auth", authRouter);
+app.use("/api/v1/admin", adminRouter);
 app.use("/api/v1", complaintsRouter);
 app.use((_request, _response, next) => next(new AppError(404, "NOT_FOUND", "Route not found")));
 app.use(errorHandler);

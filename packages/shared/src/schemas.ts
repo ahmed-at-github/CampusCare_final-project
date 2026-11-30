@@ -117,6 +117,22 @@ export const complaintTransitionResponseSchema = z.object({
 export const identityGrantRequestSchema = z.object({ resolverUserId: userIdSchema }).strict();
 export const identityGrantResponseSchema = z.object({ status: z.literal("granted") }).strict();
 
+export const adminComponentRequestSchema = z.object({ name: z.string().trim().min(1).max(160), layerId: userIdSchema, parentId: userIdSchema.nullable(), rank: z.number().int().positive() }).strict();
+export const adminMemberRequestSchema = z.object({ userId: userIdSchema, componentId: userIdSchema, role: componentMemberRoleSchema, title: z.string().trim().min(1).max(120) }).strict();
+export const adminRuleRequestSchema = z.object({ componentId: userIdSchema, from: componentMemberRoleSchema, to: componentMemberRoleSchema }).strict();
+export const adminUserRequestSchema = z.object({ name: z.string().trim().min(1).max(160), email: z.string().trim().email().max(255), role: systemRoleSchema, departmentId: userIdSchema.nullable(), facultyId: userIdSchema.nullable(), active: z.boolean(), password: z.string().min(12).max(256).optional(), generatePassword: z.boolean().optional() }).strict();
+export const adminTargetRequestSchema = z.object({ targetId: userIdSchema }).strict();
+export const adminHandoverRequestSchema = z.object({ replacementMemberId: userIdSchema }).strict();
+export const adminSnapshotResponseSchema = z.object({
+  layers: z.array(z.object({ id: userIdSchema, name: z.string() }).strict()),
+  components: z.array(z.object({ id: userIdSchema, name: z.string(), layerId: userIdSchema, parentId: userIdSchema.nullable(), rank: z.number().int(), hasCases: z.boolean() }).strict()),
+  members: z.array(z.object({ id: userIdSchema, userId: userIdSchema, componentId: userIdSchema, role: componentMemberRoleSchema, title: z.string(), appealsReviewer: z.boolean() }).strict()),
+  rules: z.array(z.object({ id: userIdSchema, componentId: userIdSchema, from: componentMemberRoleSchema, to: componentMemberRoleSchema }).strict()),
+  users: z.array(z.object({ id: userIdSchema, name: z.string(), email: z.string().email(), role: systemRoleSchema, departmentId: z.union([userIdSchema, z.literal("")]), facultyId: z.union([userIdSchema, z.literal("")]), active: z.boolean() }).strict()),
+  vacantCases: z.array(z.object({ id: userIdSchema, trackingId: trackingIdSchema, componentId: userIdSchema, status: complaintStatusSchema, dueDate: isoDateSchema.nullable() }).strict()),
+}).strict();
+export type AdminSnapshot = z.infer<typeof adminSnapshotResponseSchema>;
+
 export const complaintRemarkRequestSchema = z.object({
   body: z.string().trim().min(1).max(10_000),
   taskId: userIdSchema.optional(),

@@ -1,42 +1,39 @@
-# Memory — Feature 12 CCM Merge and Visibility Handoff
+# Memory — Feature 16 Admin Directory and Users
 
-Last updated: 2026-11-22 Asia/Dhaka
+Last updated: 2026-11-30 10:22 Asia/Dhaka
 
 ## What was built
 
-- Completed Feature 12 CCM merge/routing logic and the restricted merged-complaint status view. Merge actions preserve the duplicate's history, keep the survivor's existing Owner, add a flagged complainer as a co-signer, and append timeline events to both cases.
-- The duplicate's authorized readers can follow the survivor status link and see the survivor tracking ID, current status, Owner role/title, task statuses, and resolution message when present. Complaint description, attachments, timeline, and complainer identity remain hidden in that view.
-- Replaced the CCM survivor native select with a searchable responsive modal in `web/src/pages/CcmQueuePage.tsx`. Results search tracking ID, title, component, and status, show status and co-signer count, and require a separate merge confirmation after choosing a candidate.
-- Rolled back the early notification list/read UI and API, unread badge, and Feature 12 triage/merge alert creation so notifications can be implemented in Phase 7. `/notifications` remains a placeholder route. Existing notification storage and workflow writes from earlier features remain intact.
-- Updated `context/progress-tracker.md`, `context/build-plan.md`, and `context/ui-registry.md` with merge-picker patterns and the Phase 7 notification handoff.
+- Completed Feature 16 Admin-only directory and user APIs backed by Prisma, including component/rank/member/rule management, account editing and creation, one-time generated-password display, reviewer designation, Senior Resolver handover, and metadata-only vacant-owner reassignment.
+- Added a searchable member picker in `web/src/pages/AdminControls.tsx`; it searches by name/email, supports keyboard selection, shows the selected user, and disables Admin/inactive accounts. Integrated it into `web/src/pages/AdminComponentsPage.tsx` and documented its styling in `context/ui-registry.md`.
+- Removed layer creation, deletion, and renaming from the Admin UI and API. Layers are read-only; components can still be managed within existing layers. Submission categories remain fixed to Academic, Administration, and Not sure.
+- Marked Feature 16 Done in `context/progress-tracker.md` after the developer confirmed it.
 
 ## Decisions made
 
-- Duplicate-merge controls remain in the CCM queue; no Owner merge UI was added.
-- The survivor retains its current Owner; the duplicate displays the survivor's Owner in its status view.
-- A candidate selection only previews the survivor. CCM must separately confirm **Merge duplicate**.
-- Notification list, unread badge, CCM triage alerts, and merge alerts are deferred to Feature 17 in Phase 7. Feature 17 should route triage notifications to complaint participants and merge alerts to duplicate/survivor participants, Owners, and assigned resolvers, using the relevant complaint link and status-only content.
+- Admin must not read complaint content or anonymous identity. Vacant-owner recovery exposes only routing metadata to Admin.
+- The submission form categories are fixed; adding arbitrary layers would not make them routable. Keep layers read-only in Admin unless category and routing support is deliberately extended.
+- Preserve any existing uncommitted Feature 16 and workspace changes; do not reset or clean the working tree.
 
 ## Problems solved
 
-- The duplicate's survivor status URL is handled by a dedicated route and read request instead of falling through to the ordinary complaint detail route.
-- The merge selector is now searchable and shows enough candidate metadata to compare survivor choices without changing the merge behavior.
-- Removed Phase 12 notification presentation and alert writes while preserving merge timeline records and pre-existing workflow notification behavior.
+- The native membership user select was not searchable. Replaced it with a keyboard-accessible picker that makes unavailable accounts visible with reasons.
+- Layer creation alone did not connect new layer components to submission or routing. Removed the misleading layer mutation controls and corresponding API endpoints.
 
 ## Current state
 
-- Feature 12 is marked complete in `context/progress-tracker.md`; Feature 13 Identity Reveal is next.
-- Workspace production build and `git diff --check` pass after the notification rollback. Tests were not run for the latest rollback.
-- The working tree contains multiple uncommitted Feature 12 changes, including pre-existing implementation work. Preserve them; do not reset or clean the working tree.
-- No secrets are stored here.
+- Feature 16 is marked Done. Feature 14 (Rating, Reopen and Appeal) remains the next unfinished feature; the progress tracker correctly keeps it in progress and reports 15/21 features complete.
+- Full `npm run build` and `git diff --check` passed after the layer controls/API were removed. Vite emits its existing large-chunk advisory. Feature 16 database-backed integration checks passed earlier; tests were not rerun for the final removal of layer mutation endpoints.
+- Working tree has broad uncommitted Feature 16 changes and related docs. Preserve them.
+- No secrets are included in this memory.
 
 ## Next session starts with
 
-1. Read the nine context files in the order specified by `AGENTS.md` before implementation.
-2. Review Feature 13 scope in `context/build-plan.md` and `context/progress-tracker.md`, then inspect the identity grant, access policy, complaint read, and workflow transition paths.
-3. Keep notification list, unread badge, and Feature 12 triage/merge alerts deferred until Phase 7, as recorded in the build plan.
+1. Read the nine context files in the order listed in `AGENTS.md` before implementation.
+2. Continue with Feature 14, checking `context/progress-tracker.md` and `context/build-plan.md` for the approved rating, reopen, and appeal scope.
+3. Keep the Admin layers read-only and the submission categories fixed unless the developer changes that product decision.
 
 ## Open questions
 
-- Project assumption 19 remains unresolved: confirm whether the public dashboard must exclude raw complaint descriptions before Feature 19.
-- Review the production migration note in `context/progress-tracker.md` before considering production deployment.
+- Feature 14 rating, reopen, appeal behavior, tests, and visual confirmation remain unfinished.
+- Project assumption 19 remains unresolved: whether the public dashboard must exclude raw complaint descriptions before Feature 19.

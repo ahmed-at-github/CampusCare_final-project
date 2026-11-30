@@ -7,6 +7,9 @@ import { DashboardPreview } from "../components/dashboard/DashboardPreview";
 import { SubmitComplaintPage } from "./SubmitComplaintPage";
 import { CcmQueuePage } from "./CcmQueuePage";
 import { MergedComplaintStatusPage } from "./MergedComplaintStatusPage";
+import { AdminComponentsPage } from "./AdminComponentsPage";
+import { AdminUsersPage } from "./AdminUsersPage";
+import { AdminDataProvider } from "./adminData";
 
 const titles: Record<string, { title: string; description: string; icon: typeof LockKeyhole }> = {
   "/submit": { title: "Submit a complaint", description: "Tell us what happened. Your report will be handled with care.", icon: FilePlus2 },
@@ -39,6 +42,8 @@ export function ProtectedPage({ role }: { role: MockUserRole }) {
   if (pathname.startsWith("/complaints/")) return <ComplaintDetailPreview />;
   if (pathname === "/submit") return <SubmitComplaintPage />;
   if (pathname === "/ccm/queue") return <CcmQueuePage />;
+  if (pathname === "/admin/components") return <AdminDataProvider><AdminComponentsPage /></AdminDataProvider>;
+  if (pathname === "/admin/users") return <AdminDataProvider><AdminUsersPage /></AdminDataProvider>;
   const page = titles[pathname];
   if (!page) return <Navigate to="/dashboard" replace />;
   const Icon = page.icon;
