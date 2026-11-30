@@ -13,9 +13,10 @@
     "db:seed": "node --env-file-if-exists=.env --import=tsx prisma/seed.ts"
   },
   "dependencies": {
-    "@cmp3/shared": "*",
     "@aws-sdk/client-s3": "^3.1172.0",
     "@aws-sdk/s3-request-presigner": "^3.1172.0",
+    "@cmp3/shared": "*",
+    "@google/genai": "^3.6.1",
     "@prisma/client": "^6.19.3",
     "argon2": "^0.45.2",
     "connect-pg-simple": "^10.0.0",

@@ -439,9 +439,11 @@ Turns on the optional Gemini assistant in the submit form.
 
 **Logic:**
 
-- `POST /api/ai/assist { body, feature }` validated with zod and size-limited. `services/ai.ts` builds the prompt from the body only: no identity, category, component, or priority
-- `integrations/gemini.ts` per the pattern in `architecture.md`, using `GEMINI_MODEL`. Any Gemini error returns a plain "assistant unavailable" response
-- Environment switch `AI_ASSIST_ENABLED` so the workflow runs fully with AI off **(Assumption)**
+- Student-only `POST /api/ai/assist { body, feature }`, validated and size-limited; only the body is Gemini user content, with no identity or routing fields
+- Server-only `integrations/gemini.ts`, using configured `GEMINI_MODEL`, schema-checked output, timeout/abort, and bounded retries
+- `AI_ASSIST_ENABLED` defaults to `false`; the form remains usable while disabled or unavailable
+- Per-student daily request limits and concurrent-call cap; record only metadata and suggestion action events
+- Browser-stored first-use disclosure acknowledgment scoped to the signed-in student
 - Endpoint to record the student's action on a suggestion (accepted, edited, dismissed)
 
 **Analytics events:** `ai_assist_used`, `ai_suggestion_resolved`

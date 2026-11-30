@@ -587,7 +587,9 @@ All secrets are server-side only (`api`). None may be exposed to `web` or appear
 | `AWS_SECRET_ACCESS_KEY`| `integrations/storage.ts` | Neon credential (server-side only)
 | `NEON_BUCKET`       | `integrations/storage.ts`        | `complaint-attachments`                              |
 | `GEMINI_API_KEY`        | `integrations/gemini.ts`         | Gemini API key                                       |
-| `GEMINI_MODEL`          | `integrations/gemini.ts`         | Model id, set per environment (check current Gemini model list) |
+| `GEMINI_MODEL`          | `integrations/gemini.ts`         | Model id; defaults to `gemini-3.8-flash`             |
+| `AI_ASSIST_ENABLED`     | `services/ai.ts`                 | Feature switch; defaults to `false`                  |
+| `GEMINI_DATA_SHARING_DISABLED` | API config | Must be `true` before enabling complaint text requests |
 | `RESEND_API_KEY`        | `integrations/email.ts`          | Resend API key                                       |
 | `EMAIL_FROM`            | `integrations/email.ts`          | Sender on the verified Resend domain                 |
 | `APP_BASE_URL`          | `services/notifications.ts`      | Base URL for links in emails                         |
@@ -637,23 +639,14 @@ Multi-step changes (status + timeline event, ownership change + assignment clear
 // Called only from api/src/services/ai.ts. Never from the browser.
 import { GoogleGenAI } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const ai = new GoogleGenAI({ apiKey: config.GEMINI_API_KEY, httpOptions: { timeout: 30_000, retryOptions: { attempts: 1 } } });
 
-export async function assistComplaintBody(input: {
-  body: string;
-  feature: "rewrite" | "missing_info" | "anonymity_warning";
-}): Promise<string> {
-  // input contains complaint text only. No identity fields, no category,
-  // component, or priority.
-  const response = await ai.models.generateContent({
-    model: process.env.GEMINI_MODEL!,
-    contents: buildPrompt(input), // prompt lives in services/ai.ts
-  });
-  return response.text ?? "";
-}
+// generateContent uses contents: complaintBody; systemInstruction is versioned in services/ai.ts.
+// Configure responseMimeType, responseJsonSchema, maxOutputTokens, abortSignal,
+// and retry only transient 429/5xx errors with a small bounded retry count.
 ```
 
-The AI service returns suggestions only. It never writes to the database and never submits or alters a complaint. On any Gemini error, the API returns a plain "assistant unavailable" response and the form keeps working.
+Only students can access the AI routes. They accept a strict `{ body, feature }` request, enforce per-student daily limits and concurrent-call limits, and return suggestions only. The Gemini user content contains the complaint body; identity, category, component, priority, and tracking data are excluded. The feature is off by default. Use a paid Gemini project with voluntary data sharing disabled before enabling it for complaint text. Gemini errors return an unavailable response while the complaint form remains usable. Suggestion actions record only feature and action metadata; prompts and outputs are never stored or logged. The integration reports model and attempt count through a local callback, separate from the provider payload. Request outcome logs include `model` and `attempt_count` (null only when the integration supplies no metadata); provider failures include numeric HTTP status only.
 
 ---
 

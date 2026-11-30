@@ -50,6 +50,22 @@ export const complaintSubmissionResponseSchema = z.object({
   createdAt: z.string().datetime(),
 }).strict();
 
+export const aiAssistFeatureSchema = z.enum(["rewrite", "missing_info", "anonymity_warning"]);
+export const aiAssistRequestSchema = z.object({ body: z.string().trim().min(1).max(20_000), feature: aiAssistFeatureSchema }).strict();
+export const aiAssistResponseSchema = z.object({
+  available: z.boolean(),
+  feature: aiAssistFeatureSchema,
+  suggestion: z.string().max(8_000).nullable(),
+  items: z.array(z.string().max(500)).max(8),
+}).strict();
+export type AiAssistResponse = z.infer<typeof aiAssistResponseSchema>;
+export const aiAssistStatusResponseSchema = z.object({ enabled: z.boolean() }).strict();
+export const aiSuggestionActionRequestSchema = z.object({
+  feature: aiAssistFeatureSchema,
+  action: z.enum(["accepted", "edited", "dismissed"]),
+}).strict();
+export const aiSuggestionActionResponseSchema = z.object({ ok: z.literal(true) }).strict();
+
 export const complaintListQuerySchema = z.object({
   search: z.string().trim().max(100).optional(),
   status: complaintStatusSchema.optional(),

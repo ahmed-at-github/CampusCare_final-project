@@ -5,7 +5,11 @@ import { closeDatabase } from "./services/shutdown.js";
 import { startOrphanAttachmentCleanupJob } from "./jobs/orphanAttachments.js";
 import { startOverdueNotificationJob } from "./jobs/overdueNotifications.js";
 
-const server = app.listen(config.API_PORT, () => {
+const server = app.listen(config.API_PORT, (error?: Error) => {
+  if (error) {
+    console.error(`API failed to listen on port ${config.API_PORT}: ${error.message}`);
+    process.exit(1);
+  }
   console.log(`API listening on port ${config.API_PORT} (${config.NODE_ENV})`);
 });
 const orphanCleanupTask = startOrphanAttachmentCleanupJob();

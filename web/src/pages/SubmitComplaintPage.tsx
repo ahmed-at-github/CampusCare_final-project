@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { ArrowRight, Bot, CircleHelp, FileText, LockKeyhole, Paperclip, ShieldCheck, Sparkles, Trash2, UploadCloud } from "lucide-react";
+import { ArrowRight, CircleHelp, FileText, LockKeyhole, Paperclip, ShieldCheck, Trash2, UploadCloud } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import type { ComplaintCategory, SelectableComponent } from "@cmp3/shared";
 import { getComponentResolvers, getSelectableComponents, submitComplaint, uploadAttachment } from "../api/complaints";
 import { Button } from "../components/ui/button";
 import { useToast } from "../components/shared/ToastProvider";
+import { WritingAssistantPanel } from "../components/submit/WritingAssistantPanel";
 
 type Category = ComplaintCategory;
 type PriorityHint = "Low" | "Medium" | "High" | "Critical";
@@ -201,7 +202,7 @@ export function SubmitComplaintPage() {
       </div>
 
       <aside className="submit-aside">
-        <section className="submit-card assistant-card"><span className="assistant-icon"><Sparkles size={18} /></span><div className="assistant-title"><h2>Writing assistant</h2><span className="coming-soon">Coming soon</span></div><p>Get help making your complaint clear and complete. Your words stay yours to review and edit.</p><div className="assistant-actions"><button type="button" disabled><Bot size={15} /> Rewrite for clarity</button><button type="button" disabled><CircleHelp size={15} /> Find missing details</button><button type="button" disabled><ShieldCheck size={15} /> Check anonymity</button></div><small className="assistant-disabled"><LockKeyhole size={12} /> Assistant isn’t available in this preview</small></section>
+        <WritingAssistantPanel body={description} onApply={setDescription} />
         <section className="submit-card privacy-card"><div className="privacy-card-title"><LockKeyhole size={15} /><h2>Your privacy matters</h2></div><p>Only the people responsible for reviewing your case can access its details. You can follow progress anytime from your dashboard.</p><Link to="/public">Learn how privacy works <ArrowRight size={13} /></Link></section>
         <div className="submit-actions"><Button type="submit" className="submit-button" disabled={isSubmitting}>{isSubmitting ? "Submitting…" : "Submit complaint"} {!isSubmitting && <ArrowRight size={15} />}</Button><p><Paperclip size={13} /> You can review your details before they’re shared.</p><small>Your complaint and attachments are submitted securely.</small></div>
       </aside>

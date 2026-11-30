@@ -362,9 +362,27 @@ tbody tr:hover { background: var(--color-surface-secondary); }
 .coming-soon { border-radius: 999px; background: var(--color-surface-secondary); padding: 4px 7px; color: var(--color-text-muted); font-size: 10px; font-weight: 500; }
 .assistant-card > p, .privacy-card > p { margin: 7px 0 12px; color: var(--color-text-secondary); font-size: 12px; line-height: 1.6; }
 .assistant-actions { display: grid; gap: 7px; }
-.assistant-actions button { display: flex; min-height: 34px; align-items: center; gap: 8px; border: 1px solid var(--color-border); border-radius: 7px; background: var(--color-surface-secondary); padding: 0 9px; color: var(--color-text-muted); font-size: 11px; text-align: left; }
-.assistant-actions button:disabled { cursor: not-allowed; opacity: .8; }
+.assistant-actions button { display: flex; min-height: 36px; align-items: center; gap: 8px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-secondary); padding: 6px 9px; color: var(--color-text-primary); font-size: 11px; font-weight: 500; text-align: left; cursor: pointer; }
+.assistant-actions button:hover:not(:disabled) { border-color: var(--color-accent-light); background: var(--color-accent-muted); }
+.assistant-actions button:focus-visible, .assistant-result-actions button:focus-visible, .assistant-preview-toggle:focus-visible { outline: 3px solid var(--color-accent-light); outline-offset: 2px; }
+.assistant-actions button:disabled { cursor: not-allowed; opacity: .55; }
 .assistant-disabled { display: flex; align-items: center; gap: 6px; margin-top: 11px; color: var(--color-text-muted); font-size: 10px; }
+.assistant-result { margin-top: 13px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-secondary); padding: 12px; color: var(--color-text-secondary); font-size: 11px; line-height: 1.55; }
+.assistant-result b { color: var(--color-text-primary); font-size: 12px; }
+.assistant-result p { margin: 7px 0 0; overflow-wrap: anywhere; }
+.assistant-result .checkbox-row { align-items: flex-start; margin-top: 11px; }
+.assistant-result .checkbox-row span { color: var(--color-text-primary); font-size: 11px; }
+.assistant-result-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.assistant-result-actions button, .assistant-unavailable > button { min-height: 32px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); padding: 5px 10px; color: var(--color-text-primary); font-size: 11px; font-weight: 600; cursor: pointer; }
+.assistant-result-actions button:first-child { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-accent-foreground); }
+.assistant-result-actions button:hover:not(:disabled), .assistant-unavailable > button:hover { border-color: var(--color-accent); }
+.assistant-result-actions button:disabled { cursor: not-allowed; opacity: .55; }
+.assistant-preview-note { color: var(--color-text-muted); }
+.assistant-suggestion-text { max-height: 180px; overflow: auto; white-space: pre-wrap; }
+.assistant-result textarea { width: 100%; min-height: 120px; margin-top: 9px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); padding: 9px; color: var(--color-text-primary); font: inherit; resize: vertical; }
+.assistant-result textarea:focus-visible { outline: 3px solid var(--color-accent-light); border-color: var(--color-accent); }
+.assistant-guidance { display: grid; gap: 7px; margin: 10px 0 0; padding-left: 17px; }
+.assistant-preview-toggle { margin-top: 10px; border: 0; background: none; padding: 2px 0; color: var(--color-accent-dark); font-size: 11px; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .privacy-card { padding: 16px; }
 .privacy-card-title { display: flex; align-items: center; gap: 8px; color: var(--color-success-dark); }
 .privacy-card-title h2 { font-size: 14px; }

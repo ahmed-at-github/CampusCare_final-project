@@ -243,10 +243,18 @@ Follow-up (2026-11-30): Removed layer editing from the Admin directory and API. 
 Implementation note (2026-11-30): Replaced the approved mock list with authenticated notification APIs, unread badge polling, per-item and bulk read actions, strict status-only response schemas, and transaction-scoped notices across existing case actions. Added a local hourly job that deduplicates by complaint and due date and notifies the current Owner. Integration coverage verifies merge alerts, repeated overdue runs, and re-notification after a due-date change. Shared suite: 79 tests pass; API suite: 8 test files pass; production build passes. The web bundle reports the existing-size warning above 500 KB.
 
 **18 AI Writing Assistant** — UI + logic
-- [ ] Mocked Gemini test proves only the body text is sent
-- [ ] Form submits normally when AI is disabled or errors
-- [ ] Gemini API key exists only in `/api`
-- [ ] Person confirmed the visuals
+- [x] Mocked Gemini test proves only the complaint body and writing instructions are sent; identity and routing fields are absent
+- [x] Form submits normally when AI is disabled or errors
+- [x] Gemini API key exists only in `/api`
+- [x] Person confirmed the visuals
+
+Implementation note (2026-11-30): Added a student-only Gemini API with strict shared schemas, CSRF protection, a disabled-by-default feature flag, explicit data-sharing configuration guard, per-student daily limits and concurrent-call caps, bounded retries, request timeout/abort, schema-checked JSON output, metadata-only logging and typed analytics. Only the complaint body is Gemini user content; no identity or routing fields reach the provider. The live UI requests suggestions after persistent browser disclosure scoped to the signed-in student, supports rewrite accept/edit/dismiss and advisory missing-detail/anonymity guidance, and remains usable when disabled or unavailable. Gemini tests use an injected mock; no provider calls occur in tests. Shared suite (79 tests), API suite, production builds and diff check pass. The visual panel was confirmed before API integration.
+
+Feature 18 startup follow-up (2026-11-30): Fixed the API listen callback to report bind failures and exit with code 1 instead of printing a false success message and exiting cleanly. Removed a duplicate local API process occupying port 4000. API build passes; live startup remains running and returns HTTP 200 from health; a duplicate launch reports EADDRINUSE and exits with code 1.
+
+Feature 18 provider recovery follow-up (2026-11-30): Increased the shared Gemini request deadline from 12 to 30 seconds and transient-error retry delays to roughly 1 and 2 seconds with jitter (three attempts maximum). Logs now distinguish timeout from provider HTTP failure and include only numeric provider status, never error messages or complaint text. Backoff removes abort listeners when complete and handles an already-aborted signal. Targeted AI tests, API build, and diff check pass. A live fictional-text request still timed out at 30 seconds; provider availability remains unresolved.
+
+Feature 18 provider diagnostics follow-up (2026-11-30): Compared `gemini-3.7-flash` and `gemini-3.8-flash` with one live synthetic-text request each, SDK retries disabled for the comparison and a 30-second deadline. Both returned HTTP 503 (about 1.8s and 8.0s respectively), so the configured model was retained. The integration now reports its model and actual attempt count to the service through a local callback; success/failure logs include `model` and `attempt_count` without provider messages, prompts, or output. An already-aborted request starts no provider call. Provider availability remains unresolved; this change adds diagnosis, not an availability guarantee. API TypeScript build and all six compiled AI service tests pass. A separate SDK-fetch mock check verifies exhausted 503 retries (three calls), successful retry, no retry for 400, no call after abort, and the synthetic-text payload boundary. Diff check passes.
 
 **19 Public Dashboard** — UI + logic
 - [ ] Tests: no identity or owner user fields, anonymous indistinguishable from named, opted-out never appear, logged-out request rejected

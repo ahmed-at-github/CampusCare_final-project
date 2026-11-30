@@ -15,6 +15,10 @@ const environmentSchema = z.object({
   AWS_ACCESS_KEY_ID: z.string().trim().min(1).optional(),
   AWS_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   NEON_BUCKET: z.string().trim().min(1).default("complaint-attachments"),
+  AI_ASSIST_ENABLED: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
+  GEMINI_DATA_SHARING_DISABLED: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
+  GEMINI_API_KEY: z.string().trim().min(1).optional(),
+  GEMINI_MODEL: z.string().trim().min(1).default("gemini-3.8-flash"),
 });
 
 const parsed = environmentSchema.safeParse(process.env);
@@ -24,3 +28,10 @@ if (!parsed.success) {
 }
 
 export const config = parsed.data;
+
+if (config.AI_ASSIST_ENABLED && !config.GEMINI_API_KEY) {
+  throw new Error("GEMINI_API_KEY is required when AI_ASSIST_ENABLED=true");
+}
+if (config.AI_ASSIST_ENABLED && !config.GEMINI_DATA_SHARING_DISABLED) {
+  throw new Error("GEMINI_DATA_SHARING_DISABLED=true is required when AI_ASSIST_ENABLED=true");
+}
