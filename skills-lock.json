@@ -1,40 +1,168 @@
 {
-  "version": 2,
   "skills": {
+    "afk": {
+      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "computedHash": "36877a032a45a6659b596031d530706c71bd062f294b8c106ad7b8b4570f542d",
+      "installMode": "copy",
+      "skillPath": "skills/afk/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    },
     "architect": {
-      "source": "JavaScript-Mastery-Pro/jsm-agent-skill",
       "commit": "fd85d6ad52a1e73f75a593f1fffd1d18780350e2",
-      "sourceType": "github",
+      "computedHash": "669d81f0acfdc5f530a9f1dde8cb305c4563dcf841fd7b36a8080d74e921cd5c",
       "skillPath": "skills/architect/SKILL.md",
-      "computedHash": "669d81f0acfdc5f530a9f1dde8cb305c4563dcf841fd7b36a8080d74e921cd5c"
+      "source": "JavaScript-Mastery-Pro/jsm-agent-skill",
+      "sourceType": "github"
+    },
+    "better-accessibility": {
+      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "computedHash": "1da0d428695e5bc317101ee09624fea07d56a72db6ca9eee9fe166b57de6c52d",
+      "installMode": "copy",
+      "skillPath": "skills/better-accessibility/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    },
+    "better-colors": {
+      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "computedHash": "6bd97cb922230031c416da89e3e30f31856e7c397d4595c951cced9350a2e0c6",
+      "installMode": "copy",
+      "skillPath": "skills/better-colors/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    },
+    "better-interface": {
+      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "computedHash": "42c3d2c444d69a03e6dda656da59e52c6cfafebbf322037b01dd56046e6adf24",
+      "installMode": "copy",
+      "skillPath": "skills/better-interface/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    },
+    "better-layout": {
+      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "computedHash": "1c413249d35f92934698279de5de3759ed1a5ec9b8c02f96a972fb0ecb83a95f",
+      "installMode": "copy",
+      "skillPath": "skills/better-layout/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    },
+    "better-motion": {
+      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "computedHash": "de38d38bc135d7b8a7a6ad3e146152e140a58954e7a1f50a39af63a95a382ce2",
+      "installMode": "copy",
+      "skillPath": "skills/better-motion/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    },
+    "better-typography": {
+      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "computedHash": "4a1b00bc0f9c3c7a83f9cb94dfa67359bdd12e160afc3cd69a01c0c1f6d240ff",
+      "installMode": "copy",
+      "skillPath": "skills/better-typography/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    },
+    "better-ui": {
+      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "computedHash": "e9e9bedb426428a6f9d86927b77f14b6acc3d348a7ec9552c071bc2bfb39ca65",
+      "installMode": "copy",
+      "skillPath": "skills/better-ui/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    },
+    "better-writing": {
+      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "computedHash": "2a1272ec964d55720f0aa7b95bf198aa488099950f52f4dbd975906438b955af",
+      "installMode": "copy",
+      "skillPath": "skills/better-writing/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    },
+    "break": {
+      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "computedHash": "041fe26ec8552f3e9114fd21a006a91cc82f30fb7561694ab12601c0a8b42cc9",
+      "installMode": "copy",
+      "skillPath": "skills/break/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    },
+    "build-design": {
+      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "computedHash": "78b640694e568d796dd9044256889d8b28853d98f3349dd08305ae9aeea4aaac",
+      "installMode": "copy",
+      "skillPath": "skills/build-design/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    },
+    "explain-interface": {
+      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "computedHash": "21ac62910306392f1ba935a1fd1d80dfd87e4ba0d83fefcfc3206043fd8d2c2e",
+      "installMode": "copy",
+      "skillPath": "skills/explain-interface/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
     },
     "imprint": {
-      "source": "JavaScript-Mastery-Pro/jsm-agent-skill",
       "commit": "fd85d6ad52a1e73f75a593f1fffd1d18780350e2",
-      "sourceType": "github",
+      "computedHash": "c227055ddb35af7fa8656f6f42ae274c6d67b9159777aa96dae721ec28c378dd",
       "skillPath": "skills/imprint/SKILL.md",
-      "computedHash": "c227055ddb35af7fa8656f6f42ae274c6d67b9159777aa96dae721ec28c378dd"
+      "source": "JavaScript-Mastery-Pro/jsm-agent-skill",
+      "sourceType": "github"
+    },
+    "interface-review": {
+      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "computedHash": "77008a18d758ea6f18f72f650b3dde6f71522bedfa349d25d548ed5f0b9c3e5a",
+      "installMode": "copy",
+      "skillPath": "skills/interface-review/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
     },
     "recover": {
-      "source": "JavaScript-Mastery-Pro/jsm-agent-skill",
       "commit": "fd85d6ad52a1e73f75a593f1fffd1d18780350e2",
-      "sourceType": "github",
+      "computedHash": "24123498d45b201f4c05b36e8e470988c3c59c4b9c1ceda9440085332fcc868c",
       "skillPath": "skills/recover/SKILL.md",
-      "computedHash": "24123498d45b201f4c05b36e8e470988c3c59c4b9c1ceda9440085332fcc868c"
+      "source": "JavaScript-Mastery-Pro/jsm-agent-skill",
+      "sourceType": "github"
     },
     "remember": {
-      "source": "JavaScript-Mastery-Pro/jsm-agent-skill",
       "commit": "fd85d6ad52a1e73f75a593f1fffd1d18780350e2",
-      "sourceType": "github",
+      "computedHash": "c1ac326195e5955bc7ce20ee8c892c8a00b2b9c31c7b10aa845ab2bc2fd37db3",
       "skillPath": "skills/remember/SKILL.md",
-      "computedHash": "c1ac326195e5955bc7ce20ee8c892c8a00b2b9c31c7b10aa845ab2bc2fd37db3"
+      "source": "JavaScript-Mastery-Pro/jsm-agent-skill",
+      "sourceType": "github"
     },
     "review": {
-      "source": "JavaScript-Mastery-Pro/jsm-agent-skill",
       "commit": "fd85d6ad52a1e73f75a593f1fffd1d18780350e2",
-      "sourceType": "github",
+      "computedHash": "0f149fce50334f8663916fd497d1bc517f92ed5cb39c908c890feaa5ec1e9894",
       "skillPath": "skills/review/SKILL.md",
-      "computedHash": "0f149fce50334f8663916fd497d1bc517f92ed5cb39c908c890feaa5ec1e9894"
+      "source": "JavaScript-Mastery-Pro/jsm-agent-skill",
+      "sourceType": "github"
+    },
+    "state-machine": {
+      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "computedHash": "36cc762e0b394918deb6785ece94a416996194f1c51df785ccea978fd6321625",
+      "installMode": "copy",
+      "skillPath": "skills/state-machine/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    },
+    "upskill": {
+      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "computedHash": "4fbebf3823e52e1515645f560cad8ed16e3ad63fd8c741d771f1c5851f497cf7",
+      "installMode": "copy",
+      "skillPath": "skills/upskill/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    },
+    "variant": {
+      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
+      "computedHash": "9e37b7199cbb585cf6019cd66ee4dfa4abcf5ce27948fe0ccdcc98ca3705fa38",
+      "installMode": "copy",
+      "skillPath": "skills/variant/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

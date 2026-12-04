@@ -1,0 +1,996 @@
+{
+  "batch": "grievance-xlsx-20261203",
+  "sourceFile": "Grievance Responses - Anonymized.xlsx",
+  "sourceSha256": "e6f36bc62823213a701906f7f05b2255a04cd8e3e78d8191b15ce85a1d6ae66e",
+  "sourceSheet": "Form responses 1",
+  "sourceResponses": 51,
+  "excludedRows": [
+    {
+      "row": 5,
+      "reason": "No complaint or suggestion text"
+    },
+    {
+      "row": 15,
+      "reason": "No complaint or suggestion text"
+    }
+  ],
+  "items": [
+    {
+      "trackingId": "CMP-XLS-20261203-001",
+      "title": "Salary increase request",
+      "sourceRows": [
+        2
+      ],
+      "category": "Administration",
+      "component": "Accounts & Finance",
+      "confidence": "low",
+      "routingNote": "Salary is a financial matter, but the respondent role and institution are unspecified; owner review required.",
+      "description": "The respondent asks for a salary increase and suggests raising the request with the Vice-Chancellor. The response does not explain their role, current salary, or reason for requesting an increase.",
+      "sourceDates": [
+        {
+          "row": 2,
+          "date": "2025-05-06T16:07:28",
+          "previouslyReported": true
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-002",
+      "title": "More time for core programming",
+      "sourceRows": [
+        3
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "high",
+      "routingNote": "",
+      "description": "Please give more time and attention to core programming courses, including C, C++, Java, and Python. These courses are important for a strong CSE foundation and for students who plan to continue to higher studies.",
+      "sourceDates": [
+        {
+          "row": 3,
+          "date": "2025-05-06T18:22:32",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-003",
+      "title": "Insufficient science lab equipment",
+      "sourceRows": [
+        4
+      ],
+      "category": "Academic",
+      "component": "Faculty of Engineering",
+      "confidence": "medium",
+      "routingNote": "Multiple teaching departments are involved; the Faculty of Engineering is the closest existing coordinating component.",
+      "description": "A CSE student reports that lab classes have not had enough equipment, especially in EEE and Physics labs. Please review the equipment available for these classes so students can complete the required practical work.",
+      "sourceDates": [
+        {
+          "row": 4,
+          "date": "2025-05-06T19:17:50",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-004",
+      "title": "No lift in tall academic buildings",
+      "sourceRows": [
+        4
+      ],
+      "category": "Administration",
+      "component": "Logistics & Maintenance",
+      "confidence": "medium",
+      "routingNote": "",
+      "description": "The respondent reports that their academic building has five or six floors but no lift. Moving between floors creates difficulties for students. Please review access to these buildings and consider providing lifts.",
+      "sourceDates": [
+        {
+          "row": 4,
+          "date": "2025-05-06T19:17:50",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-005",
+      "title": "Inadequate bus services",
+      "sourceRows": [
+        4,
+        7,
+        12
+      ],
+      "category": "Administration",
+      "component": "Transport Management",
+      "confidence": "high",
+      "routingNote": "Grouped as similar service-level concerns; source rows are reports, not verified unique complainants.",
+      "description": "Students report poor transport services, too few vehicles, and disappointing vehicle conditions. Please review bus capacity, vehicle condition, and service quality. One respondent says concerns were raised with the Chairman, head, and Dean, but students had not seen initial improvements.",
+      "sourceDates": [
+        {
+          "row": 4,
+          "date": "2025-05-06T19:17:50",
+          "previouslyReported": false
+        },
+        {
+          "row": 7,
+          "date": "2025-05-06T20:32:21",
+          "previouslyReported": false
+        },
+        {
+          "row": 12,
+          "date": "2025-05-07T20:52:53",
+          "previouslyReported": true
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-006",
+      "title": "Weak campus Wi-Fi",
+      "sourceRows": [
+        4,
+        7
+      ],
+      "category": "Administration",
+      "component": "Information Technology",
+      "confidence": "high",
+      "routingNote": "",
+      "description": "Students report weak Wi-Fi coverage and slow internet on campus. Please improve the reliability, range, and speed of the network. One respondent suggested considering a higher-performance connection, such as Starlink.",
+      "sourceDates": [
+        {
+          "row": 4,
+          "date": "2025-05-06T19:17:50",
+          "previouslyReported": false
+        },
+        {
+          "row": 7,
+          "date": "2025-05-06T20:32:21",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-007",
+      "title": "Limited doctors and medicines",
+      "sourceRows": [
+        4
+      ],
+      "category": "Administration",
+      "component": "Student Affairs",
+      "confidence": "low",
+      "routingNote": "There is no medical or hospital component in the live directory; Student Affairs is the closest student-service entry point.",
+      "description": "The respondent reports difficulty finding doctors and obtaining medicines at the university hospital. Please review the availability of medical staff and medicines so students can get the care they need.",
+      "sourceDates": [
+        {
+          "row": 4,
+          "date": "2025-05-06T19:17:50",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-008",
+      "title": "Need skilled teachers and teaching assistants",
+      "sourceRows": [
+        4
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "medium",
+      "routingNote": "",
+      "description": "The respondent asks the university to provide skilled teachers and teaching assistants. They believe stronger teaching support, along with better campus services, is needed to justify the fees students are paying.",
+      "sourceDates": [
+        {
+          "row": 4,
+          "date": "2025-05-06T19:17:50",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-009",
+      "title": "Class timing and travel between buildings",
+      "sourceRows": [
+        4,
+        7,
+        12
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "medium",
+      "routingNote": "",
+      "description": "Students report inconvenient class timing and difficulty moving between different buildings, especially the C and Cx buildings. Please arrange class schedules and room locations to reduce travel difficulties. One respondent had raised these concerns with academic leaders but had not seen initial action.",
+      "sourceDates": [
+        {
+          "row": 4,
+          "date": "2025-05-06T19:17:50",
+          "previouslyReported": false
+        },
+        {
+          "row": 7,
+          "date": "2025-05-06T20:32:21",
+          "previouslyReported": false
+        },
+        {
+          "row": 12,
+          "date": "2025-05-07T20:52:53",
+          "previouslyReported": true
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-010",
+      "title": "Fees do not match service quality",
+      "sourceRows": [
+        4
+      ],
+      "category": "Administration",
+      "component": "Accounts & Finance",
+      "confidence": "medium",
+      "routingNote": "Fee-value concern only; the specific service problems are recorded separately.",
+      "description": "The respondent believes the fees charged are not justified by the teaching support, lab equipment, transport, internet, building access, and medical services currently available. Please review whether fees reflect the services provided.",
+      "sourceDates": [
+        {
+          "row": 4,
+          "date": "2025-05-06T19:17:50",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-011",
+      "title": "Difficult finals and grading concerns",
+      "sourceRows": [
+        6
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "high",
+      "routingNote": "",
+      "description": "The respondent says their final examination results are much worse than their midterm results and asks the department to review question difficulty and grading. They suggest helping students solve at least two previous examination papers and making question patterns more manageable.",
+      "sourceDates": [
+        {
+          "row": 6,
+          "date": "2025-05-06T19:51:42",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-012",
+      "title": "Math 4 questions differ from classroom practice",
+      "sourceRows": [
+        8
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "medium",
+      "routingNote": "Math 4 teaching department is not specified and no Mathematics component exists; route through the CSE Department.",
+      "description": "The respondent says Math 4 examination questions are much harder and longer than the examples taught in class, with some solutions taking six to ten pages. Please review whether questions match classroom preparation and the needs of CSE students.",
+      "sourceDates": [
+        {
+          "row": 8,
+          "date": "2025-05-06T20:57:36",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-013",
+      "title": "Outdated or broken computer lab equipment",
+      "sourceRows": [
+        7,
+        12,
+        51
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "medium",
+      "routingNote": "General lab issue in row 12 does not identify equipment; grouped with the computer-lab reports as a similar facilities concern.",
+      "description": "Students report inadequate computer lab facilities and ask for outdated computers to be replaced. One respondent says around eight to ten of roughly 38 computers were not working during a CP2 lab in the C building. Please repair or replace unusable machines.",
+      "sourceDates": [
+        {
+          "row": 7,
+          "date": "2025-05-06T20:32:21",
+          "previouslyReported": false
+        },
+        {
+          "row": 12,
+          "date": "2025-05-07T20:52:53",
+          "previouslyReported": true
+        },
+        {
+          "row": 51,
+          "date": "2025-10-06T22:28:33",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-014",
+      "title": "Unhelpful adjunct teacher behavior",
+      "sourceRows": [
+        7
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "medium",
+      "routingNote": "",
+      "description": "The respondent says some newly appointed adjunct teachers are not student-friendly, especially during examinations. Please review these concerns and encourage teachers to respond to students in a helpful and respectful way.",
+      "sourceDates": [
+        {
+          "row": 7,
+          "date": "2025-05-06T20:32:21",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-015",
+      "title": "Teachers reluctant to clarify lessons",
+      "sourceRows": [
+        7
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "medium",
+      "routingNote": "",
+      "description": "The respondent says some teachers give good lectures but are reluctant to repeat or review material when students need clarification. Please encourage teachers to explain difficult topics again when students ask for help.",
+      "sourceDates": [
+        {
+          "row": 7,
+          "date": "2025-05-06T20:32:21",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-016",
+      "title": "Allow selected online class days",
+      "sourceRows": [
+        7
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "medium",
+      "routingNote": "",
+      "description": "The respondent asks for online classes on selected days of the week without having to obtain the Chairman's approval each time. They believe this would help students and teachers manage their schedules.",
+      "sourceDates": [
+        {
+          "row": 7,
+          "date": "2025-05-06T20:32:21",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-017",
+      "title": "C programming needs practical teaching",
+      "sourceRows": [
+        9
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "high",
+      "routingNote": "",
+      "description": "Students report that C Programming Language (CSE-1121) and C Programming Lab (CSE-1122) focus too heavily on theory and provide too little practical coding or clear examples. They say feedback is not accepted and their programming basics are suffering. Please review the teaching approach and provide hands-on practice.",
+      "sourceDates": [
+        {
+          "row": 9,
+          "date": "2025-05-06T21:46:24",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-018",
+      "title": "Request for a university train service",
+      "sourceRows": [
+        10
+      ],
+      "category": "Administration",
+      "component": "Transport Management",
+      "confidence": "high",
+      "routingNote": "",
+      "description": "Students who live far from campus ask the university to introduce a train service using the nearby railway line. They say long bus journeys leave little time and energy for study and that an earlier promise of rail transport has not been fulfilled. Suggestions include collecting student support, discussing options with railway authorities, and starting with one or two reserved coaches.",
+      "sourceDates": [
+        {
+          "row": 10,
+          "date": "2025-05-07T00:17:47",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-019",
+      "title": "Delayed final examination results",
+      "sourceRows": [
+        11
+      ],
+      "category": "Academic",
+      "component": "Controller of Examinations Office",
+      "confidence": "high",
+      "routingNote": "",
+      "description": "The respondent reports recurring delays of up to two months in publishing some final examination results. These delays cause stress and affect course registration and academic planning. They also report poor communication from instructors and offices. Please publish results promptly and provide clear updates.",
+      "sourceDates": [
+        {
+          "row": 11,
+          "date": "2025-05-07T19:45:14",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-020",
+      "title": "Access to final marks and answer scripts",
+      "sourceRows": [
+        11,
+        14
+      ],
+      "category": "Academic",
+      "component": "Controller of Examinations Office",
+      "confidence": "high",
+      "routingNote": "Similar requests for assessment transparency; answer-script access and marks publication are both preserved.",
+      "description": "Students ask to see their final examination marks and evaluated answer scripts. They say unexpected results are difficult to understand without this information. Please make assessment results more transparent so students can check grading and learn from their mistakes.",
+      "sourceDates": [
+        {
+          "row": 11,
+          "date": "2025-05-07T19:45:14",
+          "previouslyReported": false
+        },
+        {
+          "row": 14,
+          "date": "2025-05-08T10:26:24",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-021",
+      "title": "Air conditioning in classrooms",
+      "sourceRows": [
+        12
+      ],
+      "category": "Administration",
+      "component": "Logistics & Maintenance",
+      "confidence": "medium",
+      "routingNote": "",
+      "description": "The respondent asks for air conditioning in classrooms as part of improvements to campus facilities. They report raising campus concerns with the Chairman, head, and Dean, but say students had not seen initial action.",
+      "sourceDates": [
+        {
+          "row": 12,
+          "date": "2025-05-07T20:52:53",
+          "previouslyReported": true
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-022",
+      "title": "Washroom hygiene and supplies",
+      "sourceRows": [
+        12
+      ],
+      "category": "Administration",
+      "component": "Logistics & Maintenance",
+      "confidence": "medium",
+      "routingNote": "",
+      "description": "The respondent asks for cleaner washrooms and reliable supplies of soap and tissues. They say campus service concerns had been raised with academic leaders, but students had not seen initial improvements.",
+      "sourceDates": [
+        {
+          "row": 12,
+          "date": "2025-05-07T20:52:53",
+          "previouslyReported": true
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-023",
+      "title": "Fee relief and waivers",
+      "sourceRows": [
+        12
+      ],
+      "category": "Administration",
+      "component": "Accounts & Finance",
+      "confidence": "medium",
+      "routingNote": "",
+      "description": "The respondent asks for fee waivers and a reduction in semester fees because of financial difficulties. They suggest a meeting between the committee or trustees and eligible students to discuss these problems and possible support.",
+      "sourceDates": [
+        {
+          "row": 12,
+          "date": "2025-05-07T20:52:53",
+          "previouslyReported": true
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-024",
+      "title": "Attendance flexibility for programming practice",
+      "sourceRows": [
+        13
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "medium",
+      "routingNote": "",
+      "description": "The respondent asks for more flexible attendance requirements for students who seriously practise programming problem-solving. They say full campus days leave them too tired and with too little time to practise. They suggest identifying committed students and allowing them more time for training.",
+      "sourceDates": [
+        {
+          "row": 13,
+          "date": "2025-05-07T21:33:14",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-025",
+      "title": "Limited seats at the quantum machine learning seminar",
+      "sourceRows": [
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "high",
+      "routingNote": "These five rows concern the same seminar; preserve the membership-fee detail without treating it as a verified entitlement.",
+      "description": "Students say registration for the Computer Club's May 31 quantum machine learning seminar was limited to 100 first-come, first-served seats, leaving many interested students unable to attend. Some say they paid a 1,000 taka club membership fee and expected access to seminars. Please use a larger venue, such as the central auditorium, so more interested students can attend.",
+      "sourceDates": [
+        {
+          "row": 16,
+          "date": "2025-05-25T00:05:07",
+          "previouslyReported": false
+        },
+        {
+          "row": 17,
+          "date": "2025-05-25T00:10:15",
+          "previouslyReported": false
+        },
+        {
+          "row": 18,
+          "date": "2025-05-25T00:11:03",
+          "previouslyReported": false
+        },
+        {
+          "row": 19,
+          "date": "2025-05-25T00:29:08",
+          "previouslyReported": false
+        },
+        {
+          "row": 20,
+          "date": "2025-05-25T01:26:08",
+          "previouslyReported": true
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-026",
+      "title": "Movement restrictions during academic hours",
+      "sourceRows": [
+        21
+      ],
+      "category": "Academic",
+      "component": "Proctorial Body",
+      "confidence": "medium",
+      "routingNote": "The content concerns student movement and discipline, despite the source selecting Administrative.",
+      "description": "The respondent objects to a notice restricting students' movement during academic hours. They say adult students should be able to make personal decisions about leaving campus during free periods or cancelled classes. Please review this restriction.",
+      "sourceDates": [
+        {
+          "row": 21,
+          "date": "2025-06-25T03:21:48",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-027",
+      "title": "More preparation time for third-semester finals",
+      "sourceRows": [
+        22,
+        23,
+        24
+      ],
+      "category": "Academic",
+      "component": "Controller of Examinations Office",
+      "confidence": "high",
+      "routingNote": "",
+      "description": "Third-semester students ask for at least two days before the Spring 2025 final examinations in Chemistry, Probability and Statistics, and Data Structures. They say the one-day gaps are too short for revision, especially with class tests and assignments continuing before the exams.",
+      "sourceDates": [
+        {
+          "row": 22,
+          "date": "2025-07-04T12:32:35",
+          "previouslyReported": false
+        },
+        {
+          "row": 23,
+          "date": "2025-07-05T11:57:21",
+          "previouslyReported": false
+        },
+        {
+          "row": 24,
+          "date": "2025-07-05T12:36:59",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-028",
+      "title": "Unspecified final examination gaps",
+      "sourceRows": [
+        25
+      ],
+      "category": "Academic",
+      "component": "Controller of Examinations Office",
+      "confidence": "medium",
+      "routingNote": "Kept separate because the response does not establish that it refers to either specific examination schedule.",
+      "description": "The respondent says the final examination schedule leaves only one day to prepare despite the large amount of material to study. They ask for more preparation time. The response does not identify the semester, courses, or examination dates.",
+      "sourceDates": [
+        {
+          "row": 25,
+          "date": "2025-07-05T13:39:47",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-029",
+      "title": "Review whole-semester penalties for cheating",
+      "sourceRows": [
+        26
+      ],
+      "category": "Academic",
+      "component": "Proctorial Body",
+      "confidence": "medium",
+      "routingNote": "This requests a discipline-policy review, not cancellation of a verified individual penalty.",
+      "description": "The respondent accepts that cheating deserves punishment but asks the university to review whole-semester expulsion. They say losing six months creates financial pressure, distress, and stigma. Suggested alternatives include a retake of the affected course, a financial penalty, and discussion with parents. They report having raised the issue before.",
+      "sourceDates": [
+        {
+          "row": 26,
+          "date": "2025-07-27T23:43:54",
+          "previouslyReported": true
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-030",
+      "title": "Computer Security teaching and assessment concerns",
+      "sourceRows": [
+        27
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "high",
+      "routingNote": "One course-specific incident; retain linked conduct and grading concerns without presenting allegations as established facts.",
+      "description": "Final-semester students report problems after a mid-semester teacher change in Computer Security (CSE-4743 and CSE-4744). They describe irrelevant classroom discussions, disrespectful behavior, and an unfinished syllabus. They say a 100-mark lab final was announced despite an earlier 30-mark midterm and assigned work, with conflicting accounts about transfer of marks. They also report last-minute changes to the question format and warnings about difficult questions and low marks. Please review the teaching, mark handover, and assessment arrangements, and address the reported conduct.",
+      "sourceDates": [
+        {
+          "row": 27,
+          "date": "2025-08-13T09:55:32",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-031",
+      "title": "High grade-improvement examination fees",
+      "sourceRows": [
+        28,
+        51
+      ],
+      "category": "Administration",
+      "component": "Accounts & Finance",
+      "confidence": "high",
+      "routingNote": "",
+      "description": "Students ask for lower fees to improve grades in courses they have already passed. One respondent says an improvement costs about 7,000 to 9,000 taka, the same as a new course, and suggests a fee below 5,000 taka. Another compares the full fee with lower charges they say are available elsewhere. Please review the cost.",
+      "sourceDates": [
+        {
+          "row": 28,
+          "date": "2025-08-14T23:22:26",
+          "previouslyReported": false
+        },
+        {
+          "row": 51,
+          "date": "2025-10-06T22:28:33",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-032",
+      "title": "Request to change the Compiler course teacher",
+      "sourceRows": [
+        29
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "high",
+      "routingNote": "A reported concern based on earlier feedback; do not imply that unfair grading in the current course has been proven.",
+      "description": "Students ask the department to consider changing the teacher for Compiler (CSE-3527 and CSE-3528). Based on earlier student experiences and feedback, they are concerned that strict grading could harm their grades, motivation, and academic progress. Please review the request and the assessment approach.",
+      "sourceDates": [
+        {
+          "row": 29,
+          "date": "2025-08-30T14:17:17",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-033",
+      "title": "Allow course registration changes before the deadline",
+      "sourceRows": [
+        30
+      ],
+      "category": "Administration",
+      "component": "Registrar’s Office",
+      "confidence": "medium",
+      "routingNote": "",
+      "description": "The respondent asks for an edit option in online course registration. Students should be able to add or remove courses and change sections until the registration deadline, rather than being unable to correct their selections.",
+      "sourceDates": [
+        {
+          "row": 30,
+          "date": "2025-09-10T18:35:10",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-034",
+      "title": "Students asked to buy Arduino lab equipment",
+      "sourceRows": [
+        31
+      ],
+      "category": "Academic",
+      "component": "Faculty of Engineering",
+      "confidence": "medium",
+      "routingNote": "No EEE Department exists in the live directory; use the Faculty of Engineering instead of creating a new component.",
+      "description": "The respondent says EEE-2422 has only one Arduino Uno available, while each project group is being asked to buy its own board and accessories for over 2,000 taka in total. They question the extra expense because students already pay establishment, development, and lab fees. Please supply the equipment or offer a project with little or no extra cost.",
+      "sourceDates": [
+        {
+          "row": 31,
+          "date": "2025-09-13T18:50:50",
+          "previouslyReported": true
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-035",
+      "title": "Concerns about registration after midterms",
+      "sourceRows": [
+        32
+      ],
+      "category": "Administration",
+      "component": "Registrar’s Office",
+      "confidence": "medium",
+      "routingNote": "Keep separate from the request for edits before the registration deadline; no penalty has been applied.",
+      "description": "The respondent says some students sit midterm examinations and later register only for courses in which they performed well. They ask the university to stop course registration after midterms or consider charging for courses attempted but not registered. Please review the registration rules and this reported practice.",
+      "sourceDates": [
+        {
+          "row": 32,
+          "date": "2025-09-23T13:00:29",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-036",
+      "title": "More preparation time for fourth-semester midterms",
+      "sourceRows": [
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        52
+      ],
+      "category": "Academic",
+      "component": "Controller of Examinations Office",
+      "confidence": "high",
+      "routingNote": "Nineteen source responses concern the same examination timetable. Proposed day numbers lack a month and are preserved as suggestions only.",
+      "description": "Fourth-semester students ask for at least two days of preparation before the midterm exams in Database Management Systems (CSE-2423) and Computer Algorithms (CSE-2421). They say the current one-day gaps are too short for these core courses. Some suggest moving DBMS to the 22nd and Algorithms to the 25th, extending the examination period beyond the 22nd.",
+      "sourceDates": [
+        {
+          "row": 33,
+          "date": "2025-10-06T18:37:21",
+          "previouslyReported": false
+        },
+        {
+          "row": 34,
+          "date": "2025-10-06T18:50:21",
+          "previouslyReported": true
+        },
+        {
+          "row": 35,
+          "date": "2025-10-06T18:53:19",
+          "previouslyReported": false
+        },
+        {
+          "row": 36,
+          "date": "2025-10-06T18:53:31",
+          "previouslyReported": false
+        },
+        {
+          "row": 37,
+          "date": "2025-10-06T19:01:12",
+          "previouslyReported": false
+        },
+        {
+          "row": 38,
+          "date": "2025-10-06T19:06:02",
+          "previouslyReported": false
+        },
+        {
+          "row": 39,
+          "date": "2025-10-06T19:24:02",
+          "previouslyReported": false
+        },
+        {
+          "row": 40,
+          "date": "2025-10-06T19:24:25",
+          "previouslyReported": false
+        },
+        {
+          "row": 41,
+          "date": "2025-10-06T19:25:03",
+          "previouslyReported": false
+        },
+        {
+          "row": 42,
+          "date": "2025-10-06T19:25:35",
+          "previouslyReported": false
+        },
+        {
+          "row": 43,
+          "date": "2025-10-06T19:42:00",
+          "previouslyReported": false
+        },
+        {
+          "row": 44,
+          "date": "2025-10-06T19:46:49",
+          "previouslyReported": false
+        },
+        {
+          "row": 45,
+          "date": "2025-10-06T19:48:11",
+          "previouslyReported": false
+        },
+        {
+          "row": 46,
+          "date": "2025-10-06T19:50:51",
+          "previouslyReported": false
+        },
+        {
+          "row": 47,
+          "date": "2025-10-06T19:59:35",
+          "previouslyReported": false
+        },
+        {
+          "row": 48,
+          "date": "2025-10-06T20:18:49",
+          "previouslyReported": false
+        },
+        {
+          "row": 49,
+          "date": "2025-10-06T20:40:14",
+          "previouslyReported": false
+        },
+        {
+          "row": 50,
+          "date": "2025-10-06T21:22:15",
+          "previouslyReported": false
+        },
+        {
+          "row": 52,
+          "date": "2025-10-06T23:09:00",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-037",
+      "title": "Algorithms class reported to have no teacher",
+      "sourceRows": [
+        43
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "high",
+      "routingNote": "A distinct issue extracted from a timetable complaint; source section identifier is omitted to reduce identifiability.",
+      "description": "Alongside a request for more examination preparation time, a fourth-semester respondent reports that their section had not yet been assigned a teacher for Computer Algorithms. Please check the teaching arrangement and the preparation support available before the examination.",
+      "sourceDates": [
+        {
+          "row": 43,
+          "date": "2025-10-06T19:42:00",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-038",
+      "title": "Limited opportunities to improve grades",
+      "sourceRows": [
+        51
+      ],
+      "category": "Academic",
+      "component": "Academic Council",
+      "confidence": "medium",
+      "routingNote": "",
+      "description": "The respondent says grade-improvement examinations are not available every semester and asks for more regular opportunities. They say earlier protests have not given them confidence that this concern will be resolved. Please review when students may take improvement examinations.",
+      "sourceDates": [
+        {
+          "row": 51,
+          "date": "2025-10-06T22:28:33",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-039",
+      "title": "Attendance refused for overlapping classes",
+      "sourceRows": [
+        51
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "medium",
+      "routingNote": "",
+      "description": "The respondent says some teachers refuse attendance even when students show evidence that two classes overlap. Please review how attendance is handled in timetable conflicts and consider students who can demonstrate the clash.",
+      "sourceDates": [
+        {
+          "row": 51,
+          "date": "2025-10-06T22:28:33",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-040",
+      "title": "Very few classes held in a semester",
+      "sourceRows": [
+        51
+      ],
+      "category": "Academic",
+      "component": "CSE Department",
+      "confidence": "medium",
+      "routingNote": "",
+      "description": "The respondent says some teachers repeatedly postpone classes. They describe one course as having only two classes during the semester, including one single-period class and one online class. Please check the teaching delivered and address missed classes.",
+      "sourceDates": [
+        {
+          "row": 51,
+          "date": "2025-10-06T22:28:33",
+          "previouslyReported": false
+        }
+      ]
+    },
+    {
+      "trackingId": "CMP-XLS-20261203-041",
+      "title": "Concerns about product and software purchasing",
+      "sourceRows": [
+        51
+      ],
+      "category": "Administration",
+      "component": "Purchase & Procurement",
+      "confidence": "medium",
+      "routingNote": "The original includes disputed political claims; preserve the requested procurement review without restating those claims as facts.",
+      "description": "The respondent objects to products sold on campus and software subscriptions provided to students that they believe conflict with a boycott they support. They mention Oracle subscriptions and ask the university to review purchasing choices against its stated values.",
+      "sourceDates": [
+        {
+          "row": 51,
+          "date": "2025-10-06T22:28:33",
+          "previouslyReported": false
+        }
+      ]
+    }
+  ]
+}

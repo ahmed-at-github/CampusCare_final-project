@@ -1,6 +1,6 @@
 # UI Rules
 
-Concise rules for building JobPilot UI. Design assets are available — use them as the source of truth for visual decisions. These rules cover the most important patterns and constraints to keep the UI consistent without over-specifying every detail.
+Concise rules for building CampusCare UI. Design assets are available — use them as the source of truth for visual decisions. These rules cover the most important patterns and constraints to keep the UI consistent without over-specifying every detail.
 
 ---
 
@@ -27,20 +27,20 @@ The `--font-sans` variable is already declared in `@theme` in globals.css. Apply
 ## Layout
 
 - Page max-width: 1440px, centered
-- Main content area padding: 32px on all sides
+- Main content area padding: 32px on desktop; 16px inline on phones
 - Gap between page sections: 24px
 - Header height: 64px, full width, white background, padding 0 24px
-- All pages use top navbar only — no sidebar, no drawer
+- Public pages use a top navbar. Authenticated pages use the role-based sidebar recorded in `ui-registry.md`; on small screens it becomes a horizontal navigation row with a visible scroll hint.
 
 ---
 
 ## Navbar
 
-Three nav items: Dashboard, Find Jobs, Profile.
+Public navigation: Home and Login. Authenticated navigation follows the role-specific destinations in `project-overview.md`; do not show unrelated role actions.
 
 - Active item: `color: #7C5CFC`, font-weight 500, 14px
 - Inactive item: `color: #4A5565`, font-weight 500, 14px
-- No underline — active state is color change only
+- Authenticated active navigation uses the accent-muted surface and accent-dark text; preserve `aria-current="page"`
 - Navbar always white background, full viewport width
 
 ---

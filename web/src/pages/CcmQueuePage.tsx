@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { AlertTriangle, ArrowDownToLine, ArrowRight, Check, ChevronDown, ChevronRight, CircleHelp, Clock3, FileText, GitMerge, Inbox, Search, ShieldCheck, UsersRound, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowDownToLine, ArrowRight, Check, ChevronDown, ChevronRight, CircleHelp, Clock3, FileText, GitMerge, Inbox, Search, ShieldCheck, UsersRound, X } from "lucide-react";
 import { COMPLAINT_STATUS, PRIORITIES, dueDateFromPriority, type Priority } from "@cmp3/shared";
 import { Button } from "../components/ui/button";
 import { useCcmForwardComplaint, useCcmMergeCandidates, useCcmQueue, useCcmTransitionComplaint, useMergeComplaint, useSetCcmPriority } from "../hooks/complaints";
@@ -16,6 +16,7 @@ export function CcmQueuePage() {
   const queue = queueQuery.data?.items ?? [];
   const components = queueQuery.data?.components ?? [];
   const [selectedId, setSelectedId] = useState("");
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [action, setAction] = useState<ReviewAction>("priority");
   const [priority, setPriority] = useState<Priority>("Medium");
@@ -60,7 +61,9 @@ export function CcmQueuePage() {
     coSigners: queue.reduce((sum, item) => sum + item.coSignerCount, 0),
   };
 
-  function chooseCase(item: (typeof queue)[number]) {
+  function chooseCase(item: (typeof queue)[number]): void {
+    setReviewOpen(true);
+    requestAnimationFrame(() => document.getElementById("ccm-review-heading")?.focus());
     setSelectedId(item.trackingId);
     setPriority(item.priority ?? "Medium");
     setDestination("");
@@ -75,6 +78,16 @@ export function CcmQueuePage() {
     setAction("priority");
   }
 
+  function returnToQueue(restoreSelection = true): void {
+    setReviewOpen(false);
+    setDestinationOpen(false);
+    if (!restoreSelection) setSelectedId("");
+    requestAnimationFrame(() => {
+      const selectedButton = restoreSelection && selected ? document.getElementById(`ccm-case-${selected.trackingId}`) : null;
+      (selectedButton ?? document.getElementById("ccm-queue-heading"))?.focus();
+    });
+  }
+
   async function submitAction(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected) return;
@@ -86,20 +99,20 @@ export function CcmQueuePage() {
       } else if (action === "forward" && destination) {
         await forwardMutation.mutateAsync({ componentId: destination });
         setNotice(`${selected.trackingId} was forwarded. CCM access is now limited to routing metadata.`);
-        setSelectedId("");
+        returnToQueue(false);
       } else if (action === "merge" && mergeTarget) {
         const survivor = candidates.find((candidate) => candidate.trackingId === mergeTarget);
         await mergeMutation.mutateAsync({ survivorTrackingId: mergeTarget });
         setNotice(`${selected.trackingId} was merged into ${survivor?.trackingId ?? mergeTarget}.${selected.flaggedAlreadyRaised ? " The complainer joined as a co-signer." : ""}`);
-        setSelectedId("");
+        returnToQueue(false);
       } else if (action === "needs-info" && moreInfoMessage.trim()) {
         await transitionMutation.mutateAsync({ to: COMPLAINT_STATUS.NEEDS_INFO, payload: { message: moreInfoMessage.trim() } });
         setNotice(`A request for more information was sent for ${selected.trackingId}.`);
-        setSelectedId("");
+        returnToQueue(false);
       } else if (action === "reject" && rejectReason.trim()) {
         await transitionMutation.mutateAsync({ to: COMPLAINT_STATUS.CLOSED, payload: { outcome: "Rejected", reason: rejectReason.trim() } });
         setNotice(`${selected.trackingId} was rejected and closed.`);
-        setSelectedId("");
+        returnToQueue(false);
       }
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "The action could not be completed. Refresh and try again.");
@@ -123,11 +136,11 @@ export function CcmQueuePage() {
       <div className="ccm-stat-card"><span className="ccm-stat-icon ccm-stat-icon-success"><UsersRound size={17} /></span><div><strong>{counts.coSigners}</strong><small>Co-signers across queue</small></div></div>
     </div>
     {notice && <div className="ccm-notice" role="status"><Check size={16} /><span>{notice}</span><button type="button" aria-label="Dismiss message" onClick={() => setNotice("")}><X size={15} /></button></div>}
-    <div className="ccm-layout">
+    <div className={`ccm-layout ${reviewOpen ? "is-reviewing" : ""}`}>
       <section className="panel ccm-queue-panel" aria-label="Cases awaiting CCM review">
-        <div className="panel-heading ccm-queue-heading"><div><h2>Awaiting review</h2><p>{visibleQueue.length} of {queue.length} cases · oldest first</p></div><label className="ccm-search"><Search size={14} /><input aria-label="Search queue" placeholder="Search cases" value={search} onChange={(event) => setSearch(event.target.value)} /></label></div>
+        <div className="panel-heading ccm-queue-heading"><div><h2 id="ccm-queue-heading" tabIndex={-1}>Awaiting review</h2><p>{visibleQueue.length} of {queue.length} cases · oldest first</p></div><label className="ccm-search"><Search size={14} /><input aria-label="Search queue" placeholder="Search cases" value={search} onChange={(event) => setSearch(event.target.value)} /></label></div>
         <div className="ccm-case-list" aria-label="Cases awaiting CCM review">
-          {visibleQueue.map((item) => <button type="button" aria-pressed={selected?.id === item.id} className={`ccm-case-row ${selected?.id === item.id ? "is-selected" : ""}`} key={item.id} onClick={() => chooseCase(item)}>
+          {visibleQueue.map((item) => <button type="button" id={`ccm-case-${item.trackingId}`} aria-pressed={selected?.id === item.id} className={`ccm-case-row ${selected?.id === item.id ? "is-selected" : ""}`} key={item.id} onClick={() => chooseCase(item)}>
             <div className="ccm-case-row-top"><strong>{item.trackingId}</strong><span>{displayDate(item.createdAt)}</span></div>
             <h3>{item.title}</h3>
             <div className="ccm-case-badges"><span className="ccm-category-badge"><CircleHelp size={12} />Not sure</span>{item.flaggedAlreadyRaised && <span className="ccm-flag-badge"><AlertTriangle size={12} />Already raised</span>}{item.coSignerCount > 0 && <span className="ccm-cosigner-badge"><UsersRound size={12} />{item.coSignerCount} co-signer{item.coSignerCount === 1 ? "" : "s"}</span>}</div>
@@ -141,8 +154,9 @@ export function CcmQueuePage() {
       </section>
 
       {selected ? <section className="ccm-review-column" aria-label={`Review ${selected.trackingId}`}>
+        <Button variant="secondary" className="ccm-back-to-queue" onClick={() => returnToQueue()}><ArrowLeft size={15} />Back to queue</Button>
         <article className="panel ccm-case-detail">
-          <div className="ccm-detail-top"><div><span className="eyebrow">CASE {selected.trackingId}</span><h2>{selected.title}</h2><p>Received {displayDate(selected.createdAt)} <span aria-hidden="true">·</span> Submitted by student</p></div><span className="ccm-category-badge"><CircleHelp size={12} />Not sure</span></div>
+          <div className="ccm-detail-top"><div><span className="eyebrow">CASE {selected.trackingId}</span><h2 id="ccm-review-heading" tabIndex={-1}>{selected.title}</h2><p>Received {displayDate(selected.createdAt)} <span aria-hidden="true">·</span> Submitted by student</p></div><span className="ccm-category-badge"><CircleHelp size={12} />Not sure</span></div>
           {selected.flaggedAlreadyRaised && <div className="ccm-flag-callout"><AlertTriangle size={16} /><span><strong>Student marked this as already raised</strong><small>Review possible duplicates before forwarding.</small></span></div>}
           <div className="ccm-description-block"><div className="ccm-description-title"><FileText size={15} /><strong>Complaint details</strong></div><p>{selected.description}</p></div>
           <div className="ccm-case-meta"><div><small>Current owner</small><strong>CCM</strong></div><div><small>Status</small><strong>{selected.status}</strong></div><div><small>Due date</small><strong>{displayDate(selected.dueDate)}</strong></div></div>
@@ -169,7 +183,7 @@ export function CcmQueuePage() {
             {action === "reject" && <div className="ccm-action-content"><div className="ccm-action-intro"><span className="ccm-action-icon ccm-action-icon-error"><X size={16} /></span><div><strong>Reject this complaint</strong><p>Provide a clear reason for the student.</p></div></div><label className="field-block"><span>Reason for rejection</span><textarea required minLength={10} maxLength={10000} value={rejectReason} onChange={(event) => setRejectReason(event.target.value)} placeholder="Explain why this report cannot proceed." /></label><div className="ccm-action-note ccm-reject-note"><AlertTriangle size={15} />The complaint will close with a rejected outcome.</div><Button type="submit" disabled={rejectReason.trim().length < 10 || isPending}>{isPending ? "Rejecting…" : "Reject complaint"}</Button></div>}
           </form>
         </article>
-      </section> : <section className="panel ccm-empty-review"><Inbox size={22} /><h2>{queueQuery.isLoading ? "Loading queue" : "No case selected"}</h2><p>Select a case to review its details and available actions.</p></section>}
+      </section> : <section className="panel ccm-empty-review ccm-review-column"><Inbox size={22} /><h2>{queueQuery.isLoading ? "Loading queue" : "No case selected"}</h2><p>Select a case to review its details and available actions.</p></section>}
     </div>
     {mergePickerOpen && selected && <div className="ownership-dialog-backdrop ccm-merge-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMergePickerOpen(false); }} onKeyDown={(event) => { if (event.key === "Escape") setMergePickerOpen(false); }}><section className="ownership-dialog ccm-merge-dialog" role="dialog" aria-modal="true" aria-labelledby="ccm-merge-dialog-title" aria-describedby="ccm-merge-dialog-description"><div className="panel-heading"><div><h3 id="ccm-merge-dialog-title">Choose a surviving complaint</h3><p id="ccm-merge-dialog-description">Select the existing complaint that should stay active after this duplicate is merged.</p></div><Button variant="ghost" aria-label="Close complaint search" onClick={() => setMergePickerOpen(false)}><X size={17} /></Button></div>
       <label className="ccm-merge-search"><Search size={16} /><input autoFocus aria-label="Search eligible complaints" placeholder="Search tracking ID, title, or component" value={mergeSearch} onChange={(event) => setMergeSearch(event.target.value)} /></label>

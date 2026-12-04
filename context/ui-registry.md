@@ -60,7 +60,7 @@ Last updated: 2026-11-30
 ### CCM Queue and Case Review Panel
 
 Files: `web/src/pages/CcmQueuePage.tsx`, `web/src/components/complaints/OwnerMergeAction.tsx`, and merge styles in `web/src/styles.css`
-Last updated: 2026-11-29
+Last updated: 2026-12-03
 
 | Property | Class / pattern |
 | --- | --- |
@@ -74,9 +74,11 @@ Last updated: 2026-11-29
 | Shadow | Shared `var(--shadow-card)` on stat cards, panels, and the candidate dialog |
 | Accent usage | Accent marks selected case, active action, category, selected candidate, and priority preview; semantic warning/success tokens identify raised flags and co-signers |
 
-**Pattern notes:** The queue stays scannable in a left column while case details and one focused action form appear in a second column. At tablet widths the search field spans the queue header; below 700px the review panel stacks above the queue and below 440px the summary cards stack. The queue and action controls use server data with loading, error, empty, and pending states. Keep AI routing suggestions hidden while that feature is off. Five action tabs share the available width, reflow to three columns on narrow phones, and keep the active state on the accent surface. CCM Forward is a searchable single-choice dropdown grouped by Academic and Administration; each option shows the component and active Senior Resolver title, and a compact preview confirms the chosen Owner before forwarding. The merge picker uses the shared 16px dialog pattern with surface background, border, shadow, 20px padding, and a scrollable bordered results area. Its search field has a 44px minimum height and a visible accent focus ring. Candidate rows use 8px corners and 10px padding; hover uses the secondary surface and selection uses the accent-muted surface with an accent border. CCM candidate search spans tracking ID, title, component, and status; its rows show tracking ID, title, component, status, and co-signer count. The non-CCM Owner picker uses the same dialog and row patterns, with server-side search and cursor-based Load more; it only returns same-component open cases. The Owner confirms the survivor in the dialog and sees the consequences before merging. Keep results keyboard-focusable and use the project color tokens.
+**Pattern notes:** The queue stays scannable in a left column while case details and one focused action form appear in a second column. At tablet widths the search field spans the queue header; below 700px the queue appears first and selection opens a separate review with Back to queue and below 440px the summary cards stack. The queue and action controls use server data with loading, error, empty, and pending states. Keep AI routing suggestions hidden while that feature is off. Five action tabs share the available width, reflow to three columns on narrow phones, and keep the active state on the accent surface. CCM Forward is a searchable single-choice dropdown grouped by Academic and Administration; each option shows the component and active Senior Resolver title, and a compact preview confirms the chosen Owner before forwarding. The merge picker uses the shared 16px dialog pattern with surface background, border, shadow, 20px padding, and a scrollable bordered results area. Its search field has a 44px minimum height and a visible accent focus ring. Candidate rows use 8px corners and 10px padding; hover uses the secondary surface and selection uses the accent-muted surface with an accent border. CCM candidate search spans tracking ID, title, component, and status; its rows show tracking ID, title, component, status, and co-signer count. The non-CCM Owner picker uses the same dialog and row patterns, with server-side search and cursor-based Load more; it only returns same-component open cases. The Owner confirms the survivor in the dialog and sees the consequences before merging. Keep results keyboard-focusable and use the project color tokens.
 
 The already-raised indicator uses a warning pill in the complaint list and a warning callout below the detail heading. Both use the same warning colors and callout treatment as the CCM review panel; keep the detail copy focused on duplicate review and possible merging. The merged-case callout follows the already-raised notice with an 8px gap; never use a negative top margin that lets these notices overlap. A case that has absorbed duplicates is protected from being merged away; show an informational notice using `var(--color-info-lightest)` and `var(--color-info-foreground)` with 9px 10px padding, 8px radius, and 11–12px text, then remove the Owner/CCM merge-as-duplicate action while leaving it selectable as a survivor target. Co-signer totals use a compact success pill beside the "People on this case" heading on detail (including zero) and in complaint list rows when the count is positive. Show totals only; identity remains behind the existing audited identity endpoint.
+
+**Mobile queue navigation:** Queue precedes review in DOM order. At narrow widths, selection opens the review and focuses its heading; a bordered Back to queue button restores focus to the selected row. Actions that finish a case return to the queue heading. Desktop retains the two-column queue/review view. Do not reverse these sections with CSS `order`.
 
 ### Global Readability Type Scale
 
@@ -98,7 +100,7 @@ Last updated: 2026-11-18
 ### Feature 01 App Shell and Feature 05–06 Read Views
 
 Files: `web/src/components/layout/AppFrame.tsx`, `web/src/components/dashboard/DashboardPreview.tsx`, `web/src/components/complaints/ComplaintPreview.tsx`, `web/src/components/complaints/ComplaintDetailPreview.tsx`, `web/src/components/shared/StatusBadge.tsx`, `web/src/components/landing/HowItWorksSection.tsx`, `web/src/pages/ProtectedPage.tsx`, `web/src/pages/LandingPage.tsx`, `web/src/pages/LoginPage.tsx`, and `web/src/styles.css`
-Last updated: 2026-11-20
+Last updated: 2026-12-03
 
 | Property | Class / pattern |
 | --- | --- |
@@ -112,7 +114,7 @@ Last updated: 2026-11-20
 | Logout feedback | `.logout-error` uses the error token, secondary surface, compact padding, 14px text, and an alert role; button shows a disabled pending label while signing out |
 | Auth loading | `.auth-loading` centers 14px muted status text on a full-height surface |
 | Read-view card background | `.panel` uses `var(--color-surface)`; `.task-card` uses `var(--color-surface-secondary)` |
-| Dashboard stat cards | `.stat-card` uses `1px solid var(--color-border)`, `16px` radius, `var(--color-surface)`, `var(--shadow-card)`, and `18px` padding; values use `30px/600`, labels use `12px` secondary text |
+| Dashboard summary | `.dashboard-summary-item` uses the surface and border tokens, `var(--radius-xl)`, `16px` padding, and `12px` internal gaps; values use `24px/600`, labels use `12px` secondary text |
 | Read-view border | `1px solid var(--color-border)` for panels, task cards, search, and filter controls |
 | Read-view radius | `16px` panels, `11px` task cards, `8px` search/select controls, `999px` status and priority pills |
 | Read-view text | Headings use 16px/600; body 14px; support copy 12px; filter labels 11px; all use theme text tokens |
@@ -120,18 +122,20 @@ Last updated: 2026-11-20
 | Read-view interactive states | Search and selects use accent border plus `0 0 0 3px var(--color-accent-light)` focus ring; links change to accent on hover |
 | Read-view shadow | `.panel` uses shared `var(--shadow-card)` |
 | Read-view accent usage | Detail summary has a 3px accent top border; timeline role labels use accent-dark; statuses and priorities use semantic tokens |
-| Detail layout | `.detail-layout` pairs a flexible case column with a 300px action rail; stacks at tablet widths |
+| Detail layout | Overview and workflow actions appear first in source order with a 24px gap; show up to three workflow choices and put any further choices in a labeled More actions disclosure. Authorized Owners also get an Ownership and routing jump link. `.detail-layout` then pairs the case content with a people/privacy rail; tasks and response forms precede the timeline |
 | Preview controls | `.preview-controls` uses a compact panel and labeled selectors; on narrow screens selectors stack full-width |
 | Timeline and task content | Role labels use accent text; event details and remarks use secondary text; separators use the border token |
 | Priority and due state | Priority uses semantic priority classes; overdue dates use the error token |
 | Live data states | `.complaint-loading` centers muted progress text; `.complaint-error` uses the error surface and alert role; empty views keep the existing centered `.complaint-empty` pattern |
-| Complaint filters | Search and filters are server-backed; the table retains the same row and badge patterns and adds `.complaint-pagination` below results |
+| Complaint filters | Search stays visible. Native `details` groups secondary filters behind a bordered summary with an active count; Clear filters appears whenever a search or filter is set. The desktop table changes to labeled cards based on its panel container width; pagination follows either presentation |
 | Complaint pagination | `.complaint-pagination` uses a token-border top divider and 12px muted page text; `.pagination-button` reuses the 8px-radius `.secondary-button`, with 36px minimum height, 12px horizontal padding, and 8px icon gap |
 | Pagination states | Disabled controls use `--color-surface-secondary` and muted text; keyboard focus uses a 3px `--color-accent-light` ring; enabled hover reuses the secondary-button surface hover |
 | Identity detail | Identity loads separately from case detail and appears only when the API grants access; protected identity uses the existing lock icon and muted copy |
 | Admin dashboard | Aggregate counts use the existing stat cards and rows; Admin complaint list/detail requests show the access error state |
 
-**Pattern notes:** The authenticated shell uses a compact role-aware sidebar on desktop and a horizontally scrollable navigation row on small screens. Its header shows the authenticated name and role beside a secondary sign-out button; the user block hides on narrow screens while sign-out remains available. Keep logout errors inline below the header and expose them with `role="alert"`. The app shows centered muted text while restoring a session. The landing and login pages have a top-only public navbar. Dashboard summaries use the existing stat cards and panels; Admin receives aggregate counts only. Complaint list filters wrap on desktop and stack on narrow screens. Pagination places Previous at the left, the live page count in the center, and Next at the right; narrow screens put the count above equal-width buttons. Pagination buttons use inline-flex icon alignment, visible keyboard focus, and a distinct disabled state. Case detail uses a flexible main column and compact action rail. Timeline actors stay role-only; authorized complaint readers see staff names, titles, and roles in owner, task, and remark views. Complainer identity is fetched separately and shown only when the API allows it. Loading, empty, and error states reuse the muted text, border, and error tokens. The landing explainer uses three numbered steps, a privacy callout, and a login CTA. Keep all color references tied to tokens in `web/src/styles.css`.
+**Pattern notes:** The authenticated shell uses a compact role-aware sidebar on desktop and a horizontally scrollable navigation row with a visible scroll hint on small screens. Its header shows the authenticated name and role beside a secondary sign-out button; the user block hides on narrow screens while sign-out remains available. Keep logout errors inline below the header and expose them with `role="alert"`. The app shows centered muted text while restoring a session. The landing and login pages have a top-only public navbar. Dashboards use compact summary counts, one role-specific primary link, a full-width case list with deadlines, and a collapsed process-help disclosure; Admin receives aggregate counts only. Complaint filters expand on demand, wrap on desktop, and stack on narrow screens. Mobile cards lead with a linked title and tracking ID, then status/deadline and labeled component, owner, and priority fields; they preserve duplicate flags and co-signer counts. Pagination places Previous at the left, the live page count in the center, and Next at the right; narrow screens put the count above equal-width buttons. Pagination buttons use inline-flex icon alignment, visible keyboard focus, and a distinct disabled state. Case detail puts overview and workflow actions above the long-form case content in DOM order. The supporting rail contains people and privacy information. Timeline actors stay role-only; authorized complaint readers see staff names, titles, and roles in owner, task, and remark views. Complainer identity is fetched separately and shown only when the API allows it. Loading, empty, and error states reuse the muted text, border, and error tokens. The landing explainer uses three numbered steps, a privacy callout, and a login CTA. Keep all color references tied to tokens in `web/src/styles.css`.
+
+**Task-first spacing and disclosures:** Keep 8px gaps in compact mobile summaries, 16px card grouping, and 24px between dashboard/detail sections. Page margins are 32px on desktop and 16px on phones. Disclosure controls use the surface, border, and text tokens, visible chevrons, and accent focus outlines. Added direction-dependent spacing uses logical properties. Desktop complaint cells wrap long values instead of forcing a wider table. Long disclosure/link/button labels and badges wrap within the available inline size. Workflow form grids use `minmax(0, 1fr)` so long native-select options cannot widen the form.
 
 ### Landing How It Works Section
 
@@ -681,7 +685,7 @@ Three named exports from one file — `CompanyResearchChart`, `JobsOverTimeChart
 ### Submit Complaint Form
 
 File: `web/src/pages/SubmitComplaintPage.tsx` and submit form styles in `web/src/styles.css`
-Last updated: 2026-11-19
+Last updated: 2026-12-03
 
 | Property         | Class / pattern |
 | ---------------- | --------------- |
@@ -696,6 +700,8 @@ Last updated: 2026-11-19
 | Accent usage     | Accent token for selected radio, focus, step indicators, links; semantic success/info/error tokens for messages |
 
 **Pattern notes:** Keep the submit form in a one-column content layout with a sticky desktop side rail; collapse to a stacked layout on narrower screens. Category and identity choices use bordered selectable cards. Group optional choices with native checkbox controls. Inputs share an 8px radius and 10–11px internal padding; use a 3px accent-light focus halo. Keep validation text next to the related control, expose errors and confirmation with live-region semantics, and use only project CSS variables for color.
+
+Academic submission adds a labeled native subcategory dropdown above the component dropdown, reusing `.field-block` and `.field-help` spacing, field surfaces, borders, radii, and focus rings. Core Academic is the default and contains all eligible Academic components except Proctorial Body; Disciplinary Body contains only Proctorial Body. This grouping matches the normalized component name and is presentation-only; Admin renaming Proctorial Body moves it into Core Academic. Both groups submit the existing Academic category and component ID. Changing subcategory selects the department when available or the first eligible component and clears anonymous resolver/acknowledgment state. Unavailable components show an inline status with CCM guidance and cannot be submitted. Keep the two dropdowns stacked at all widths. Hidden file inputs inside `.field-block` must retain 1px width with zero padding/border so the generic full-width input style cannot cause horizontal overflow.
 
 Feature 04 preserves these visual patterns while replacing mock selectors and confirmation with API-backed component/resolver choices, per-file upload status, inline request errors, and navigation to the created complaint route.
 
@@ -784,3 +790,8 @@ Last updated: 2026-11-29
 | Accent usage | Info state communicates pending selection; success state confirms the active resolver; errors use `.workflow-form-error` |
 
 **Pattern notes:** Each anonymous participant sees only their own grant state and can choose or replace a resolver from current task components. When tasks do not exist yet, use the routed component. A granted participant must select a replacement; do not offer a revoke-to-none control. Keep the pending banner visible above case details, and show the separate work-wait message only when another participant's pending choice blocks resolver work.
+
+
+### 2026-12-03 — Historical complaint data import
+
+The anonymized spreadsheet import adds data only and introduces no UI components, styles, or interaction patterns. Imported complaints use the existing complaint list/detail, role-based access, anonymous identity, and notification patterns. See `docs/imports/grievances-20261203.md` for the source mapping and synthetic-account limitations.

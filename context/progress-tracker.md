@@ -2,7 +2,7 @@
 
 # Progress Tracker
 
-**Last updated:** 2026-11-30
+**Last updated:** 2026-12-03
 **Current phase:** Phase 7 — Notifications, AI, Public View and Analytics
 **Current feature:** 17 — Notifications and Overdue Detection
 **Overall status:** Features 01–13 and 15–17 complete; Feature 14 remains in progress. Feature 07 preview route was removed during Feature 08.
@@ -328,6 +328,20 @@ Feature 18 provider diagnostics follow-up (2026-11-30): Compared `gemini-3.7-fla
 ---
 
 ## Session Notes
+
+**2026-12-03 — Academic submission subcategory dropdowns**
+- Implemented the confirmed UI-only grouping: Academic → Core Academic / Disciplinary Body → eligible component. Core Academic defaults to the student's department when available and excludes Proctorial Body; Disciplinary Body contains only Proctorial Body.
+- Existing category, component ID, server eligibility, and owner routing remain authoritative. No schema or API changes. UI grouping matches the normalized Proctorial Body name; an Admin rename will place it in Core Academic.
+- Switching subcategory resets component selection and anonymous resolver/acknowledgment state. Unavailable groups explain the issue and offer Not sure / CCM routing.
+- Full production build and `git diff --check` pass. Synthetic browser verification passes 29 checks at 320, 760, and 1440px, including both groups, anonymous resolver/acknowledgment resets, Administration/Not sure paths, unavailable Proctorial Body, and six captured submission payloads retaining Academic + component ID without a subcategory field. No live complaints were created. Fixed an existing hidden file-input width override that caused mobile horizontal overflow. Desktop and mobile screenshots inspected; person visual acceptance pending.
+
+**2026-12-03 — Task-first layout refinement**
+- Implemented the approved layout proposal: role-specific dashboard action, compact counts and full-width recent cases with deadlines, collapsible help, visible search with secondary filter disclosure and active count, and complaint cards when the list container becomes narrow.
+- Moved complaint overview and workflow actions before long-form case content in DOM order; tasks and response forms precede the timeline. Identity notices and server-provided action permissions remain in place.
+- Mobile CCM starts with the queue; selection opens review and Back to queue restores selection focus. Completing a case returns to the queue. Removed the CSS reading-order reversal.
+- Added a mobile navigation scroll cue, logical direction rules for changed surfaces, and updated existing UI registry entries and obsolete navigation guidance.
+- Final production build and `git diff --check` pass. Initial browser pass covered 165 synthetic-data checks across all five roles and widths 320, 560, 700, 760, 761, 900, 1024, and 1440px, including filter counts/clearing, action reading order, CCM selection/back focus, empty/error states, RTL, and 200% equivalent reflow. Expanded-text overflow findings were corrected. The final 36 focused checks pass with zero overflow and zero JavaScript exceptions across 320px, 720px reflow, and 1440px, in LTR/RTL, including open filters and the expanded secondary decision form. These checks compare against usable viewport width (excluding the desktop scrollbar); removed the body minimum width that caused horizontal scrolling at 320px. A separate final 102-check role/layout pass confirmed the ordinary layouts and action disclosures; its three expanded-text findings are covered by the corrected stress pass. Desktop dashboard and mobile dashboard/list/detail/CCM screenshots were inspected. A final two-width check verifies the 24px gap between the complaint notice and overview. Native browser 200% zoom and actual translated locales: Not verified (equivalent reflow and pseudo-localized text expansion checked). Person visual acceptance remains pending.
+
 [Brief notes from the last few sessions: what was done, what broke, what to watch for. Newest first.]
 
 **2026-11-19**
@@ -346,3 +360,11 @@ Feature 18 provider diagnostics follow-up (2026-11-30): Compared `gemini-3.7-fla
 - Resolved review findings: added ownership-change transition rows and comprehensive valid/invalid transition tests; all 70 shared tests pass.
 - Added a mock role route-access matrix and completed the landing-page “See how it works” section. Production build passes.
 - The person confirmed Feature 01 visuals; Feature 01 is complete.
+
+
+### 2026-12-03 — Anonymized grievance spreadsheet import
+
+- User approved deduplication, simple-English rewrites of up to 200 words per complaint, splitting unrelated issues, and approximate category/component routing; explicitly selected production and approved synthetic identity grants to current owners.
+- Prepared 41 complaints (27 Academic, 14 Administration) covering all 49 nonempty source responses; excluded empty worksheet rows 5 and 15. Source-row/date mappings, grouping notes, routing confidence, and source SHA-256 are in `api/prisma/data/grievances-20261203.json`; readable translations and import instructions are in `docs/imports/grievances-20261203.md`.
+- Added the explicit, additive `api/scripts/import-grievances.mjs` command, defaulting to dry-run and pinned to the approved production database. General directory/demo seeding was not invoked. One transaction creates anonymous, non-public Submitted cases, an inactive synthetic participant account, granted synthetic identity access to each current Senior Resolver, append-only provenance events, owner notices, and a separate historical-import analytics event. Priorities and deadlines remain unset. Original respondent identities, co-signers, and consent were not reconstructed.
+- Production import created and verified all 41 complaints; a rerun skipped all 41. Application read-service/schema checks pass for every case across 12 owners with no pending identity selection; Admin receives 403 and an unrelated student 404. Shared suite: 79 tests pass; full production build passes with the existing web chunk-size warning. The synthetic account cannot sign in; original respondents cannot reply/rate through it, and later ownership changes retain the usual identity-reset rules. No new UI patterns or application workflow changes.

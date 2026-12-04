@@ -8,6 +8,11 @@ import { useToast } from "../components/shared/ToastProvider";
 import { WritingAssistantPanel } from "../components/submit/WritingAssistantPanel";
 
 type Category = ComplaintCategory;
+type AcademicSubcategory = "Core Academic" | "Disciplinary Body";
+// Presentation grouping only; component IDs remain the routing authority.
+function academicComponents(components: SelectableComponent[], subcategory: AcademicSubcategory) {
+  return components.filter((component) => (component.name.trim().toLowerCase() === "proctorial body") === (subcategory === "Disciplinary Body"));
+}
 type PriorityHint = "Low" | "Medium" | "High" | "Critical";
 type MockFile = { id: string; file: File; attachmentId?: string };
 const allowedTypes = ["application/pdf", "image/png", "image/jpeg", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
@@ -18,6 +23,8 @@ export function SubmitComplaintPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [category, setCategory] = useState<Category>("Academic");
+  const [academicSubcategory, setAcademicSubcategory] = useState<AcademicSubcategory>("Core Academic");
+  const [departmentComponentId, setDepartmentComponentId] = useState<string | null>(null);
   const [componentId, setComponentId] = useState("");
   const [components, setComponents] = useState<SelectableComponent[]>([]);
   const [componentsLoading, setComponentsLoading] = useState(true);
@@ -42,7 +49,18 @@ export function SubmitComplaintPage() {
     ? "Enter the details of your complaint."
     : description.trim().length < 150 ? `Add at least ${150 - description.trim().length} more characters (150 minimum).`
     : description.trim().length > 20_000 ? "Keep your complaint under 20,000 characters." : "";
-  const componentError = category !== "Not sure" && !componentsLoading && !componentId ? `Choose a ${category === "Academic" ? "department or academic body" : "office"}.` : "";
+  const visibleComponents = category === "Academic" ? academicComponents(components, academicSubcategory) : components;
+  const componentLabel = category === "Academic" ? academicSubcategory === "Disciplinary Body" ? "disciplinary body" : "department or academic body" : "office";
+  const componentHelp = category === "Academic"
+    ? academicSubcategory === "Disciplinary Body"
+      ? "Select the Proctorial Body for disciplinary concerns."
+      : "Your department is selected by default when available. You can choose another relevant academic body."
+    : "Select the administration office most relevant to your concern.";
+  const unavailableMessage = category === "Academic" && academicSubcategory === "Disciplinary Body"
+    ? "The Proctorial Body is currently unavailable. You can choose Not sure for CCM routing."
+    : "No components are available. You can choose Not sure for CCM routing.";
+  const componentError = category !== "Not sure" && !componentsLoading && !visibleComponents.some((item) => item.id === componentId)
+    ? visibleComponents.length ? `Choose a ${componentLabel}.` : unavailableMessage : "";
   const acknowledgementError = anonymous && !acknowledged ? "Confirm that you understand how your identity will be shared." : "";
   const resolverError = anonymous && category !== "Not sure" && !resolversLoading && !resolver ? "Choose one resolver who can see your identity." : "";
   const valid = !descriptionError && !componentError && anonymousValid && !componentsLoading && !resolversLoading;
@@ -61,9 +79,11 @@ export function SubmitComplaintPage() {
       .then((result) => {
         if (!active) return;
         setComponents(result.components);
-        setComponentId((current) => result.components.some((item) => item.id === current)
+        setDepartmentComponentId(result.departmentComponentId);
+        const choices = category === "Academic" ? academicComponents(result.components, "Core Academic") : result.components;
+        setComponentId((current) => choices.some((item) => item.id === current)
           ? current
-          : result.components.find((item) => item.id === result.departmentComponentId)?.id ?? result.components[0]?.id ?? "");
+          : choices.find((item) => item.id === result.departmentComponentId)?.id ?? choices[0]?.id ?? "");
       })
       .catch((error: unknown) => { if (active) setLoadError(error instanceof Error ? error.message : "Couldn’t load the available components."); })
       .finally(() => { if (active) setComponentsLoading(false); });
@@ -87,8 +107,21 @@ export function SubmitComplaintPage() {
   }, [anonymous, category, componentId]);
 
   function changeCategory(value: Category) {
+    if (value === category) return;
     setCategory(value);
+    setAcademicSubcategory("Core Academic");
+    setComponents([]);
     setComponentId("");
+    setResolvers([]);
+    setResolver("");
+    setAcknowledged(false);
+  }
+
+  function changeAcademicSubcategory(value: AcademicSubcategory) {
+    const choices = academicComponents(components, value);
+    setAcademicSubcategory(value);
+    setComponentId(choices.find((item) => item.id === departmentComponentId)?.id ?? choices[0]?.id ?? "");
+    setResolvers([]);
     setResolver("");
     setAcknowledged(false);
   }
@@ -178,7 +211,23 @@ export function SubmitComplaintPage() {
           <div className="category-options" role="radiogroup" aria-label="Complaint category">
             {(["Academic", "Administration", "Not sure"] as Category[]).map((item) => <button type="button" role="radio" aria-checked={category === item} className={`category-option ${category === item ? "is-selected" : ""}`} key={item} onClick={() => changeCategory(item)}><span className="category-radio" /> <span><b>{item}</b><small>{item === "Academic" ? "Courses, exams, departments" : item === "Administration" ? "University services and offices" : "CCM will help route your case"}</small></span></button>)}
           </div>
-          {category === "Not sure" ? <div className="route-note"><CircleHelp size={17} /><span><b>We’ll help find the right team.</b><small>Your complaint will go to the Complaint Coordination Mechanism (CCM) for review.</small></span></div> : <div className="field-block"><label htmlFor="complaint-component">Choose a {category === "Academic" ? "department or academic body" : "office"}<span className="required-mark"> *</span></label><select id="complaint-component" value={componentId} onChange={(event) => changeComponent(event.target.value)} aria-invalid={validationAttempted && Boolean(componentError)} aria-describedby={validationAttempted && componentError ? "component-error" : undefined} disabled={componentsLoading || components.length === 0}>{components.length === 0 && <option value="">{componentsLoading ? "Loading components…" : "No components available"}</option>}{components.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>{validationAttempted && componentError ? <small id="component-error" className="validation-error">{componentError}</small> : <small className="field-help">{category === "Academic" ? "Your department is selected by default. You can choose another relevant academic body." : "Select the administration office most relevant to your concern."}</small>}</div>}
+          {category === "Academic" && <div className="field-block">
+            <label htmlFor="academic-subcategory">Academic subcategory<span className="required-mark"> *</span></label>
+            <select id="academic-subcategory" value={academicSubcategory} onChange={(event) => changeAcademicSubcategory(event.target.value as AcademicSubcategory)} disabled={componentsLoading} aria-describedby="academic-subcategory-help">
+              <option value="Core Academic">Core Academic</option>
+              <option value="Disciplinary Body">Disciplinary Body</option>
+            </select>
+            <small id="academic-subcategory-help" className="field-help">Choose Core Academic for departments and academic matters, or Disciplinary Body for the Proctorial Body.</small>
+          </div>}
+          {category === "Not sure" ? <div className="route-note"><CircleHelp size={17} /><span><b>We’ll help find the right team.</b><small>Your complaint will go to the Complaint Coordination Mechanism (CCM) for review.</small></span></div> : <div className="field-block">
+            <label htmlFor="complaint-component">Choose a {componentLabel}<span className="required-mark"> *</span></label>
+            <select id="complaint-component" value={componentId} onChange={(event) => changeComponent(event.target.value)} aria-invalid={validationAttempted && Boolean(componentError)} aria-describedby={validationAttempted && componentError ? "component-error" : "component-help"} disabled={componentsLoading || visibleComponents.length === 0}>
+              {visibleComponents.length === 0 && <option value="">{componentsLoading ? "Loading components…" : "No components available"}</option>}
+              {visibleComponents.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+            {validationAttempted && componentError ? <small id="component-error" className="validation-error">{componentError}</small> : <small id="component-help" className="field-help" role="status">{!componentsLoading && visibleComponents.length === 0 ? unavailableMessage : componentHelp}</small>}
+          </div>}
+
         </section>
 
         <section className="submit-card">
