@@ -1,4 +1,5 @@
 import {
+  type PriorityDeadlineRequest,
   attachmentConfirmResponseSchema,
   attachmentUploadResponseSchema,
   componentResolversResponseSchema,
@@ -166,10 +167,10 @@ export async function getCcmRoutedMetadata(signal?: AbortSignal) {
   return ccmRoutedMetadataResponseSchema.parse(await apiRequest<unknown>("/ccm/routed-metadata", {}, signal));
 }
 
-export async function setCcmPriority(trackingId: string, priority: "Low" | "Medium" | "High" | "Critical") {
+export async function setCcmPriority(trackingId: string, input: PriorityDeadlineRequest) {
   const csrfToken = await getCsrfToken();
   const response = await apiRequest<unknown>(`/ccm/queue/${encodeURIComponent(trackingId)}/triage`, {
-    method: "POST", headers: { "X-CSRF-Token": csrfToken }, body: JSON.stringify(ccmTriageRequestSchema.parse({ priority })),
+    method: "POST", headers: { "X-CSRF-Token": csrfToken }, body: JSON.stringify(ccmTriageRequestSchema.parse(input)),
   });
   return ccmTriageResponseSchema.parse(response);
 }

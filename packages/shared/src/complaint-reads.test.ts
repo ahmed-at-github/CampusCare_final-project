@@ -38,6 +38,8 @@ const detailResponse = {
   component: "CSE Department",
   status: "Submitted",
   priority: null,
+  customDueDays: null,
+  customDueHours: null,
   flaggedAlreadyRaised: true,
   coSignerCount: 1,
   isMergeSurvivor: false,

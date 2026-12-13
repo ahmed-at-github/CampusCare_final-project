@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ComplaintListQuery, ComplaintRemarkRequest, ComplaintTransitionRequest, DelegateComplaintRequest, ForwardComplaintRequest, ShareComplaintRequest } from "@cmp3/shared";
+import type { PriorityDeadlineRequest, ComplaintListQuery, ComplaintRemarkRequest, ComplaintTransitionRequest, DelegateComplaintRequest, ForwardComplaintRequest, ShareComplaintRequest } from "@cmp3/shared";
 import { addComplaintRemark, delegateComplaint, escalateComplaint, forwardComplaint, getAttachmentDownloadUrl, getComplaintDetail, getComplaintIdentity, getComplaints, getDashboardSummary, getOwnershipOptions, reassignComplaintTask, shareComplaint, transitionComplaint, getCcmQueue, getCcmMergeCandidates, getCcmRoutedMetadata, getOwnerMergeCandidates, setCcmPriority, mergeComplaint, getMergedComplaintSummary, setComplaintIdentityGrant } from "../api/complaints";
 
 export const complaintKeys = {
@@ -58,7 +58,7 @@ function useCcmMutation<TInput>(mutationFn: (input: TInput) => Promise<unknown>)
 }
 
 export function useSetCcmPriority(trackingId: string) {
-  return useCcmMutation<{ priority: "Low" | "Medium" | "High" | "Critical" }>(({ priority }) => setCcmPriority(trackingId, priority));
+  return useCcmMutation<PriorityDeadlineRequest>((input) => setCcmPriority(trackingId, input));
 }
 
 export function useMergeComplaint(trackingId: string) {

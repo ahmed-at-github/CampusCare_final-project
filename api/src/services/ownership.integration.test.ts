@@ -108,6 +108,42 @@ test("ownership workflow enforces delegation rules, access changes, timeline eve
     assert.equal((await prisma.complaint.findUniqueOrThrow({ where: { id: delegatedCase.id }, select: { status: true } })).status, "Assigned");
     assert.equal(await prisma.complaintTask.count({ where: { complaintId: delegatedCase.id, assignedResolverId: actors.resolver!.id } }), 1);
 
+    // Custom deadlines use the same save-relative rule in Owner triage and both resume paths.
+    const customCase = await createComplaint("CUSTOM");
+    await prisma.complaint.update({ where: { id: customCase.id }, data: { status: "Submitted", priority: null, dueDate: null } });
+    await assert.rejects(applyComplaintTransition(student, customCase.trackingId, { to: "Triaged", payload: { priority: "Custom", customDueDays: 2, customDueHours: 6 } }), (error: unknown) => error instanceof Error && "status" in error && error.status === 403);
+    const beforeCustom = Date.now();
+    const customTriage = await applyComplaintTransition(owner, customCase.trackingId, { to: "Triaged", payload: { priority: "Custom", customDueDays: 2, customDueHours: 6 } });
+    assert.equal(customTriage.priority, "Custom");
+    assert.ok(Date.parse(customTriage.dueDate!) >= beforeCustom + 54 * 3_600_000);
+    assert.ok(Date.parse(customTriage.dueDate!) <= Date.now() + 54 * 3_600_000);
+    const customDetail = complaintDetailResponseSchema.parse(await getComplaintDetail(owner, customCase.trackingId));
+    assert.equal(customDetail.customDueDays, 2);
+    assert.equal(customDetail.customDueHours, 6);
+    assert.equal(complaintListResponseSchema.parse(await listComplaints(owner, { priority: "Custom" })).items.some((item) => item.id === customCase.id), true);
+    for (const status of ["Reopened", "Appealed"] as const) {
+      await prisma.complaint.update({ where: { id: customCase.id }, data: { status } });
+      const beforeResume = Date.now();
+      await applyComplaintTransition(owner, customCase.trackingId, { to: "In progress", payload: { priority: "Custom", customDueDays: 45, customDueHours: 3 } });
+      const resumed = await prisma.complaint.findUniqueOrThrow({ where: { id: customCase.id } });
+      assert.ok(resumed.dueDate!.getTime() >= beforeResume + (45 * 24 + 3) * 3_600_000);
+      assert.equal(resumed.customDueDays, 45);
+      await prisma.complaint.update({ where: { id: customCase.id }, data: { status } });
+      await delegateComplaint(owner, customCase.trackingId, { resolverId: actors.resolver!.id, priority: "Custom", customDueDays: 0, customDueHours: 1 });
+      const delegated = await prisma.complaint.findUniqueOrThrow({ where: { id: customCase.id }, include: { tasks: true } });
+      assert.equal(delegated.tasks[0]!.dueDate!.getTime(), delegated.dueDate!.getTime());
+      assert.equal(delegated.customDueDays, 0);
+      assert.equal(delegated.customDueHours, 1);
+    }
+    await assert.rejects(applyComplaintTransition(priorResolver, customCase.trackingId, { to: "In progress", payload: { taskId: (await prisma.complaintTask.findFirstOrThrow({ where: { complaintId: customCase.id } })).id, priority: "High" } }), /Priority can only be set/);
+    const customHistory = await prisma.complaintTimelineEvent.findMany({ where: { complaintId: customCase.id, type: "priority_changed" } });
+    assert.equal(customHistory.length, 5);
+    assert.ok(customHistory.every((event) => event.note?.includes("Due date:")));
+    await forwardComplaint(owner, customCase.trackingId, { componentId: other.id });
+    const customForwarded = await prisma.complaint.findUniqueOrThrow({ where: { id: customCase.id } });
+    assert.equal(customForwarded.priority, "Custom");
+    assert.equal(customForwarded.customDueHours, 1);
+
     const forwardedCase = await createComplaint("FORWARD");
     await prisma.complaintTask.create({ data: { complaintId: forwardedCase.id, componentId: department.id, assignedResolverId: actors.resolver!.id } });
     await forwardComplaint(owner, forwardedCase.trackingId, { componentId: other.id });
@@ -130,6 +166,18 @@ test("ownership workflow enforces delegation rules, access changes, timeline eve
     assert.equal((await getCcmQueue(ccmUser)).items.some((item) => item.trackingId === notSureCase.trackingId), true);
     const triagedCcmCase = await setCcmPriority(ccmUser, notSureCase.trackingId, { priority: "High" });
     assert.equal(triagedCcmCase.status, "Triaged");
+    await assert.rejects(setCcmPriority(ccmUser, notSureCase.trackingId, { priority: "Custom", customDueDays: 0, customDueHours: 0 }), /valid priority/);
+    const firstCustomCcm = await setCcmPriority(ccmUser, notSureCase.trackingId, { priority: "Custom", customDueDays: 40, customDueHours: 2 });
+    const secondCustomCcm = await setCcmPriority(ccmUser, notSureCase.trackingId, { priority: "Custom", customDueDays: 41, customDueHours: 3 });
+    assert.notEqual(firstCustomCcm.dueDate, secondCustomCcm.dueDate);
+    assert.equal(await prisma.complaintTimelineEvent.count({ where: { complaintId: notSureCase.id, type: "priority_changed", fromValue: "Custom", toValue: "Custom" } }), 1);
+    const ccmCustomRead = (await getCcmQueue(ccmUser)).items.find((item) => item.trackingId === notSureCase.trackingId)!;
+    assert.equal(ccmCustomRead.customDueDays, 41);
+    assert.equal(ccmCustomRead.customDueHours, 3);
+    await setCcmPriority(ccmUser, notSureCase.trackingId, { priority: "High" });
+    const presetCcm = await prisma.complaint.findUniqueOrThrow({ where: { id: notSureCase.id } });
+    assert.equal(presetCcm.customDueDays, null);
+    assert.equal(presetCcm.customDueHours, null);
     await assert.rejects(setIdentityGrant(student, notSureCase.trackingId, { resolverUserId: actors.resolver!.id }),
       (error: unknown) => error instanceof Error && "code" in error && error.code === "COMPONENT_NOT_READY");
     await forwardComplaint(ccmUser, notSureCase.trackingId, { componentId: administration.id });
@@ -216,6 +264,7 @@ test("ownership workflow enforces delegation rules, access changes, timeline eve
     const overdueCase = await prisma.complaint.create({ data: {
       trackingId: `F17-${nonce}-OVERDUE`, category: "Academic", componentId: department.id,
       description: "Feature 17 overdue notification integration fixture.", status: "Triaged",
+      priority: "Custom", customDueDays: 0, customDueHours: 1,
       ownerUserId: actors.owner!.id, ownerComponentId: department.id, dueDate: new Date(Date.now() - 3_600_000), isAnonymous: false,
     } });
     createdComplaintIds.push(overdueCase.id);

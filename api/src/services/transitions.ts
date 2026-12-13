@@ -5,6 +5,7 @@ import {
   complaintTransitionRequestSchema,
   complaintRemarkRequestSchema,
   dueDateFromPriority,
+  priorityDeadlineNote,
   type ComplaintRole,
   type ComplaintStatus,
 } from "@cmp3/shared";
@@ -129,6 +130,11 @@ export async function applyComplaintTransition(user: SessionUser, trackingId: st
       if (!access.roles.includes("Complainer")) throw new AppError(403, "FORBIDDEN", "Only a complaint participant can reply");
     }
     validateTransitionPayload(from, to, payload, complaint.resumeStatus ? dbToStatus[complaint.resumeStatus] : null);
+    if (payload.priority && !((actorRole === "Owner" || actorRole === "CCM member") &&
+      (from === COMPLAINT_STATUS.SUBMITTED && to === COMPLAINT_STATUS.TRIAGED ||
+       (from === COMPLAINT_STATUS.REOPENED || from === COMPLAINT_STATUS.APPEALED) && to === COMPLAINT_STATUS.IN_PROGRESS))) {
+      throw new AppError(400, "INVALID_TRANSITION_PAYLOAD", "Priority can only be set during triage or when resuming work");
+    }
     const closingSubmitted = from === COMPLAINT_STATUS.SUBMITTED && to === COMPLAINT_STATUS.CLOSED;
 
     const now = new Date();
@@ -171,9 +177,9 @@ export async function applyComplaintTransition(user: SessionUser, trackingId: st
     }
 
     const priority = payload.priority ?? complaint.priority;
-    const priorityChanged = Boolean(payload.priority && payload.priority !== complaint.priority);
-    const dueDate = priorityChanged && payload.priority ? dueDateFromPriority(payload.priority, now) : complaint.dueDate;
-    if (priorityChanged) {
+    const prioritySet = Boolean(payload.priority);
+    const dueDate = payload.priority ? dueDateFromPriority(payload.priority, now, payload) : complaint.dueDate;
+    if (prioritySet) {
       await tx.complaintTask.updateMany({ where: { complaintId: complaint.id }, data: { dueDate } });
     }
     const outcome = to === COMPLAINT_STATUS.CLOSED ? (closingSubmitted ? "Rejected" : payload.outcome ?? null) : complaint.outcome;
@@ -188,6 +194,10 @@ export async function applyComplaintTransition(user: SessionUser, trackingId: st
       data: {
         status: actualDbStatus,
         priority,
+        ...(payload.priority ? {
+          customDueDays: payload.priority === "Custom" ? payload.customDueDays! : null,
+          customDueHours: payload.priority === "Custom" ? payload.customDueHours! : null,
+        } : {}),
         dueDate,
         outcome: outcome as "Resolved" | "Rejected" | null,
         resolutionText,
@@ -220,7 +230,7 @@ export async function applyComplaintTransition(user: SessionUser, trackingId: st
       toValue: statusAfter,
       note: note ?? null,
     } });
-    if (priorityChanged) {
+    if (prioritySet) {
       await tx.complaintTimelineEvent.create({ data: {
         complaintId: complaint.id,
         type: "priority_changed",
@@ -228,6 +238,7 @@ export async function applyComplaintTransition(user: SessionUser, trackingId: st
         actorRole: actorRole as ComplaintRole,
         fromValue: complaint.priority,
         toValue: priority,
+        note: priorityDeadlineNote(complaint.dueDate, dueDate!),
       } });
     }
     await tx.analyticsEvent.createMany({ data: [

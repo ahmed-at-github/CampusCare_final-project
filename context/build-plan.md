@@ -2,6 +2,12 @@
 
 # Build Plan
 
+## Approved addition — Beta feedback (2026-12-04)
+
+- UI: top-right workspace modal for all signed-in roles, Bug / Improvement / Other, required comment up to 5,000 characters, captured pathname, account email disclosure, responsive keyboard-accessible dialog. Visuals confirmed before logic.
+- Logic: shared strict schemas; authenticated CSRF-protected submission; server-derived email/timestamp; durable PostgreSQL storage; duplicate-safe retries and retained drafts on failure; private backend CSV export with escaping, formula protection, owner-only permissions and no overwrite.
+- Verification: shared validation, HTTP access/identity checks across all five roles, persisted records, concurrent retries, CSV pagination and file handling, browser success/error flow, keyboard and mobile fit. Production migration requires an exact confirmed target.
+
 ## Core Principle
 
 Every screen is built first as a full-page UI with mock data and verified visually. Only then is the logic written and wired to that UI, step by step. Every feature must be visible and testable before the next one starts. There are no invisible backend phases: even the scaffolding in Feature 01 ends with something you can open in the browser.
@@ -516,6 +522,10 @@ Proves every success criterion in `project-overview.md`.
 **Done when:** every success criterion maps to a passing test or audit check, and the smoke test passes from a fresh database.
 
 ---
+
+## Approved follow-up — Custom priority deadlines (2026-12-04)
+
+Owner/CCM triage and Owner resumption after reopen/appeal support a fifth priority, Custom, with a shared Days/Hours form and deadline preview. Days are whole numbers >= 0, hours are 0–23, and the total must be >= 1 hour. Durations above 30 days are allowed; deadlines count continuously from saving. Student hints retain the four presets. Persist Custom duration, calculate deadlines on the server, record old/new deadlines in timeline notes, and preserve values across routing. Resumption resets a deadline even when priority stays unchanged. Validate requests, database constraints, workflow permissions, overdue behavior, and mobile layout.
 
 ## Feature Count
 

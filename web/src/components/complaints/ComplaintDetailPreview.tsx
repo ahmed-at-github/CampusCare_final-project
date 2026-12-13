@@ -1,22 +1,17 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, Check, Clock3, Download, FileText, GitMerge, LockKeyhole, MessageSquare, Paperclip, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import { COMPLAINT_STATUS, PRIORITIES, PRIORITY_DUE_HOURS, type ComplaintStatus, type Priority } from "@cmp3/shared";
+import { COMPLAINT_STATUS, type ComplaintStatus, type ComplaintTransitionRequest } from "@cmp3/shared";
 import { useAddComplaintRemark, useAttachmentDownload, useComplaintDetail, useComplaintIdentity, useComplaintTransition } from "../../hooks/complaints";
 import { StatusBadge } from "../shared/StatusBadge";
 import { ComplaintOwnershipPreview } from "./ComplaintOwnershipPreview";
 import { OwnerMergeAction } from "./OwnerMergeAction";
 import { IdentityRevealPanel } from "./IdentityRevealPanel";
+import { PriorityDeadlineFields, priorityDeadlineDraft, parsePriorityDeadline } from "./PriorityDeadlineFields";
 import { Button } from "../ui/button";
 
 function formatDate(value: string | null): string {
   return value ? new Date(value).toLocaleString() : "Not set";
-}
-
-function priorityDueDuration(priority: Priority): string {
-  const hours = PRIORITY_DUE_HOURS[priority];
-  if (hours === 24) return "24 hours";
-  return `${hours / 24} days`;
 }
 
 function readableEvent(value: string): string {
@@ -62,7 +57,9 @@ export function ComplaintDetailPreview() {
   const [downloadError, setDownloadError] = useState("");
   const [selectedTarget, setSelectedTarget] = useState<ComplaintStatus | "">("");
   const [selectedTaskId, setSelectedTaskId] = useState("");
-  const [priority, setPriority] = useState<Priority>("Medium");
+  const [deadlineDraft, setDeadlineDraft] = useState(priorityDeadlineDraft);
+  const deadline = parsePriorityDeadline(deadlineDraft);
+  useEffect(() => { setDeadlineDraft(priorityDeadlineDraft(complaint)); }, [complaint?.trackingId]);
   const [outcome, setOutcome] = useState<"Resolved" | "Rejected">("Resolved");
   const [resolutionText, setResolutionText] = useState("");
   const [actionNote, setActionNote] = useState("");
@@ -77,9 +74,12 @@ export function ComplaintDetailPreview() {
   function submitTransition(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedTarget) return;
-    const payload: { priority?: Priority; outcome?: "Resolved" | "Rejected"; resolutionText?: string; reason?: string; message?: string; taskId?: string } = {};
+    const payload: ComplaintTransitionRequest["payload"] = {};
     if (requiresTask && selectedTaskId) payload.taskId = selectedTaskId;
-    if (selectedTarget === COMPLAINT_STATUS.TRIAGED || complaintRecord.status === COMPLAINT_STATUS.REOPENED || complaintRecord.status === COMPLAINT_STATUS.APPEALED) payload.priority = priority;
+    if (requiresPriority) {
+      if (!deadline.success) return;
+      Object.assign(payload, deadline.data);
+    }
     if (selectedTarget === COMPLAINT_STATUS.CLOSED && complaintRecord.status !== COMPLAINT_STATUS.SUBMITTED) payload.outcome = outcome;
     if (selectedTarget === COMPLAINT_STATUS.RESOLUTION_PROPOSED || selectedTarget === COMPLAINT_STATUS.CLOSED && outcome === "Resolved") payload.resolutionText = resolutionText;
     if (selectedTarget === COMPLAINT_STATUS.NEEDS_INFO || complaintRecord.status === COMPLAINT_STATUS.NEEDS_INFO) payload.message = actionNote;
@@ -108,6 +108,7 @@ export function ComplaintDetailPreview() {
         : false
   ));
   const requiresTask = taskTransition && complaint.tasks.some((task) => task.canWrite);
+  const requiresPriority = complaint.status === COMPLAINT_STATUS.SUBMITTED && selectedTarget === COMPLAINT_STATUS.TRIAGED || (complaint.status === COMPLAINT_STATUS.REOPENED || complaint.status === COMPLAINT_STATUS.APPEALED) && selectedTarget === COMPLAINT_STATUS.IN_PROGRESS;
   const showResolution = selectedAction === COMPLAINT_STATUS.RESOLUTION_PROPOSED || selectedAction === COMPLAINT_STATUS.CLOSED && outcome === "Resolved";
   const showMessage = selectedAction === COMPLAINT_STATUS.NEEDS_INFO || complaint.status === COMPLAINT_STATUS.NEEDS_INFO;
   const showReason = selectedAction === COMPLAINT_STATUS.CLOSED && (complaint.status === COMPLAINT_STATUS.SUBMITTED || outcome === "Rejected") || selectedAction === COMPLAINT_STATUS.IN_PROGRESS && complaint.status === COMPLAINT_STATUS.RESOLUTION_PROPOSED;
@@ -126,13 +127,13 @@ export function ComplaintDetailPreview() {
     <div className="detail-top-sections">
       <section className="panel detail-summary"><div className="detail-section-heading"><div><span className="detail-icon"><FileText size={16} /></span><div><h2>Case overview</h2><p>Current status and responsibility</p></div></div>{complaint.priority && <span className={`priority-label priority-${complaint.priority.toLowerCase()}`}>{complaint.priority} priority</span>}</div><div className="detail-facts"><div><small>{complaint.status === COMPLAINT_STATUS.MERGED ? "Owner before merge" : "Overall owner"}</small><strong><ShieldCheck size={14} /> {ownerDisplay(complaint)}</strong></div><div><small>Due date</small><strong className={complaint.overdue ? "is-overdue" : ""}><CalendarDays size={14} /> {formatDate(complaint.dueDate)}{complaint.overdue && " · Overdue"}</strong></div><div><small>Category</small><strong>{complaint.category}</strong></div><div><small>Case status</small><strong><StatusBadge status={complaint.status} /></strong></div></div>{complaint.status === "Closed" && <div className="outcome-callout"><Check size={16} /><span><b>Outcome: {complaint.outcome ?? "Not recorded"}</b><small>{complaint.resolutionReason ?? "The case has been closed."}</small></span></div>}</section>
       <section className="panel action-panel detail-primary-actions"><div className="panel-heading"><div><h2>Available actions</h2><p>{complaint.availableTransitions.length ? "Choose an action allowed for this case." : "No workflow actions are available to your account right now."}</p></div></div>{complaint.availableTransitions.length > 0 && <div className="detail-actions">{complaint.availableTransitions.slice(0, 3).map(renderTransitionOption)}</div>}{complaint.availableTransitions.length > 3 && <details className="detail-more-actions"><summary>More actions ({complaint.availableTransitions.length - 3})</summary><div className="detail-actions">{complaint.availableTransitions.slice(3).map(renderTransitionOption)}</div></details>}{complaint.canManageOwnership && <a className="text-link detail-ownership-link" href="#case-ownership">Ownership and routing <ArrowRight size={14} /></a>}{selectedTarget && <form className="workflow-transition-form" onSubmit={submitTransition}>
-        {(selectedTarget === COMPLAINT_STATUS.TRIAGED || complaint.status === COMPLAINT_STATUS.REOPENED || complaint.status === COMPLAINT_STATUS.APPEALED) && <div className="field-block"><label htmlFor="transition-priority">Priority</label><select id="transition-priority" value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>{PRIORITIES.map((item) => <option key={item} value={item}>{item}</option>)}</select><span className="field-help" role="status" aria-live="polite">{priority} priority sets the due date {priorityDueDuration(priority)} from when it is set.</span></div>}
+        {requiresPriority && <PriorityDeadlineFields id="transition" value={deadlineDraft} onChange={setDeadlineDraft} disabled={transition.isPending} />}
         {selectedTarget === COMPLAINT_STATUS.CLOSED && complaint.status !== COMPLAINT_STATUS.SUBMITTED && <div className="field-block"><label htmlFor="transition-outcome">Decision</label><select id="transition-outcome" value={outcome} onChange={(event) => setOutcome(event.target.value as "Resolved" | "Rejected")}><option value="Resolved">Resolved</option><option value="Rejected">Rejected</option></select></div>}
         {requiresTask && <div className="field-block"><label htmlFor="transition-task">Task</label><select id="transition-task" value={selectedTaskId} onChange={(event) => setSelectedTaskId(event.target.value)} required><option value="">Choose a task</option>{eligibleTasks.map((task) => <option key={task.id} value={task.id}>{task.component} · {task.status}</option>)}</select></div>}
         {showResolution && <div className="field-block"><label htmlFor="transition-resolution">{selectedTarget === COMPLAINT_STATUS.RESOLUTION_PROPOSED ? "Proposed resolution" : "Resolution"}</label><textarea id="transition-resolution" value={resolutionText} onChange={(event) => setResolutionText(event.target.value)} placeholder="Describe the decision, action, and expected timing." required maxLength={10_000} /></div>}
         {showMessage && <div className="field-block"><label htmlFor="transition-message">{complaint.status === COMPLAINT_STATUS.NEEDS_INFO ? "Your reply" : "Information requested"}</label><textarea id="transition-message" value={actionNote} onChange={(event) => setActionNote(event.target.value)} placeholder="Write a clear message for the other party." required maxLength={10_000} /></div>}
         {showReason && <div className="field-block"><label htmlFor="transition-reason">{selectedTarget === COMPLAINT_STATUS.CLOSED ? "Reason for rejection" : "Rework note"}</label><textarea id="transition-reason" value={actionNote} onChange={(event) => setActionNote(event.target.value)} placeholder="Explain this decision." required maxLength={10_000} /></div>}
-        {transition.error && <p className="workflow-form-error" role="alert">{transition.error.message}</p>}<div className="workflow-form-footer"><span><Clock3 size={14} /> Saved to the case timeline</span><Button type="submit" disabled={transition.isPending}>{transition.isPending ? "Saving…" : "Confirm action"}</Button></div>
+        {transition.error && <p className="workflow-form-error" role="alert">{transition.error.message}</p>}<div className="workflow-form-footer"><span><Clock3 size={14} /> Saved to the case timeline</span><Button type="submit" disabled={transition.isPending || requiresPriority && !deadline.success}>{transition.isPending ? "Saving…" : "Confirm action"}</Button></div>
       </form>}<OwnerMergeAction trackingId={complaint.trackingId} status={complaint.status} canManageOwnership={complaint.canManageOwnership} isMergeSurvivor={complaint.isMergeSurvivor} /></section>
     </div>
     <div className="detail-layout"><div className="detail-main-column">

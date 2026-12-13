@@ -10,3 +10,5 @@ coverage/
 **/.env.*
 !**/.env.example
 .neon
+**/feedback-log*.csv
+**/feedback-log*.csv.*.tmp

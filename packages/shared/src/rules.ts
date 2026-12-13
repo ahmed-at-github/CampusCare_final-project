@@ -1,7 +1,7 @@
-import { COMPLAINT_ROLE, COMPLAINT_STATUS, COMPLAINT_STATUSES, type ComplaintRole, type ComplaintStatus, type Priority } from "./enums.js";
+import { COMPLAINT_ROLE, COMPLAINT_STATUS, COMPLAINT_STATUSES, type ComplaintRole, type ComplaintStatus, type Priority, type PresetPriority } from "./enums.js";
 import type { ComplaintCategory } from "./enums.js";
 
-export const PRIORITY_DUE_HOURS: Record<Priority, number> = {
+export const PRIORITY_DUE_HOURS: Record<PresetPriority, number> = {
   Critical: 24,
   High: 48,
   Medium: 24 * 14,
@@ -58,8 +58,24 @@ export const ALLOWED_TRANSITIONS: readonly TransitionRule[] = [
   { from: openStatuses, to: COMPLAINT_STATUS.TRIAGED, roles: [COMPLAINT_ROLE.ADMIN], action: "admin_reassignment" },
 ];
 
-export function dueDateFromPriority(priority: Priority, setAt: Date = new Date()): Date {
-  return new Date(setAt.getTime() + PRIORITY_DUE_HOURS[priority] * 60 * 60 * 1000);
+// Keep deadlines within the four-digit ISO year range used by API response schemas.
+// This is a storage/serialization limit, not a business-day cap.
+export function validCustomDuration(days: number, hours: number, setAt = new Date()): boolean {
+  const deadline = setAt.getTime() + (days * 24 + hours) * 3_600_000;
+  return Number.isSafeInteger(days) && days >= 0 && Number.isInteger(hours) && hours >= 0 && hours <= 23 &&
+    days * 24 + hours >= 1 && Number.isFinite(deadline) && deadline <= Date.parse("9999-12-31T23:59:59.999Z");
+}
+
+export function dueDateFromPriority(priority: Priority, setAt: Date = new Date(), custom?: { customDueDays?: number; customDueHours?: number }): Date {
+  if (priority === "Custom" && !validCustomDuration(custom?.customDueDays ?? NaN, custom?.customDueHours ?? NaN, setAt)) {
+    throw new RangeError("Enter whole days and hours with a total of at least 1 hour and a representable due date");
+  }
+  const hours = priority === "Custom" ? custom!.customDueDays! * 24 + custom!.customDueHours! : PRIORITY_DUE_HOURS[priority];
+  return new Date(setAt.getTime() + hours * 3_600_000);
+}
+
+export function priorityDeadlineNote(previous: Date | null, next: Date): string {
+  return `Due date: ${previous?.toISOString() ?? "Not set"} → ${next.toISOString()}`;
 }
 
 export function isTransitionAllowed(from: ComplaintStatus, to: ComplaintStatus, role: ComplaintRole, action?: OwnershipChangeAction): boolean {

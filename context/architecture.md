@@ -2,6 +2,12 @@
 
 # Architecture
 
+## Beta feedback (2026-12-04)
+
+The authenticated workspace header opens a native feedback dialog for every role. `POST /api/v1/feedback` follows route → service → Prisma, reuses session authentication and CSRF, validates the shared strict feedback schema, derives email from the active account, and stores an append-only `beta_feedback` row. Only pathname metadata is collected automatically; no complaint data is read. Unique `(user_id, submission_id)` keys deduplicate unchanged retries across instances. The receipt contains only ID and server timestamp. Database failures return a safe error without logging submitted text. A process-local per-user request limiter bounds attempts within an instance.
+
+Feedback is identified developer data, separate from complaint feedback/ratings, identity grants, timelines and notifications. There are no app read/export endpoints or Admin access additions. The private `feedback:export` backend command reads a repeatable-read snapshot in batches, escapes CSV and spreadsheet formulas, and creates an owner-only `feedback-log.csv` without overwriting existing files. PostgreSQL is durable storage; no local file writes occur during web requests. See `docs/beta-feedback.md` for migration, export, privacy and retry behavior.
+
 University Grievance Management System. A monorepo with a React web app, an Express REST API, and a shared package. The API is the only place where business rules, RBAC, and identity-visibility are enforced. The web app only renders what the API returns.
 
 Domain terms (statuses, roles, priorities, limits) are defined in `project-overview.md` and implemented once in `packages/shared`. Never redefine them elsewhere.
@@ -363,8 +369,10 @@ Holds complaint content only. Complainer identity is **not** a column here.
 | component_id           | uuid        | Component currently responsible. Updated on forward, escalate, and appeal. Nullable for Not sure until CCM routes |
 | description            | text        |                                                                        |
 | priority_hint          | enum        | Student's hint only                                                    |
-| priority               | enum        | Nullable until triage. `Critical` / `High` / `Medium` / `Low`          |
-| due_date               | timestamptz | Nullable until triage. Computed from priority                          |
+| priority               | enum        | Nullable until triage. `Critical` / `High` / `Medium` / `Low` / `Custom`          |
+| custom_due_days        | integer     | Nullable unless Custom; whole days >= 0                                |
+| custom_due_hours       | integer     | Nullable unless Custom; whole hours 0–23; total duration >= 1 hour      |
+| due_date               | timestamptz | Nullable until triage. Computed from priority and optional Custom duration |
 | status                 | enum        | From Fixed Definitions                                                 |
 | resume_status          | enum        | Nullable. Status the case came from (`Triaged` or `In progress`). Set when entering `Needs info from student`, used to resume, cleared on resume |
 | outcome                | enum        | Nullable. `Resolved` / `Rejected`, set on Closed                       |
@@ -826,7 +834,7 @@ Rules the AI agent must never violate:
 - `complaint_timeline_events.actor_id` is internal only. No API response may include it, and complainer actors are never exposed through any timeline field.
 - Overdue notifications are deduplicated by `(complaint_id, due_date)` through `overdue_notifications`. Never notify without inserting that row in the same transaction.
 - Reopen and appeal are complainer-initiated and allowed only within 14 days of `closed_at`.
-- Priority is set only by the Owner (or CCM for Not sure). `due_date` is always computed from priority at the time it is set, and recomputed only when priority changes.
+- Priority is set only by the Owner (or CCM for Not sure). `due_date` is computed on the server when staff explicitly save priority or a Custom duration. Custom uses whole days >= 0 and hours 0–23 with a total >= 1 hour, continuously including weekends, with no 30-day cap. Both duration fields are persisted only for Custom; database CHECK constraints enforce this and disallow Custom as a student hint. Every explicit resumption priority resets the deadline even when the label is unchanged. `priority_changed` history includes the old and new deadline, including Custom-to-Custom edits. Forward, escalation, Share + Subtasks, and Admin reassignment preserve these values. Shared request validation also prevents durations outside the four-digit ISO year range used in responses.
 - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `GEMINI_API_KEY`, and `RESEND_API_KEY` exist only in `/api`. Never import them, or the integration files that use them, from `/web` or `packages/shared`.
 - Emails are sent only after commit and contain no complaint content or identity (tracking id, status, link only).
 - Multi-step writes use a database transaction.

@@ -2,15 +2,34 @@
 
 # Progress Tracker
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-04
 **Current phase:** Phase 7 — Notifications, AI, Public View and Analytics
-**Current feature:** 17 — Notifications and Overdue Detection
+**Current feature:** Beta feedback — implemented and production migration verified; application deployment pending
 **Overall status:** Features 01–13 and 15–17 complete; Feature 14 remains in progress. Feature 07 preview route was removed during Feature 08.
 **Progress:** 16 / 21 features complete
 
 ---
 
 ## Context Files
+
+### Beta feedback — approved additional feature (2026-12-04)
+
+- [x] Blueprint confirmed: all signed-in roles; top-right modal; Bug / Improvement / Other; required comment up to 5,000 characters; captured pathname without query/hash; session-derived email; PostgreSQL storage and private developer CSV export.
+- [x] Build the UI preview with category, comment, context, identified-feedback disclosure and keyboard-accessible native dialog.
+- [x] Person confirms the visuals before API/storage integration.
+- [x] Shared strict request/response schemas, database migration, authenticated CSRF-protected submission and durable-write feedback states.
+- [x] Private developer command exports `feedback-log.csv` with CSV escaping and spreadsheet formula protection.
+- [x] Verify API identity boundaries, validation, persistence, CSV output and complete browser flow.
+- [x] Confirm the production target and apply `20261204120000_beta_feedback`.
+- [ ] Deploy the matching application changes when requested.
+
+Implementation note (2026-12-04): after visual confirmation, connected the form using React Hook Form, the shared strict schema and a TanStack Query mutation. Added PostgreSQL `beta_feedback`, all-role authenticated/CSRF-protected submission, active-account email lookup, safe storage errors, per-instance per-user rate limiting, unique retry keys, pending-close protection and retained drafts after failure. Success is announced only after a validated receipt. Added a private backend export command with a consistent batched database snapshot, CSV/formula escaping, 0600 atomic file creation and no overwrite. No app read/export endpoints, complaint data lookups, notifications or analytics were added. Documentation: `docs/beta-feedback.md`. Existing unrelated work was preserved.
+
+Final verification (2026-12-04): all seven migrations apply to a fresh disposable local PostgreSQL database. Shared suite: 89 tests pass. Complete compiled API suite: 47 tests pass, zero skips, covering all five roles, authentication/CSRF, email spoof rejection, exact persistence, concurrent retry deduplication, disabled users, safe actual-storage failures, export pagination beyond 500 rows, CSV/formula handling and private/no-overwrite CLI files. Real browser → API → database pass: 37 checks, three requests and two distinct synthetic feedback rows; a deliberately lost response plus retry creates only one row. Verified validation focus, pending close blocking, retained drafts, post-save toast, new submission keys, and 320/760/1440px fit, with zero browser exceptions. Final desktop/mobile screenshots inspected. Full production build, subsequent API build and diff check pass; existing >500 KB web chunk warning remains. Before production approval, read-only migration metadata confirmed the six earlier migrations were complete and only the feedback migration was pending.
+
+Production migration (approved 2026-12-04): user confirmed `neondb` on endpoint `ep-winter-resonance-aoupaex1`. Preflight pinned the configured pooled target and direct counterpart, verified all six earlier migration checksums and confirmed only `20261204120000_beta_feedback` was pending. Prisma migrate deploy applied that migration through the direct connection with verified TLS. Follow-up through the normal pooled connection confirmed the completed migration record, eight table columns, category enum, four validated constraints and the unique retry index. Compiled Prisma reads and the private CSV export service pass against production (zero feedback records at verification); no test feedback was inserted. Matching application deployment has not been performed.
+
+Earlier UI verification (2026-12-04): synthetic preview pass covered 65 checks across all five roles, including long text and RTL fit. React Strict Mode's queued cleanup close event initially dismissed the reopened dialog; after user-confirmed diagnosis, the close handler now ignores events while the native dialog is open. Person confirmed visuals before backend integration.
 
 | File | Status |
 |------|--------|
@@ -309,6 +328,8 @@ Feature 18 provider diagnostics follow-up (2026-11-30): Compared `gemini-3.7-fla
 ---
 
 ## Decisions Made
+
+- **2026-12-04** — Staff Custom priority uses whole days >= 0 plus hours 0–23, totaling at least 1 hour, from saving including weekends; durations above 30 days are allowed. It applies to Owner/CCM triage and direct/delegated reopen/appeal resumption. Student hints keep the four presets.
 [Log important decisions here so the agent doesn't re-debate them.]
 
 - **2026-11-06** — Every screen is built as a full-page mock-data UI and visually confirmed before its logic is written. There are no invisible backend phases.
@@ -328,6 +349,14 @@ Feature 18 provider diagnostics follow-up (2026-11-30): Compared `gemini-3.7-fla
 ---
 
 ## Session Notes
+
+**2026-12-04 — Custom priority and flexible deadlines**
+- Implemented the confirmed staff-only fifth priority, Custom, in Owner and CCM triage, direct reopen/appeal resumption, and resumed delegation. The shared form reveals Days/Hours, validates whole days >= 0 and hours 0–23 with a minimum total of 1 hour, allows durations above 30 days, and previews the deadline continuously from saving (including weekends). Student hints retain the four presets.
+- Shared request schemas, Prisma enum and nullable duration fields, and two reviewed migrations support the change. Database constraints require duration and a deadline for Custom, clear duration for presets, and reject Custom hints. Server-derived access remains authoritative; unrelated participants and Assigned Resolvers cannot inject priority changes through transition requests.
+- All explicit resumption priorities create fresh deadlines, including unchanged priority labels. Custom-to-Custom edits are recorded with old/new due dates in timeline notes. Routing and ownership changes preserve custom values; delegated task deadlines match the complaint.
+- Verification: 85 shared tests and 33 API tests pass against a disposable local PostgreSQL database, with no skipped API tests. Both new migrations apply cleanly and direct constraint checks pass. Full production build and the final web build pass with the existing >500 KB bundle warning. Final browser pass: 102 checks pass with six real local synthetic saves covering Owner triage, direct reopen/appeal, resumed delegation, CCM triage and a Custom-to-Custom update. Verified keyboard order, invalid-value blocking, preset toggling, saved-value restoration, case-switch resets, and no horizontal overflow at 320, 760 and 1440px (including existing tasks), with zero browser exceptions. Direct database reads confirm the five saved complaints’ duration/deadline/history and the delegated task deadline. Desktop/mobile screenshots were inspected; repeated long-page Chromium screenshot timeouts were avoided in the final assertion pass by reusing the captured visual evidence. Initial verification used disposable databases. Production recovery (approved 2026-12-04): applied both Custom migrations to the confirmed `neondb` on endpoint `ep-winter-resonance-aoupaex1` through its direct connection. Verified both integer columns and completed migration records through the normal pooled connection; the compiled authorized complaint-detail read and strict response schema pass. A stale copied Prisma client in `api/dist/node_modules` was refreshed with the existing `prepare:vercel` script for compiled-runtime verification.
+- Corrected the new priority dropdown’s accessible label and an existing task-picker minimum-width overflow exposed by resumed cases with existing tasks at 320px. Updated the architecture, product rules, build plan, and UI registry. Person visual acceptance remains pending.
+
 
 **2026-12-03 — Academic submission subcategory dropdowns**
 - Implemented the confirmed UI-only grouping: Academic → Core Academic / Disciplinary Body → eligible component. Core Academic defaults to the student's department when available and excludes Proctorial Body; Disciplinary Body contains only Proctorial Body.

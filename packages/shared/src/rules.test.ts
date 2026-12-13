@@ -1,11 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { COMPLAINT_ROLES, COMPLAINT_STATUSES, PRIORITIES } from "./enums.js";
+import { COMPLAINT_ROLES, COMPLAINT_STATUSES, PRESET_PRIORITIES } from "./enums.js";
 import { ALLOWED_TRANSITIONS, dueDateFromPriority, isTransitionAllowed, OWNERSHIP_CHANGE_ACTIONS, PRIORITY_DUE_HOURS } from "./rules.js";
 
 describe("priority due dates", () => {
   const start = new Date("2026-01-01T00:00:00.000Z");
 
-  it.each(PRIORITIES)("maps %s to its fixed due interval", (priority) => {
+  it("adds custom days and hours continuously across weekends", () => {
+    const friday = new Date("2026-12-04T09:00:00.000Z");
+    expect(dueDateFromPriority("Custom", friday, { customDueDays: 2, customDueHours: 6 }).toISOString()).toBe("2026-12-06T15:00:00.000Z");
+    expect(dueDateFromPriority("Custom", start, { customDueDays: 45, customDueHours: 0 }).getTime() - start.getTime()).toBe(45 * 86_400_000);
+    expect(dueDateFromPriority("Custom", start, { customDueDays: 0, customDueHours: 1 }).getTime() - start.getTime()).toBe(3_600_000);
+  });
+
+  it("rejects missing, zero, fractional, negative, and unrepresentable custom durations", () => {
+    for (const custom of [undefined, { customDueDays: 0, customDueHours: 0 }, { customDueDays: 0, customDueHours: 24 }, { customDueDays: -1, customDueHours: 2 }, { customDueDays: 1.5, customDueHours: 0 }, { customDueDays: Number.MAX_SAFE_INTEGER, customDueHours: 0 }]) {
+      expect(() => dueDateFromPriority("Custom", start, custom)).toThrow(RangeError);
+    }
+  });
+
+  it.each(PRESET_PRIORITIES)("maps %s to its fixed due interval", (priority) => {
     expect(dueDateFromPriority(priority, start).getTime() - start.getTime()).toBe(PRIORITY_DUE_HOURS[priority] * 3_600_000);
   });
 });

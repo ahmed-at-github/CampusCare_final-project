@@ -208,6 +208,8 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
       category: true,
       status: true,
       priority: true,
+      customDueDays: true,
+      customDueHours: true,
       flaggedAlreadyRaised: true,
       participants: {
         select: {
@@ -318,6 +320,8 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
     component: row.component?.name ?? (row.ownedByCcm ? "CCM Queue" : "Unrouted"),
     status,
     priority: row.priority,
+    customDueDays: row.customDueDays,
+    customDueHours: row.customDueHours,
     flaggedAlreadyRaised: row.flaggedAlreadyRaised,
     coSignerCount: row.participants.filter((participant) => participant.kind === "cosigner").length,
     isMergeSurvivor: row.mergedComplaints.length > 0,

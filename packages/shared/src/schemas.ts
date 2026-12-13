@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { COMPLAINT_CATEGORIES, COMPLAINT_ROLES, COMPLAINT_STATUSES, COMPLAINT_TASK_STATUSES, COMPONENT_MEMBER_ROLES, MOCK_USER_ROLES, PRIORITIES, SYSTEM_ROLES } from "./enums.js";
+import { COMPLAINT_CATEGORIES, COMPLAINT_ROLES, COMPLAINT_STATUSES, COMPLAINT_TASK_STATUSES, COMPONENT_MEMBER_ROLES, MOCK_USER_ROLES, PRESET_PRIORITIES, PRIORITIES, SYSTEM_ROLES } from "./enums.js";
+
+import { validCustomDuration } from "./rules.js";
 
 export const complaintStatusSchema = z.enum(COMPLAINT_STATUSES);
 export const complaintTaskStatusSchema = z.enum(COMPLAINT_TASK_STATUSES);
@@ -8,6 +10,21 @@ export const mockUserRoleSchema = z.enum(MOCK_USER_ROLES);
 export const systemRoleSchema = z.enum(SYSTEM_ROLES);
 export const componentMemberRoleSchema = z.enum(COMPONENT_MEMBER_ROLES);
 export const prioritySchema = z.enum(PRIORITIES);
+export const customDurationFields = {
+  customDueDays: z.number().int().nonnegative().optional(),
+  customDueHours: z.number().int().min(0).max(23).optional(),
+};
+function validatePriorityDeadline(value: { priority?: string; customDueDays?: number; customDueHours?: number }, ctx: z.RefinementCtx): void {
+  if (value.priority === "Custom") {
+    if (!validCustomDuration(value.customDueDays ?? NaN, value.customDueHours ?? NaN)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["customDueDays"], message: "Enter whole days and hours totaling at least 1 hour, within the supported date range." });
+    }
+  } else if (value.customDueDays !== undefined || value.customDueHours !== undefined) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["priority"], message: "Custom days and hours require Custom priority." });
+  }
+}
+export const priorityDeadlineSchema = z.object({ priority: prioritySchema, ...customDurationFields }).strict().superRefine(validatePriorityDeadline);
+export type PriorityDeadlineRequest = z.infer<typeof priorityDeadlineSchema>;
 export const complaintCategorySchema = z.enum(COMPLAINT_CATEGORIES);
 export const trackingIdSchema = z.string().trim().min(1).max(40);
 export const userIdSchema = z.string().uuid();
@@ -33,7 +50,7 @@ export const complaintSubmissionSchema = z.object({
   category: complaintCategorySchema,
   componentId: userIdSchema.nullable(),
   description: z.string().trim().min(150).max(20_000),
-  priorityHint: prioritySchema.nullable(),
+  priorityHint: z.enum(PRESET_PRIORITIES).nullable(),
   isAnonymous: z.boolean(),
   identityResolverId: userIdSchema.nullable(),
   anonymityAcknowledged: z.boolean(),
@@ -109,12 +126,13 @@ export const complaintListResponseSchema = z.object({
 
 export const transitionPayloadSchema = z.object({
   priority: prioritySchema.optional(),
+  ...customDurationFields,
   taskId: userIdSchema.optional(),
   outcome: z.enum(["Resolved", "Rejected"]).optional(),
   resolutionText: z.string().trim().min(1).max(10_000).optional(),
   reason: z.string().trim().min(1).max(10_000).optional(),
   message: z.string().trim().min(1).max(10_000).optional(),
-}).strict();
+}).strict().superRefine(validatePriorityDeadline);
 
 export const complaintTransitionRequestSchema = z.object({
   to: complaintStatusSchema,
@@ -165,13 +183,14 @@ export type ComplaintRemarkRequest = z.infer<typeof complaintRemarkRequestSchema
 export const delegateComplaintRequestSchema = z.object({
   resolverId: userIdSchema,
   priority: prioritySchema.optional(),
-}).strict();
+  ...customDurationFields,
+}).strict().superRefine(validatePriorityDeadline);
 export const reassignComplaintTaskRequestSchema = z.object({ resolverId: userIdSchema }).strict();
 export const forwardComplaintRequestSchema = z.object({ componentId: userIdSchema }).strict();
 export const escalateComplaintRequestSchema = z.object({}).strict();
 export const shareComplaintRequestSchema = z.object({ componentIds: z.array(userIdSchema).min(1).max(10) }).strict();
 export const mergeComplaintRequestSchema = z.object({ survivorTrackingId: trackingIdSchema }).strict();
-export const ccmTriageRequestSchema = z.object({ priority: prioritySchema }).strict();
+export const ccmTriageRequestSchema = priorityDeadlineSchema;
 export const ccmTriageResponseSchema = z.object({ status: complaintStatusSchema, priority: prioritySchema, dueDate: isoDateSchema }).strict();
 const ccmQueueItemSchema = z.object({
   id: userIdSchema,
@@ -180,6 +199,8 @@ const ccmQueueItemSchema = z.object({
   description: z.string().max(20_000),
   status: complaintStatusSchema,
   priority: prioritySchema.nullable(),
+  customDueDays: z.number().int().nonnegative().nullable(),
+  customDueHours: z.number().int().min(0).max(23).nullable(),
   dueDate: isoDateSchema.nullable(),
   flaggedAlreadyRaised: z.boolean(),
   isMergeSurvivor: z.boolean(),
@@ -316,6 +337,8 @@ export const complaintDetailResponseSchema = z.object({
   component: z.string().min(1).max(160),
   status: complaintStatusSchema,
   priority: prioritySchema.nullable(),
+  customDueDays: z.number().int().nonnegative().nullable(),
+  customDueHours: z.number().int().min(0).max(23).nullable(),
   flaggedAlreadyRaised: z.boolean(),
   coSignerCount: z.number().int().nonnegative(),
   isMergeSurvivor: z.boolean(),

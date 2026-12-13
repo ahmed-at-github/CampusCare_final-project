@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { ArrowRight, CircleHelp, FileText, LockKeyhole, Paperclip, ShieldCheck, Trash2, UploadCloud } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import type { ComplaintCategory, SelectableComponent } from "@cmp3/shared";
+import { PRESET_PRIORITIES, type PresetPriority, type ComplaintCategory, type SelectableComponent } from "@cmp3/shared";
 import { getComponentResolvers, getSelectableComponents, submitComplaint, uploadAttachment } from "../api/complaints";
 import { Button } from "../components/ui/button";
 import { useToast } from "../components/shared/ToastProvider";
@@ -13,7 +13,7 @@ type AcademicSubcategory = "Core Academic" | "Disciplinary Body";
 function academicComponents(components: SelectableComponent[], subcategory: AcademicSubcategory) {
   return components.filter((component) => (component.name.trim().toLowerCase() === "proctorial body") === (subcategory === "Disciplinary Body"));
 }
-type PriorityHint = "Low" | "Medium" | "High" | "Critical";
+type PriorityHint = PresetPriority;
 type MockFile = { id: string; file: File; attachmentId?: string };
 const allowedTypes = ["application/pdf", "image/png", "image/jpeg", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
 const maxFileSize = 10 * 1024 * 1024;
@@ -233,7 +233,7 @@ export function SubmitComplaintPage() {
         <section className="submit-card">
           <div className="submit-section-heading"><span className="submit-step">2</span><div><h2>Tell us what happened</h2><p>Include the key details so the team can understand your concern.</p></div></div>
           <div className="field-block"><label htmlFor="complaint-description">Complaint details<span className="required-mark"> *</span></label><textarea id="complaint-description" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe what happened, when it happened, and how it affected you…" rows={6} minLength={150} maxLength={20_000} aria-invalid={validationAttempted && Boolean(descriptionError)} aria-describedby={validationAttempted && descriptionError ? "description-error" : "description-count"} />{validationAttempted && descriptionError && <small id="description-error" className="validation-error">{descriptionError}</small>}<div className="field-footer"><small>Provide at least 150 characters so the team has enough context.</small><small id="description-count">{description.trim().length} / 150 minimum · 20,000 maximum</small></div></div>
-          <div className="field-block priority-field"><label htmlFor="priority-hint">Priority hint <span className="optional-mark">Optional</span></label><select id="priority-hint" value={priority} onChange={(event) => setPriority(event.target.value as PriorityHint | "")}><option value="">No suggestion</option>{(["Low", "Medium", "High", "Critical"] as PriorityHint[]).map((item) => <option key={item}>{item}</option>)}</select><small className="field-help">This is only a suggestion. The case owner will set the actual priority.</small></div>
+          <div className="field-block priority-field"><label htmlFor="priority-hint">Priority hint <span className="optional-mark">Optional</span></label><select id="priority-hint" value={priority} onChange={(event) => setPriority(event.target.value as PriorityHint | "")}><option value="">No suggestion</option>{[...PRESET_PRIORITIES].reverse().map((item) => <option key={item}>{item}</option>)}</select><small className="field-help">This is only a suggestion. The case owner will set the actual priority.</small></div>
           <div className="field-block"><div className="upload-label"><label>Attachments <span className="optional-mark">Optional</span></label><span>Up to 5 files · 10 MB each</span></div><button type="button" className="upload-dropzone" onClick={() => fileInput.current?.click()} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); processFiles(Array.from(event.dataTransfer.files)); }}><span className="upload-icon"><UploadCloud size={19} /></span><span><b>Choose files or drag them here</b><small>PDF, PNG, JPG, or DOCX</small></span><span className="upload-browse">Browse files</span></button><input ref={fileInput} className="visually-hidden" type="file" accept=".pdf,.png,.jpg,.jpeg,.docx,application/pdf,image/png,image/jpeg,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple onChange={addFiles} aria-label="Choose attachments" />{fileError && <p className="file-error" role="alert">{fileError}</p>}{files.length > 0 && <ul className="file-list">{files.map(({ id, file }) => <li key={id}><span className="file-icon"><FileText size={16} /></span><span className="file-details"><b>{file.name}</b><small>{formatSize(file.size)}</small></span><button type="button" className="remove-file" aria-label={`Remove ${file.name}`} onClick={() => removeFile(id)}><Trash2 size={15} /></button></li>)}</ul>}</div>
         </section>
 

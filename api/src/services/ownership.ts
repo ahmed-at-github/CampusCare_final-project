@@ -7,6 +7,7 @@ import {
   mergeComplaintRequestSchema,
   shareComplaintRequestSchema,
   dueDateFromPriority,
+  priorityDeadlineNote,
 } from "@cmp3/shared";
 import { prisma } from "../db/client.js";
 import { AppError } from "../middleware/errors.js";
@@ -227,7 +228,7 @@ export async function delegateComplaint(user: SessionUser, trackingId: string, i
     }
     const now = new Date();
     const priority = parsed.data.priority ?? complaint.priority;
-    const dueDate = parsed.data.priority ? dueDateFromPriority(parsed.data.priority, now) : complaint.dueDate;
+    const dueDate = parsed.data.priority ? dueDateFromPriority(parsed.data.priority, now, parsed.data) : complaint.dueDate;
     await clearAssignments(tx, complaint.id);
     const task = await tx.complaintTask.create({
       data: { complaintId: complaint.id, componentId: complaint.ownerComponentId, assignedResolverId: parsed.data.resolverId, status: "Assigned", dueDate },
@@ -235,13 +236,16 @@ export async function delegateComplaint(user: SessionUser, trackingId: string, i
     });
     const updated = await tx.complaint.updateMany({
       where: { id: complaint.id, status: complaint.status, ownerUserId: complaint.ownerUserId },
-      data: { status: "Assigned", priority, dueDate },
+      data: { status: "Assigned", priority, dueDate, ...(parsed.data.priority ? {
+        customDueDays: parsed.data.priority === "Custom" ? parsed.data.customDueDays! : null,
+        customDueHours: parsed.data.priority === "Custom" ? parsed.data.customDueHours! : null,
+      } : {}) },
     });
     if (updated.count !== 1) throw new AppError(409, "COMPLAINT_CHANGED", "The complaint changed. Refresh and try again.");
     await appendTimeline(tx, { complaintId: complaint.id, userId: user.id, actorRole: actorRole(user, complaint), type: "delegated", fromValue: complaint.status, toValue: "Assigned", note: "Task assigned to a resolver" });
     await recordAnalytics(tx, "complaint_delegated", { task_count: 1 });
-    if (parsed.data.priority && parsed.data.priority !== complaint.priority) {
-      await tx.complaintTimelineEvent.create({ data: { complaintId: complaint.id, actorId: user.id, actorRole: actorRole(user, complaint), type: "priority_changed", fromValue: complaint.priority, toValue: parsed.data.priority } });
+    if (parsed.data.priority) {
+      await tx.complaintTimelineEvent.create({ data: { complaintId: complaint.id, actorId: user.id, actorRole: actorRole(user, complaint), type: "priority_changed", fromValue: complaint.priority, toValue: parsed.data.priority, note: priorityDeadlineNote(complaint.dueDate, dueDate!) } });
     }
     await createInAppNotifications(tx, [...new Set([...await getParticipantIds(tx, complaint.id), parsed.data.resolverId])].map((userId) => ({ userId, complaintId: complaint.id, type: "complaint_delegated" })));
     return { taskId: task.id, status: "Assigned" as const };

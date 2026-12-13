@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { ArrowUpRight, Users } from "lucide-react";
-import { PRIORITIES, type Priority, type complaintDetailResponseSchema } from "@cmp3/shared";
+import { type complaintDetailResponseSchema } from "@cmp3/shared";
 import { z } from "zod";
 import { useDelegateComplaint, useEscalateComplaint, useForwardComplaint, useOwnershipOptions, useReassignComplaintTask, useShareComplaint } from "../../hooks/complaints";
+import { PriorityDeadlineFields, priorityDeadlineDraft, parsePriorityDeadline } from "./PriorityDeadlineFields";
 import { Button } from "../ui/button";
 
 type ComplaintDetail = z.infer<typeof complaintDetailResponseSchema>;
@@ -15,7 +16,9 @@ export function ComplaintOwnershipPreview({ trackingId, complaint }: { trackingI
   const [componentId, setComponentId] = useState("");
   const [sharedComponentIds, setSharedComponentIds] = useState<string[]>([]);
   const [shareCategory, setShareCategory] = useState<ShareCategory>(complaint.category === "Administration" ? "Administration" : "Academic");
-  const [priority, setPriority] = useState<Priority>(complaint.priority ?? "Medium");
+  const [deadlineDraft, setDeadlineDraft] = useState(() => priorityDeadlineDraft(complaint));
+  const deadline = parsePriorityDeadline(deadlineDraft);
+  const resuming = ["Reopened", "Appealed"].includes(complaint.status);
   const [taskResolvers, setTaskResolvers] = useState<Record<string, string>>({});
   const optionsQuery = useOwnershipOptions(trackingId, complaint.canManageOwnership);
   const delegate = useDelegateComplaint(trackingId);
@@ -36,6 +39,7 @@ export function ComplaintOwnershipPreview({ trackingId, complaint }: { trackingI
   const error = delegate.error ?? reassign.error ?? forward.error ?? escalate.error ?? share.error;
 
   function openAction(next: Exclude<Action, null>) {
+    setDeadlineDraft(priorityDeadlineDraft(complaint));
     setResolverId("");
     setComponentId("");
     setSharedComponentIds([]);
@@ -44,7 +48,8 @@ export function ComplaintOwnershipPreview({ trackingId, complaint }: { trackingI
 
   function applyAction() {
     if (action === "delegate" && resolverId) {
-      delegate.mutate({ resolverId, ...(["Reopened", "Appealed"].includes(complaint.status) ? { priority } : {}) }, { onSuccess: () => setAction(null) });
+      if (resuming && !deadline.success) return;
+      delegate.mutate({ resolverId, ...(resuming && deadline.success ? deadline.data : {}) }, { onSuccess: () => setAction(null) });
     } else if (action === "forward" && componentId) {
       forward.mutate({ componentId }, { onSuccess: () => setAction(null) });
     } else if (action === "escalate") {
@@ -81,7 +86,7 @@ export function ComplaintOwnershipPreview({ trackingId, complaint }: { trackingI
     </>}
     {error && <p className="workflow-form-error" role="alert">{error.message}</p>}
     {action && <div className="ownership-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setAction(null); }}><section className="ownership-dialog" role="dialog" aria-modal="true" aria-labelledby="ownership-dialog-title"><div className="panel-heading"><div><h3 id="ownership-dialog-title">{{ delegate: "Delegate a task", forward: "Forward complaint", escalate: "Escalate complaint", share: "Share and create subtasks" }[action]}</h3><p>Choose where responsibility should move.</p></div><Button variant="ghost" aria-label="Close dialog" onClick={() => setAction(null)}>×</Button></div>
-      {action === "delegate" && <><label className="ownership-dialog-field">Resolver<select value={resolverId} onChange={(event) => setResolverId(event.target.value)}><option value="">Choose an active resolver</option>{currentComponent?.resolvers.map((resolver) => <option key={resolver.id} value={resolver.id}>{resolver.name} · {resolver.title} · {resolver.memberRole.replaceAll("_", " ")}</option>)}</select><small>Delegation follows the component’s configured role rules.</small></label>{["Reopened", "Appealed"].includes(complaint.status) && <label className="ownership-dialog-field">Priority<select id="ownership-priority" value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>{PRIORITIES.map((value) => <option key={value}>{value}</option>)}</select><small>Resuming work sets a new due date from this priority.</small></label>}</>}
+      {action === "delegate" && <><label className="ownership-dialog-field">Resolver<select value={resolverId} onChange={(event) => setResolverId(event.target.value)}><option value="">Choose an active resolver</option>{currentComponent?.resolvers.map((resolver) => <option key={resolver.id} value={resolver.id}>{resolver.name} · {resolver.title} · {resolver.memberRole.replaceAll("_", " ")}</option>)}</select><small>Delegation follows the component’s configured role rules.</small></label>{resuming && <PriorityDeadlineFields id="ownership" value={deadlineDraft} onChange={setDeadlineDraft} disabled={pending} />}</>}
       {action === "forward" && <label className="ownership-dialog-field">Receiving component<select value={componentId} onChange={(event) => setComponentId(event.target.value)}><option value="">Choose a component</option>{forwardTargets.map((component) => <option key={component.id} value={component.id}>{component.name} · {component.seniorResolverTitle}</option>)}</select><small>The receiving component’s Senior Resolver becomes Owner.</small></label>}
       {action === "escalate" && <div className="ownership-dialog-note">Ownership moves to {parent?.name} and the previous Owner keeps read-only access.</div>}
       {action === "share" && <div className="ownership-share-picker">
@@ -101,7 +106,7 @@ export function ComplaintOwnershipPreview({ trackingId, complaint }: { trackingI
         <fieldset className="ownership-share-options"><legend>{shareCategory} components</legend>{visibleShareTargets.length ? visibleShareTargets.map((component) => <label key={component.id}><input type="checkbox" checked={sharedComponentIds.includes(component.id)} onChange={(event) => setSharedComponentIds((current) => event.target.checked ? [...current, component.id] : current.filter((id) => id !== component.id))} /><span>{component.name}<small>{component.seniorResolverTitle} · rank {component.rankLevel}</small></span></label>) : <p className="ownership-share-empty">No additional {shareCategory} components have an active Senior Resolver.</p>}</fieldset>
         <p className="ownership-owner-preview">The complaint keeps its original category. Each component’s Senior Resolver is assigned, and the highest-ranked involved Senior Resolver becomes Owner.</p>
       </div>}
-      <div className="ownership-dialog-footer"><Button variant="secondary" onClick={() => setAction(null)}>Cancel</Button><Button onClick={applyAction} disabled={pending || action === "delegate" && !resolverId || action === "forward" && !componentId || action === "share" && !sharedComponentIds.length}>{pending ? "Saving…" : "Confirm change"}</Button></div>
+      <div className="ownership-dialog-footer"><Button variant="secondary" onClick={() => setAction(null)}>Cancel</Button><Button onClick={applyAction} disabled={pending || action === "delegate" && (!resolverId || resuming && !deadline.success) || action === "forward" && !componentId || action === "share" && !sharedComponentIds.length}>{pending ? "Saving…" : "Confirm change"}</Button></div>
     </section></div>}
     {!complaint.canManageOwnership && <p className="ownership-help">Only the complaint Owner can delegate work or change task assignments. Contact the Owner if this task needs to be reassigned.</p>}
     {!complaint.canManageOwnership && complaint.tasks.length > 0 && <div className="ownership-task-list"><div className="ownership-subheading"><b>Component tasks</b></div>{complaint.tasks.map((task) => <article className="ownership-task" key={task.id}><div className="ownership-task-heading"><strong>{task.component}</strong><span>{task.status}</span></div><p>{task.assigneeName ? `${task.assigneeName}${task.assigneeTitle ? ` · ${task.assigneeTitle}` : ""}${task.assigneeMemberRole ? ` · ${task.assigneeMemberRole.replaceAll("_", " ")}` : ""}` : task.assigneeRole ?? "No resolver assigned"}</p></article>)}</div>}

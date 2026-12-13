@@ -2,6 +2,24 @@
 
 Living document. Updated after every component is built. Read this before building any new component — match existing patterns exactly before inventing new ones.
 
+### Beta Feedback Modal
+
+Files: `web/src/components/shared/BetaFeedback.tsx`, `web/src/components/layout/AppFrame.tsx`, `web/src/styles.css`
+Last updated: 2026-12-04
+
+| Property | Class / pattern |
+| --- | --- |
+| Background | `var(--color-surface)` dialog; `var(--color-surface-secondary)` context box |
+| Border | `1px solid var(--color-border)` on dialog, fields, context box and footer divider |
+| Border radius | `var(--radius-xl)` dialog; `var(--radius-md)` fields, context box and notice |
+| Text | 16px/600 heading, 14px body and labels, 12px context/help/privacy; 16px inputs |
+| Spacing | 20px dialog padding, 16px form gaps, 7px field gaps, 12px context padding; 16px dialog padding on phones |
+| Interactive state | Shared secondary trigger and primary action; 2px accent-dark focus outline with 3px offset inside dialog |
+| Shadow | `var(--shadow-card)` |
+| Accent usage | Accent-dark eyebrow and focus outline; shared primary button |
+
+**Pattern notes:** Use a native `dialog` opened with `showModal()` for focus containment and Escape dismissal. Opening focuses Category; closing restores trigger focus and body scrolling. Ignore queued cleanup close events when the dialog has already reopened in React Strict Mode. Capture pathname when opening and show account email with explicit identified-feedback disclosure. Below 760px, the trigger becomes an icon with its accessible name retained; on phones, context rows and footer actions stack. Page changes close the modal. Visuals confirmed 2026-12-04. The live form uses React Hook Form with the shared schema: invalid fields show linked inline errors and receive focus. Errors use `var(--color-error)` at 14px; pending uses the info foreground and a polite status. Send and close controls disable during sending. Failure preserves input; success closes the dialog and uses the shared success toast.
+
 ---
 
 ## How to Use
@@ -74,7 +92,7 @@ Last updated: 2026-12-03
 | Shadow | Shared `var(--shadow-card)` on stat cards, panels, and the candidate dialog |
 | Accent usage | Accent marks selected case, active action, category, selected candidate, and priority preview; semantic warning/success tokens identify raised flags and co-signers |
 
-**Pattern notes:** The queue stays scannable in a left column while case details and one focused action form appear in a second column. At tablet widths the search field spans the queue header; below 700px the queue appears first and selection opens a separate review with Back to queue and below 440px the summary cards stack. The queue and action controls use server data with loading, error, empty, and pending states. Keep AI routing suggestions hidden while that feature is off. Five action tabs share the available width, reflow to three columns on narrow phones, and keep the active state on the accent surface. CCM Forward is a searchable single-choice dropdown grouped by Academic and Administration; each option shows the component and active Senior Resolver title, and a compact preview confirms the chosen Owner before forwarding. The merge picker uses the shared 16px dialog pattern with surface background, border, shadow, 20px padding, and a scrollable bordered results area. Its search field has a 44px minimum height and a visible accent focus ring. Candidate rows use 8px corners and 10px padding; hover uses the secondary surface and selection uses the accent-muted surface with an accent border. CCM candidate search spans tracking ID, title, component, and status; its rows show tracking ID, title, component, status, and co-signer count. The non-CCM Owner picker uses the same dialog and row patterns, with server-side search and cursor-based Load more; it only returns same-component open cases. The Owner confirms the survivor in the dialog and sees the consequences before merging. Keep results keyboard-focusable and use the project color tokens.
+**Pattern notes:** Priority uses the shared `PriorityDeadlineFields` control: selecting Custom reveals Days/Hours and the same save-relative preview used by Owner triage and resumption. Switching queue cases restores their saved duration and clears unsaved values. The queue stays scannable in a left column while case details and one focused action form appear in a second column. At tablet widths the search field spans the queue header; below 700px the queue appears first and selection opens a separate review with Back to queue and below 440px the summary cards stack. The queue and action controls use server data with loading, error, empty, and pending states. Keep AI routing suggestions hidden while that feature is off. Five action tabs share the available width, reflow to three columns on narrow phones, and keep the active state on the accent surface. CCM Forward is a searchable single-choice dropdown grouped by Academic and Administration; each option shows the component and active Senior Resolver title, and a compact preview confirms the chosen Owner before forwarding. The merge picker uses the shared 16px dialog pattern with surface background, border, shadow, 20px padding, and a scrollable bordered results area. Its search field has a 44px minimum height and a visible accent focus ring. Candidate rows use 8px corners and 10px padding; hover uses the secondary surface and selection uses the accent-muted surface with an accent border. CCM candidate search spans tracking ID, title, component, and status; its rows show tracking ID, title, component, status, and co-signer count. The non-CCM Owner picker uses the same dialog and row patterns, with server-side search and cursor-based Load more; it only returns same-component open cases. The Owner confirms the survivor in the dialog and sees the consequences before merging. Keep results keyboard-focusable and use the project color tokens.
 
 The already-raised indicator uses a warning pill in the complaint list and a warning callout below the detail heading. Both use the same warning colors and callout treatment as the CCM review panel; keep the detail copy focused on duplicate review and possible merging. The merged-case callout follows the already-raised notice with an 8px gap; never use a negative top margin that lets these notices overlap. A case that has absorbed duplicates is protected from being merged away; show an informational notice using `var(--color-info-lightest)` and `var(--color-info-foreground)` with 9px 10px padding, 8px radius, and 11–12px text, then remove the Owner/CCM merge-as-duplicate action while leaving it selectable as a survivor target. Co-signer totals use a compact success pill beside the "People on this case" heading on detail (including zero) and in complaint list rows when the count is positive. Show totals only; identity remains behind the existing audited identity endpoint.
 
@@ -729,7 +747,7 @@ Last updated: 2026-11-20
 | Accent usage | Info tokens identify task status; errors use the shared workflow error token |
 | Share filters and selections | 8px bordered category buttons; active category uses accent border and muted accent surface; selected components use a secondary surface and removable rows |
 
-**Pattern notes:** Ownership actions are API-backed and are shown only when the server grants ownership control. Use the responsive action grid: two columns on narrow screens, one column on very small screens, with wrapping labels kept inside the card. Dialogs use the shared panel and button patterns. Share + Subtasks uses two persistent category filters; changing the filter preserves selections, which appear in a separate category-grouped section with remove controls. Keep the component list independently scrollable inside the dialog. Authorized complaint readers see names, component titles, and roles for the Owner and Assigned Resolvers in ownership, people, task, and remark views. Student names remain behind the identity access check. Keep timeline actor labels role-only. After a successful change, refresh complaint data so access and task state match the server.
+**Pattern notes:** Task picker cards, labels, and selects must permit shrinking (`min-inline-size: 0`); task selects fill and stay within their container so long resolver labels cannot widen a narrow case page. Reopened/appealed delegation uses the shared `PriorityDeadlineFields` control, with the same validation and preview as triage. Ownership actions are API-backed and are shown only when the server grants ownership control. Use the responsive action grid: two columns on narrow screens, one column on very small screens, with wrapping labels kept inside the card. Dialogs use the shared panel and button patterns. Share + Subtasks uses two persistent category filters; changing the filter preserves selections, which appear in a separate category-grouped section with remove controls. Keep the component list independently scrollable inside the dialog. Authorized complaint readers see names, component titles, and roles for the Owner and Assigned Resolvers in ownership, people, task, and remark views. Student names remain behind the identity access check. Keep timeline actor labels role-only. After a successful change, refresh complaint data so access and task state match the server.
 
 Share + Subtasks lists active Senior Resolver components from the selected category and shows chosen components separately under Academic and Administration. The selection preserves the complaint's original category. Forward continues to show only components in the complaint's category; ownership options include all categories so task assignments and the current Owner's hierarchy still resolve after a cross-category share.
 
@@ -795,3 +813,27 @@ Last updated: 2026-11-29
 ### 2026-12-03 — Historical complaint data import
 
 The anonymized spreadsheet import adds data only and introduces no UI components, styles, or interaction patterns. Imported complaints use the existing complaint list/detail, role-based access, anonymous identity, and notification patterns. See `docs/imports/grievances-20261203.md` for the source mapping and synthetic-account limitations.
+
+### Priority and Custom Deadline Fields
+
+File: `web/src/components/complaints/PriorityDeadlineFields.tsx` and `.priority-deadline-*` in `web/src/styles.css`
+Last updated: 2026-12-04
+
+| Property | Class / value |
+| --- | --- |
+| Background | `.field-block` controls use `var(--color-surface)`; `.priority-deadline-preview` and `.priority-custom` use `var(--color-surface-secondary)`; fieldset inherits its parent surface |
+| Border | `.priority-deadline-fields`: none; controls and preview: `1px solid var(--color-border)` |
+| Border radius | Controls: `8px`; preview: `var(--radius-md)` (8px); Custom pill inherits `.priority-label` at `999px` |
+| Text — primary | Controls and preview date: `var(--color-text-primary)`; standard child labels: `var(--color-text-dark)` |
+| Text — secondary | Preview and Custom pill: `var(--color-text-secondary)`; helper copy: `var(--color-text-muted)` |
+| Typography | Controls: 14px by default; preview: 12px, date weight 600; helper: 11px with 1.5 line-height; `.workflow-form-error`: 12px in `var(--color-error)`; Custom pill: 12px / 600 |
+| Spacing | Fieldset and duration gaps: `calc(var(--spacing) * 3)` (12px); existing field label/control gap: 7px; control padding: `10px 11px`; preview padding: 12px and text gap: `var(--spacing)` (4px); field/help/error margins reset to zero within the group |
+| Hover state | Native controls; no custom hover surface |
+| Focus state | `var(--color-accent)` border and `0 0 0 3px var(--color-accent-light)` ring; ownership selects reuse the same treatment |
+| Shadow | None on the group or preview; focus ring only on active controls |
+| Accent usage | Focus only; Custom badge uses neutral tokens rather than an urgency color |
+| Invalid / pending state | Associated `.workflow-form-error`, `aria-invalid`, shared validation and disabled save while invalid; fieldset disabled while saving; preview uses a polite live region |
+
+**Pattern notes:** Reuse this control in Owner triage, CCM triage and direct/delegated reopen/appeal resumption. Keep preset choices visible in the same dropdown; reveal Days/Hours only for Custom. Show a localized date/time preview and explain that the deadline starts when saved and includes weekends. Keep the actual saved due date visible separately in case metadata. Use shared validation for whole days >= 0, hours 0–23 and a total >= 1 hour; allow durations above 30 days within the supported date range. Switching from Custom to a preset omits custom duration from requests; switching back retains the current form draft. New case selection restores its persisted duration. Student hints use the four shared preset choices.
+
+**Observed typography variation:** Priority uses a child `<label>` and receives the standard 13px / 600 label style; Days and Hours use wrapping labels with `<span>` captions and inherit their surrounding text style. CCM captions receive its 12px / 600 span rule, and CCM selects use 13px while number inputs retain 14px. Ownership selects inherit dialog typography. These are existing rendered differences captured by imprint; no visual normalization was performed.

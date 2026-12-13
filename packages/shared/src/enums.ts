@@ -76,7 +76,9 @@ export const COMPONENT_MEMBER_ROLE = {
 export const COMPONENT_MEMBER_ROLES = [COMPONENT_MEMBER_ROLE.SENIOR_RESOLVER, COMPONENT_MEMBER_ROLE.RESOLVER] as const;
 export type ComponentMemberRole = (typeof COMPONENT_MEMBER_ROLES)[number];
 
-export const PRIORITIES = ["Critical", "High", "Medium", "Low"] as const;
+export const PRESET_PRIORITIES = ["Critical", "High", "Medium", "Low"] as const;
+export type PresetPriority = (typeof PRESET_PRIORITIES)[number];
+export const PRIORITIES = [...PRESET_PRIORITIES, "Custom"] as const;
 export type Priority = (typeof PRIORITIES)[number];
 
 export const COMPLAINT_CATEGORIES = ["Academic", "Administration", "Not sure"] as const;

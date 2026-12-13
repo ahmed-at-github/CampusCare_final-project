@@ -1,4 +1,4 @@
-import { COMPLAINT_STATUS, ccmTriageRequestSchema, dueDateFromPriority } from "@cmp3/shared";
+import { COMPLAINT_STATUS, ccmTriageRequestSchema, dueDateFromPriority, priorityDeadlineNote } from "@cmp3/shared";
 import { prisma } from "../db/client.js";
 import { AppError } from "../middleware/errors.js";
 import type { SessionUser } from "../types/auth.js";
@@ -37,7 +37,7 @@ export async function getCcmQueue(user: SessionUser) {
     prisma.complaint.findMany({
       where: { ownedByCcm: true, status: { notIn: ["Closed", "MergedDuplicate"] } },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      select: { id: true, trackingId: true, description: true, status: true, priority: true, dueDate: true, flaggedAlreadyRaised: true, createdAt: true, updatedAt: true, mergedComplaints: { take: 1, select: { id: true } } },
+      select: { id: true, trackingId: true, description: true, status: true, priority: true, customDueDays: true, customDueHours: true, dueDate: true, flaggedAlreadyRaised: true, createdAt: true, updatedAt: true, mergedComplaints: { take: 1, select: { id: true } } },
     }),
     prisma.component.findMany({
       where: { layer: { name: { in: ["Academic", "Administration"] } }, members: { some: { memberRole: "senior_resolver", user: { isActive: true } } } },
@@ -63,6 +63,8 @@ export async function getCcmQueue(user: SessionUser) {
       description: row.description,
       status: mapStatus(row.status),
       priority: row.priority,
+      customDueDays: row.customDueDays,
+      customDueHours: row.customDueHours,
       dueDate: row.dueDate?.toISOString() ?? null,
       flaggedAlreadyRaised: row.flaggedAlreadyRaised,
       isMergeSurvivor: row.mergedComplaints.length > 0,
@@ -137,7 +139,7 @@ export async function getCcmRoutedMetadata(user: SessionUser) {
 export async function setCcmPriority(user: SessionUser, trackingId: string, input: unknown) {
   assertCcm(user);
   const parsed = ccmTriageRequestSchema.safeParse(input);
-  if (!parsed.success) throw new AppError(400, "INVALID_PRIORITY", "Choose a valid priority");
+  if (!parsed.success) throw new AppError(400, "INVALID_PRIORITY", "Choose a valid priority and, for Custom, enter days and hours totaling at least 1 hour");
   const result = await prisma.$transaction(async (tx) => {
     const complaint = await tx.complaint.findUnique({
       where: { trackingId },
@@ -148,11 +150,11 @@ export async function setCcmPriority(user: SessionUser, trackingId: string, inpu
       throw new AppError(409, "INVALID_TRIAGE_STATUS", "Priority can only be set during CCM triage");
     }
     const now = new Date();
-    const dueDate = dueDateFromPriority(parsed.data.priority, now);
+    const dueDate = dueDateFromPriority(parsed.data.priority, now, parsed.data);
     const status = complaint.status === "Submitted" ? "Triaged" : complaint.status;
     const changed = await tx.complaint.updateMany({
       where: { id: complaint.id, status: complaint.status, ownedByCcm: true },
-      data: { status, priority: parsed.data.priority, dueDate },
+      data: { status, priority: parsed.data.priority, dueDate, customDueDays: parsed.data.priority === "Custom" ? parsed.data.customDueDays! : null, customDueHours: parsed.data.priority === "Custom" ? parsed.data.customDueHours! : null },
     });
     if (changed.count !== 1) throw new AppError(409, "COMPLAINT_CHANGED", "The complaint changed. Refresh and try again.");
     if (status !== complaint.status) {
@@ -161,8 +163,8 @@ export async function setCcmPriority(user: SessionUser, trackingId: string, inpu
       const participants = await tx.complaintParticipant.findMany({ where: { complaintId: complaint.id }, select: { userId: true } });
       await createInAppNotifications(tx, participants.map(({ userId }) => ({ userId, complaintId: complaint.id, type: "complaint_status_changed" })));
     }
-    if (complaint.priority !== parsed.data.priority) {
-      await tx.complaintTimelineEvent.create({ data: { complaintId: complaint.id, actorId: user.id, actorRole: "CCM member", type: "priority_changed", fromValue: complaint.priority, toValue: parsed.data.priority } });
+    if (complaint.priority !== parsed.data.priority || complaint.dueDate?.getTime() !== dueDate.getTime()) {
+      await tx.complaintTimelineEvent.create({ data: { complaintId: complaint.id, actorId: user.id, actorRole: "CCM member", type: "priority_changed", fromValue: complaint.priority, toValue: parsed.data.priority, note: priorityDeadlineNote(complaint.dueDate, dueDate) } });
     }
     return { status, priority: parsed.data.priority, dueDate };
   }, { timeout: 5_000, isolationLevel: "Serializable" });

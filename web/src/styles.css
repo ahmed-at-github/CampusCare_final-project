@@ -77,6 +77,45 @@ a { color: inherit; text-decoration: none; }
 .header-user { display: flex; align-items: center; gap: 9px; }
 .header-user small { color: var(--color-text-secondary); font-size: 12px; }
 .header-actions { display: flex; align-items: center; gap: 18px; }
+.beta-feedback-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; white-space: nowrap; }
+.beta-feedback-dialog { width: min(520px, calc(100% - 32px)); max-height: calc(100dvh - 32px); margin: auto; overflow-y: auto; border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-surface); padding: 20px; color: var(--color-text-primary); box-shadow: var(--shadow-card); }
+.beta-feedback-dialog::backdrop { background: color-mix(in srgb, var(--color-overlay) 48%, transparent); }
+.beta-feedback-form { display: grid; gap: 16px; min-inline-size: 0; }
+.beta-feedback-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.beta-feedback-eyebrow { color: var(--color-accent-dark); font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+.beta-feedback-heading h2 { margin: 6px 0 0; font-size: 16px; font-weight: 600; }
+.beta-feedback-heading > button { flex: none; min-width: 40px; min-height: 40px; }
+.beta-feedback-description { margin: -8px 0 0; color: var(--color-text-dark); font-size: 14px; line-height: 1.6; }
+.beta-feedback-error { margin: 0; color: var(--color-error); font-size: 14px; line-height: 1.6; }
+.beta-feedback-field { display: grid; gap: 7px; min-inline-size: 0; }
+.beta-feedback-field label { color: var(--color-text-dark); font-size: 14px; font-weight: 600; }
+.beta-feedback-field label span { color: var(--color-text-secondary); font-size: 12px; font-weight: 400; }
+.beta-feedback-field select, .beta-feedback-field textarea { width: 100%; min-width: 0; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); padding: 10px 12px; color: var(--color-text-primary); font: inherit; font-size: 16px; line-height: 1.5; }
+.beta-feedback-field textarea { min-height: 140px; resize: vertical; }
+.beta-feedback-field textarea::placeholder { color: var(--color-text-secondary); }
+.beta-feedback-dialog :is(button, select, textarea):focus-visible { outline: 2px solid var(--color-accent-dark); outline-offset: 3px; }
+.beta-feedback-comment-help { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 12px; color: var(--color-text-secondary); font-size: 12px; line-height: 1.6; }
+.beta-feedback-comment-help p { flex: 1 1 220px; margin: 0; }
+.beta-feedback-comment-help > span { white-space: nowrap; }
+.beta-feedback-context { display: grid; gap: 10px; margin: 0; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-secondary); padding: 12px; font-size: 12px; line-height: 1.6; }
+.beta-feedback-context > div { display: grid; grid-template-columns: 85px minmax(0, 1fr); gap: 12px; }
+.beta-feedback-context dt { color: var(--color-text-secondary); }
+.beta-feedback-context dd { margin: 0; color: var(--color-text-dark); overflow-wrap: anywhere; }
+.beta-feedback-privacy { margin: 0; color: var(--color-text-secondary); font-size: 12px; line-height: 1.7; }
+.beta-feedback-result { margin: 0; color: var(--color-info-foreground); font-size: 14px; line-height: 1.6; }
+.beta-feedback-result:empty { display: none; }
+.beta-feedback-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--color-border); padding-top: 16px; }
+@media (max-width: 760px) {
+  .app-header .header-actions { gap: 8px; }
+  .beta-feedback-trigger { min-width: 40px; padding: 10px; }
+  .beta-feedback-trigger > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 560px) {
+  .beta-feedback-dialog { padding: 16px; }
+  .beta-feedback-context > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .beta-feedback-footer { flex-direction: column-reverse; }
+  .beta-feedback-footer > button { width: 100%; min-height: 44px; }
+}
 .stat-top { display: flex; align-items: center; justify-content: space-between; }
 .stat-card > strong { display: block; margin-top: 19px; font-size: 30px; font-weight: 600; letter-spacing: -.04em; }
 .stat-card > span:last-child { display: block; margin-top: 5px; color: var(--color-text-secondary); font-size: 12px; }
@@ -457,6 +496,14 @@ tbody tr:hover { background: var(--color-surface-secondary); }
 .priority-critical { background: var(--color-error); color: var(--color-error-foreground); }
 .priority-high { background: var(--color-warning); color: var(--color-warning-foreground); }
 .priority-medium { background: var(--color-info-lightest); color: var(--color-info-foreground); }
+.priority-custom { background: var(--color-surface-secondary); color: var(--color-text-secondary); }
+.priority-deadline-fields { display: grid; min-inline-size: 0; gap: calc(var(--spacing) * 3); margin: 0; border: 0; padding: 0; }
+.priority-duration-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--spacing) * 3); }
+.priority-deadline-fields .field-block { min-inline-size: 0; margin: 0; }
+.priority-deadline-fields input { min-inline-size: 0; inline-size: 100%; }
+.priority-deadline-fields .field-help, .priority-deadline-fields .workflow-form-error { margin: 0; }
+.priority-deadline-preview { display: grid; gap: var(--spacing); margin: 0; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-secondary); padding: calc(var(--spacing) * 3); color: var(--color-text-secondary); font-size: 12px; overflow-wrap: anywhere; }
+.priority-deadline-preview strong { color: var(--color-text-primary); font-weight: 600; }
 .priority-low { background: var(--color-success-lightest); color: var(--color-success-foreground); }
 
 /* CCM queue and merge preview */
@@ -791,6 +838,8 @@ tbody tr:hover { background: var(--color-surface-secondary); }
 .ownership-task-heading strong { color: var(--color-text-primary); font-size: 13px; }
 .ownership-task-heading span { color: var(--color-info-foreground); font-size: 11px; font-weight: 600; }
 .ownership-task label, .ownership-dialog-field { display: grid; gap: 6px; color: var(--color-text-secondary); font-size: 12px; }
+.ownership-task-list, .ownership-task, .ownership-task label { min-inline-size: 0; }
+.ownership-task select { min-inline-size: 0; inline-size: 100%; max-inline-size: 100%; }
 .ownership-task select, .ownership-dialog select { min-height: 37px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); padding: 0 10px; color: var(--color-text-dark); font: inherit; }
 .ownership-task select:focus, .ownership-dialog select:focus { outline: 0; border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-light); }
 .ownership-task .secondary-button { justify-self: start; }

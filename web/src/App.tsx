@@ -27,7 +27,7 @@ function ProtectedLayout({ user, onUserChange }: { user: AuthUser | null; onUser
     navigate("/", { replace: true });
   }
 
-  return <AppFrame role={user.viewRole} userName={user.name} onLogout={handleLogout} />;
+  return <AppFrame role={user.viewRole} userName={user.name} userEmail={user.email} onLogout={handleLogout} />;
 }
 
 function ApplicationRoutes({ user, onUserChange }: { user: AuthUser | null; onUserChange: (user: AuthUser | null) => void }) {

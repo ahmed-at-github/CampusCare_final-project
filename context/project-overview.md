@@ -2,6 +2,8 @@
 
 ## About the Project
 
+**Beta feedback:** Every signed-in role can send identified product feedback from the workspace header: Bug, Improvement, or Other with a required comment (up to 5,000 characters). The form discloses that the account email and current page pathname are included, even when viewing an anonymous complaint. Feedback is stored separately in PostgreSQL and exported privately by a developer as `feedback-log.csv`; it does not become a grievance, rating, timeline event or notification, and creates no Admin access to complaint content.
+
 A university Grievance Management System where logged-in students submit complaints (Academic, Administration, or Not sure). Each complaint is routed to the correct component and resolved through a transparent, role-based workflow. Every case has a visible status, owner, deadline, and written resolution, and complainants can choose to stay anonymous to resolvers while still tracking their case.
 
 ---
@@ -125,8 +127,9 @@ Forward, escalate, and Admin ownership reassignment are **timeline events, not s
 | High     | 2 days   |
 | Medium   | 14 days  |
 | Low      | 30 days  |
+| Custom   | Staff-entered days and hours |
 
-The due date is computed from the moment the priority is set. If the Owner changes the priority, the due date is recomputed and the change is recorded in the timeline **(Assumption)**. A case is overdue when it is past its due date and not `Closed` or `Merged (duplicate)`.
+The due date is computed from the moment staff save the priority. Custom is a staff-only fifth priority: whole days ≥ 0 plus hours 0–23, totaling at least 1 hour, including weekends. Durations above 30 days are allowed within the API’s supported date range. Owner and CCM triage, and Owner resumption after reopening or appeal (direct work or delegation), support Custom. Student priority hints retain Critical, High, Medium, and Low. Explicitly saving a priority or custom duration recomputes the deadline; resumption always starts a fresh deadline even when the priority label is unchanged. Timeline entries record the previous and new deadline. Routing and ownership transfers preserve the priority, custom duration, and deadline. A case is overdue when it is past its due date and not `Closed` or `Merged (duplicate)`.
 
 **Rating:** 1–5. A rating of 1–2 is "low" and prompts the appeal option.
 
@@ -308,7 +311,7 @@ Resolvers for components not listed above (Proctorial Body, Academic Council, Co
 - AI writing assistance during submission, limited to complaint body clarity, missing-detail prompts, and anonymity warnings, always optional and student-confirmed
 - Optional (deferrable) AI routing suggestions at CCM; the "Is this already raised?" flag marks a merging complaint for the Owner, with co-signing on merge
 - Private vs public complaint dashboard (public view is sanitized, opt-in per complaint, and login-only)
-- Priority-based due dates (Critical 24 hours, High 2 days, Medium 14 days, Low 30 days), overdue flags, and Turn-Around-Time analytics
+- Priority-based due dates (Critical 24 hours, High 2 days, Medium 14 days, Low 30 days, or Custom days and hours), overdue flags, and Turn-Around-Time analytics
 - Written resolution (reason required for rejections), rating/feedback, and 14-day appeal/reopen
 - Attachments (max 5 files, 10 MB each, PDF/PNG/JPG/DOCX)
 - Notifications: email, with optional SMS/push
@@ -398,7 +401,7 @@ complaint_viewed;           // { complaint_id, viewer_role }
 - AI assistance in v1 is limited to the complaint body, is always optional, and is never applied without student confirmation. Optional extras (CCM routing suggestions, duplicate-match hints) are deferrable and the workflow works fully without them. Acceptance rate and complaint completeness (fewer "Needs info" requests) are tracked.
 - "Not sure" complaints are routed by CCM to the right component, with a measurable reduction in re-routing over time.
 - When the complainer checks "Is this already raised?", the complaint is flagged as a merging complaint for the Owner (or CCM), and merged duplicates add their complainers as co-signers.
-- Median Turn-Around-Time is tracked per component and trending down. Overdue cases are flagged automatically, and due dates follow the priority table exactly (Critical 24 hours, High 2 days, Medium 14 days, Low 30 days).
+- Median Turn-Around-Time is tracked per component and trending down. Overdue cases are flagged automatically, and due dates follow the priority table (Critical 24 hours, High 2 days, Medium 14 days, Low 30 days) or the validated staff-entered Custom duration.
 - Ratings are 1–5. A rating of 1–2 prompts the appeal option. Reopen and appeal are student-initiated and allowed only within 14 days of closing.
 - Attachments never exceed 5 files per complaint or 10 MB per file, only PDF/PNG/JPG/DOCX are accepted.
 - Admin can manage the directory and users but cannot read complaint content or anonymous identity, verified by automated access tests.

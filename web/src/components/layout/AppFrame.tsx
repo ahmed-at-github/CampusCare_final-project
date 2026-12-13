@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useLocation, Link, Outlet } from "react-router-dom";
 import { MOCK_USER_ROLE, type MockUserRole } from "@cmp3/shared";
 import { Button } from "../ui/button";
+import { BetaFeedback } from "../shared/BetaFeedback";
 import { useUnreadNotificationCount } from "../../hooks/notifications";
 
-type Props = { role: MockUserRole; userName: string; onLogout: () => Promise<void> };
+type Props = { role: MockUserRole; userName: string; userEmail: string; onLogout: () => Promise<void> };
 type Item = { label: string; path: string; icon: LucideIcon; roles?: MockUserRole[] };
 const items: Item[] = [
   { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
@@ -22,7 +23,7 @@ const items: Item[] = [
   { label: "Notifications", path: "/notifications", icon: Bell },
 ];
 
-export function AppFrame({ role, userName, onLogout }: Props) {
+export function AppFrame({ role, userName, userEmail, onLogout }: Props) {
   const [logoutPending, setLogoutPending] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
   const { data: unreadNotificationData } = useUnreadNotificationCount();
@@ -51,6 +52,6 @@ export function AppFrame({ role, userName, onLogout }: Props) {
       })}</nav>
       <p className="mobile-nav-hint">Scroll navigation for more pages</p>
     </aside>
-    <section className="app-main"><header className="app-header"><div><span className="header-kicker">CAMPUSCARE / WORKSPACE</span><b>{userName}</b></div><div className="header-actions"><div className="header-user"><span className="avatar-mark">{userName.slice(0, 1)}</span><span><b>{userName}</b><small>{role}</small></span></div><Button variant="secondary" className="logout-button" onClick={handleLogout} disabled={logoutPending}><LogOut size={14} />{logoutPending ? "Signing out…" : "Sign out"}</Button></div></header>{logoutError && <div className="logout-error" role="alert">Unable to sign out. Please try again.</div>}<Outlet /></section>
+    <section className="app-main"><header className="app-header"><div><span className="header-kicker">CAMPUSCARE / WORKSPACE</span><b>{userName}</b></div><div className="header-actions"><BetaFeedback key={location.pathname} userEmail={userEmail} /><div className="header-user"><span className="avatar-mark">{userName.slice(0, 1)}</span><span><b>{userName}</b><small>{role}</small></span></div><Button variant="secondary" className="logout-button" onClick={handleLogout} disabled={logoutPending}><LogOut size={14} />{logoutPending ? "Signing out…" : "Sign out"}</Button></div></header>{logoutError && <div className="logout-error" role="alert">Unable to sign out. Please try again.</div>}<Outlet /></section>
   </div>;
 }
