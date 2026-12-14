@@ -9,6 +9,7 @@ import { OwnerMergeAction } from "./OwnerMergeAction";
 import { IdentityRevealPanel } from "./IdentityRevealPanel";
 import { PriorityDeadlineFields, priorityDeadlineDraft, parsePriorityDeadline } from "./PriorityDeadlineFields";
 import { Button } from "../ui/button";
+import { ComplaintRatings } from "./ComplaintRatings";
 
 function formatDate(value: string | null): string {
   return value ? new Date(value).toLocaleString() : "Not set";
@@ -152,6 +153,7 @@ export function ComplaintDetailPreview() {
       </section>
       <div id="case-ownership"><ComplaintOwnershipPreview trackingId={complaint.trackingId} complaint={complaint} /></div>
       <section className="panel"><div className="panel-heading"><div><h2>Resolution</h2><p>Written decision and next steps</p></div></div>{complaint.resolutionText ? <div className="resolution-box"><span className="resolution-icon"><Check size={16} /></span><div><strong>{complaint.resolutionText}</strong>{complaint.resolutionReason && <p>{complaint.resolutionReason}</p>}</div></div> : <p className="muted-copy">A written resolution will appear here when the case is ready.</p>}</section>
+      <ComplaintRatings key={complaint.trackingId} trackingId={complaint.trackingId} />
       <section className="panel"><div className="panel-heading"><div><h2>Timeline</h2><p>Updates are shown by role, without personal names</p></div><Clock3 size={16} /></div>{complaint.timeline.length ? <ol className="case-timeline">{complaint.timeline.map((event, index) => <li key={event.id}><span className={`timeline-marker ${index === complaint.timeline.length - 1 ? "timeline-marker-active" : ""}`} /><div><div className="timeline-event-top"><strong>{readableEvent(event.type)}</strong><small>{formatDate(event.createdAt)}</small></div><span className="timeline-role">{event.actorRole}</span>{(event.toValue || event.note) && <p>{event.note ?? event.toValue}</p>}</div></li>)}</ol> : <p className="muted-copy">No timeline events are available.</p>}</section>
       <section className="panel"><div className="panel-heading"><div><h2>Attachments</h2><p>Files shared with this complaint</p></div><Paperclip size={16} /></div>{complaint.attachments.length ? complaint.attachments.map((attachment) => <div className="attachment-row" key={attachment.id}><span className="attachment-icon"><FileText size={16} /></span><div><strong>{attachment.fileName}</strong><small>{attachment.mimeType} · {Math.ceil(attachment.sizeBytes / 1024)} KB</small></div><Button variant="ghost" aria-label={`Download ${attachment.fileName}`} disabled={attachmentDownload.isPending} onClick={() => { setDownloadError(""); attachmentDownload.mutate({ trackingId: complaint.trackingId, attachmentId: attachment.id }, { onSuccess: ({ url }) => window.location.assign(url), onError: (error) => setDownloadError(error.message) }); }}><Download size={15} /></Button></div>) : <p className="muted-copy">No files were attached to this complaint.</p>}{downloadError && <p className="complaint-error-copy" role="alert">{downloadError}</p>}</section>
     </div><aside className="detail-aside">

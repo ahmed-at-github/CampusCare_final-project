@@ -860,3 +860,42 @@ Last updated: 2026-12-14
 | Accent usage | Accent-muted category label and preview rule; semantic success privacy notice and warning permanent-removal notice |
 
 **Pattern notes:** Keep public complaints in a compact single vertical list. Give the complaint excerpt the strongest type emphasis; render the department name smaller, lighter, and in secondary text. Each card shows at most the first 25 description characters plus an ellipsis when truncated. Use three fact columns on wider screens and two on phones; put all three filters on one row at phone widths. Keep written resolutions, names, owner details, and named/anonymous markers hidden. Show the removal action only when the authenticated API grants the current Owner control. The confirmation dialog states that removal is permanent and offers Cancel and Remove permanently. Keep the filters and list API-backed, with explicit loading, error, retry, and empty states.
+
+### Feature 14 Ratings and Optional Written Feedback
+
+Files: `web/src/components/complaints/ComplaintRatings.tsx`, `ComplaintRatingPanel.tsx`, `ComplaintRatingForm.tsx`, `PublicRatingSummary.tsx`, and `ratings.css`; standalone mock entry `web/ratings-preview.html`, `web/src/mocks/ratingsPreview.tsx`, `ratings.ts`, and `ratingsPreview.css`.
+Last updated: 2026-12-14
+
+| Property | Class / pattern |
+| --- | --- |
+| Background | `.panel`, `.rating-option-surface` and textarea use `var(--color-surface)`; saved entries inherit the panel surface; checked choices use `var(--color-accent-muted)` |
+| Border | `1px solid var(--color-border)` for panel, choices, textarea and saved entries; footer uses the same border on block-start only; checked choice uses `var(--color-accent-dark)` |
+| Border radius | Shared 16px panel; `var(--radius-md)` (8px) choices, textarea and saved entries |
+| Text — primary | `var(--color-text-primary)` for panel heading, saved score and textarea; `var(--color-text-dark)` for field labels and rendered feedback |
+| Text — secondary | `var(--color-text-secondary)` for unselected choices, privacy, scale endpoints, counter, timestamps, placeholders and editing hint; panel subtitle uses `var(--color-text-muted)` |
+| Typography | Panel heading 16px/600; labels and score choices 14px/600; textarea 16px with 1.6 line-height; rendered feedback 14px with 1.7 line-height; helper copy 12px with 1.6 line-height (scale endpoints 1.5); empty/error/status copy 14px with 1.6 line-height |
+| Spacing | Panel padding and form gaps 20px; heading bottom padding 17px; choice/feedback field gaps 8px; star/score gap 5px; textarea padding 10px 12px; saved-entry padding 14px; entry heading gap 10px; feedback top margin 12px; timestamp top margin 8px; review row gap 12px; footer top padding 16px and action gap 8px |
+| Hover / checked | `.rating-option input:hover:not(:disabled) + span` uses `var(--color-accent)` border; checked radio uses accent-dark border/text and accent-muted surface; filled stars through the selected score use `currentColor` |
+| Focus | `2px solid var(--color-accent-dark)` outline: 3px offset for score choices/buttons, 2px for textarea, 4px for the programmatically focused panel heading; native radios retain Tab/arrow behavior |
+| Actions | Shared `.primary-button` for Save and `.secondary-button` for Cancel/Edit/Retry; primary hover uses accent-dark, secondary hover uses surface-secondary; retain shared button typography, radius and shadow |
+| Shadow | Shared `var(--shadow-card)` on panel; no added choice, textarea or entry shadows |
+| Accent and states | `var(--color-accent-dark)` stars/selection/focus; `var(--color-success-foreground)` saved status; `var(--color-error)` linked validation and failed-save message; disabled score inputs use a wait cursor |
+
+**Pattern notes:** Native radios sit in a fieldset with a legend; display five numbered/star choices and endpoint labels. The shared schema converts radio strings into integer scores. Optional feedback uses a 2,000-character counter and explicit author/Owner/current-assignee visibility copy. Save disables controls and announces pending/success; failure preserves the draft. Success focuses the panel heading; editing restores saved values and Cancel returns focus to Edit. Buttons have a 44px minimum height; footer actions fill the available phone width. Read views use identity-free “Participant rating” labels and plain-text wrapping feedback. Public summary accepts only average/count, never feedback or identity. Empty summaries say “No ratings yet.” Mock role/state controls belong only to the standalone dev preview and are not wired into production routes. Person confirmed the visuals on 2026-12-14 before API integration. The live container uses server-provided edit permissions and filtered entries, with query loading/error/retry states. Preserve the draft on failed writes, disable Edit during saving/refetching, and keep feedback hidden after a failed authorization refresh. Refetch using the current session after saving; never inject delayed prior-account feedback into the new account’s cache. Complaint detail places ratings after Resolution and before Timeline. Live public cards use the same summary component with 14px/600 score text inside the fact grid; the public API supplies average/count only.
+
+#### PublicRatingSummary
+
+File: `web/src/components/complaints/PublicRatingSummary.tsx`; `.rating-summary` in `web/src/components/complaints/ratings.css`
+Last updated: 2026-12-14
+
+| Property | Class / pattern |
+| --- | --- |
+| Background / border / radius | None added; inherit the host panel or public fact surface |
+| Text — primary | `.rating-summary strong`: `var(--color-text-primary)`, 16px/600; `.public-card-facts .rating-summary strong`: 14px/600 |
+| Text — secondary | `.rating-summary` and the `/ 5` suffix: `var(--color-text-secondary)`, 12px/400, 1.6 line-height |
+| Spacing | 6px between star, score and count; no added padding |
+| Hover / focus | None; this is a noninteractive summary |
+| Shadow | None |
+| Accent usage | Star uses `var(--color-accent-dark)` |
+
+**Pattern notes:** Reuse this component for both case headings and public cards. Format averages with one decimal place, pair the score with a singular/plural rating count, and use “No ratings yet” when empty. Keep the star decorative and the summary named “Participant rating” for assistive technology. The card variant changes only the emphasized score size; it retains the same supporting typography and colors.

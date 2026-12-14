@@ -224,22 +224,27 @@ Student accepts, edits, or dismisses. Nothing is applied automatically
 Analytics: ai_assist_used, ai_suggestion_resolved
 ```
 
-### Flow 6 — Close, rate, reopen, appeal
+### Flow 6 — Close and rate (Feature 14 scope confirmed 2026-12-14)
 
 ```
 Owner closes (Resolved or Rejected, written reason required for Rejected)
         ↓
-Each participant (complainer and co-signers) may rate 1–5, stored on their own complaint_participants row.
-A participant's rating of 1–2 prompts the appeal option for that participant
+Each participant (complainer and co-signers) may rate 1–5 with optional written feedback
         ↓
-POST /api/complaints/:id/reopen | /appeal   (within 14 days of closed_at)
+POST /api/v1/complaints/:trackingId/rate  (authenticated, CSRF-protected)
         ↓
-Service: check window and complainer
-   Reopen → status Reopened, back to owner at time of closing
-   Appeal → status Appealed, ownership to next-higher component owner, or the appeals reviewer if already at top; previous owner keeps Read only
+Service: authenticate, resolve case access, require own participant row and Closed status
         ↓
-Append timeline event. Reset reveal grant if anonymous
+Save/update rating, optional feedback (2,000 characters maximum), and rated_at on that participant row
+No time limit while Closed; no ownership, task, grant, or status changes
+        ↓
+Private read: own submission for the author; all submissions for current Owner/current task assignees
+No participant identities in rating projections; other case readers receive no individual submissions
+        ↓
+Public read: average and count only, for public_opt_in complaints; never feedback or identities
 ```
+
+Reopen, appeal, and low-score appeal prompts are excluded from this delivery. Existing transition definitions remain for future work. The person confirmed the preview before API integration. The separate `GET /api/v1/complaints/:trackingId/ratings` returns server-derived edit permission, own submission, authorized identity-free entries and aggregate score/count. Reads use a Repeatable Read snapshot; saves lock the complaint row before checking Closed and update only the authenticated participant row. Equal retries preserve rated_at and emit no duplicate analytics event. Changed submissions and metadata-only complaint_rated analytics commit together; failures roll back and expose safe messages. No database migration is needed for the existing participant rating/feedback fields and score-range constraint. Rating query keys sit under the complaint detail key so workflow/ownership invalidations also refresh feedback access, and saves refresh public scores. Mutations invalidate reads through the current session instead of injecting their response into the cache, preventing delayed old-account responses from entering a new account’s view. Network errors retain drafts; the Edit button stays disabled until saving/refetching finishes.
 
 ### Flow 7 — Overdue detection
 
@@ -400,7 +405,7 @@ Identity mapping. Kept separate from complaint content.
 | kind         | enum    | `complainer` / `cosigner`                 |
 | is_anonymous | boolean | Each co-signer chooses independently      |
 | rating       | int     | Nullable. 1–5. Set after the case is Closed |
-| feedback     | text    | Nullable                                  |
+| feedback     | text    | Nullable. Optional, up to 2,000 characters; author/current Owner/current assigned resolvers only |
 | rated_at     | timestamptz | Nullable                              |
 
 ### `identity_reveal_grants`
@@ -830,6 +835,7 @@ Rules the AI agent must never violate:
 - A `needs info` pause must record `resume_status`, and the reply must return the case to exactly that status.
 - `original_component_id` is written once and never changed. `component_id` always means the component currently responsible.
 - Ratings live on `complaint_participants`, never on `complaints`.
+- Rating writes target only the authenticated participant's own row while Closed; no time limit applies. Individual scores/feedback are read only by their author, the current Owner, and currently assigned resolvers. Rating projections contain no participant identity. Public projections contain only aggregate score/count for opted-in complaints and never written feedback.
 - Only one active identity reveal grant may exist per participant (database-enforced). Changing the resolver revokes the old grant in the same transaction.
 - `complaint_timeline_events.actor_id` is internal only. No API response may include it, and complainer actors are never exposed through any timeline field.
 - Overdue notifications are deduplicated by `(complaint_id, due_date)` through `overdue_notifications`. Never notify without inserting that row in the same transaction.

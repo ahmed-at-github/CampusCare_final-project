@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CalendarDays, EyeOff, LockKeyhole, ShieldCheck, UsersRound, X } from "lucide-react";
 import { COMPLAINT_CATEGORIES, COMPLAINT_STATUSES, type ComplaintCategory, type ComplaintStatus, type PublicComplaintView } from "@cmp3/shared";
+import { PublicRatingSummary } from "../components/complaints/PublicRatingSummary";
 import { Button } from "../components/ui/button";
 import { StatusBadge } from "../components/shared/StatusBadge";
 import { usePublicComplaints, useRemovePublicVisibility } from "../hooks/public";
@@ -47,7 +48,7 @@ export function PublicDashboardPage() {
 
     <section className="public-privacy-notice" aria-label="Privacy information">
       <span className="public-privacy-icon"><ShieldCheck size={17} aria-hidden="true" /></span>
-      <div><strong>Shared summaries only</strong><p>Descriptions show up to 25 characters. Resolutions and identities stay private; named and anonymous complaints look the same.</p></div>
+      <div><strong>Shared summaries only</strong><p>Descriptions show up to 25 characters. Written feedback, resolutions and identities stay private; named and anonymous complaints look the same.</p></div>
     </section>
 
     <section className="panel public-complaints-panel" aria-labelledby="public-complaints-title">
@@ -81,6 +82,7 @@ export function PublicDashboardPage() {
                 <div><dt>Due date</dt><dd className={complaint.overdue ? "public-overdue" : ""}>{displayDate(complaint.dueAt)}{complaint.overdue && <span>Overdue</span>}</dd></div>
                 <div><dt>Co-signers</dt><dd><UsersRound size={13} aria-hidden="true" />{complaint.coSignerCount}</dd></div>
                 <div><dt>Outcome</dt><dd>{complaint.outcome ?? "—"}</dd></div>
+                <div><dt>Participant rating</dt><dd><PublicRatingSummary {...complaint.rating} /></dd></div>
               </dl>
               {complaint.canRemovePublic && <div className="public-owner-actions"><p><LockKeyhole size={13} aria-hidden="true" />Owner control</p><Button variant="secondary" className="public-remove-button" onClick={() => setPendingRemoval(complaint)}><EyeOff size={14} aria-hidden="true" />Remove from public view</Button></div>}
             </article>)}

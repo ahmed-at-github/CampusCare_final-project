@@ -83,12 +83,18 @@ export async function listPublicComplaints(user: SessionUser, input: unknown) {
   ]);
 
   const complaintIds = rows.map(({ id }) => id);
-  const coSignerRows = complaintIds.length ? await prisma.complaintParticipant.groupBy({
+  const [coSignerRows, ratingRows] = complaintIds.length ? await Promise.all([prisma.complaintParticipant.groupBy({
     by: ["complaintId"],
     where: { complaintId: { in: complaintIds }, kind: "cosigner" },
     _count: { _all: true },
-  }) : [];
+  }), prisma.complaintParticipant.groupBy({
+    by: ["complaintId"],
+    where: { complaintId: { in: complaintIds }, rating: { not: null } },
+    _avg: { rating: true },
+    _count: { rating: true },
+  })]) : [[], []];
   const coSignerCounts = new Map(coSignerRows.map((row) => [row.complaintId, row._count._all]));
+  const ratings = new Map(ratingRows.map((row) => [row.complaintId, { average: row._avg.rating, count: row._count.rating }]));
   return {
     items: rows.map((row) => ({
       id: row.id,
@@ -104,6 +110,7 @@ export async function listPublicComplaints(user: SessionUser, input: unknown) {
       coSignerCount: coSignerCounts.get(row.id) ?? 0,
       outcome: row.outcome,
       canRemovePublic: user.systemRole === "user" && row.ownerUserId === user.id,
+      rating: ratings.get(row.id) ?? { average: null, count: 0 },
     })),
     components: [
       ...new Set(componentRows.map((row) => row.component?.name).filter((name): name is string => Boolean(name))),

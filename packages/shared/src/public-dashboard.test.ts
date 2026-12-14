@@ -16,6 +16,7 @@ const response = {
     coSignerCount: 2,
     outcome: null,
     canRemovePublic: false,
+    rating: { average: null, count: 0 },
   }],
   components: ["CSE Department"],
 };

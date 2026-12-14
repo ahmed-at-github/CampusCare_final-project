@@ -1,37 +1,44 @@
-# Memory — Feature 17 Notifications and Route Diagnosis
+# Memory — Feature 14 Ratings
 
-Last updated: 2026-11-30 11:16 Asia/Dhaka
+Last updated: 2026-12-14 21:08 Asia/Dhaka
 
 ## What was built
 
-- Completed Feature 17 in-app notification center and local hourly overdue detection. Added authenticated notification routes, read/unread APIs and badge, strict status-only shared schemas, atomic notice writes for existing case actions, and overdue deduplication by complaint and due date.
-- Notices cover submissions; complaint status changes including CCM triage; delegation and task reassignment; forward, escalation, and Share + Subtasks; identity re-selection; Admin Owner reassignment; duplicate/survivor merges; and overdue cases.
-- Updated `context/build-plan.md`, `context/progress-tracker.md`, and `context/ui-registry.md`. Feature 17 visuals were previously confirmed.
+- Completed and user-confirmed Feature 14 within the ratings-only scope: editable whole-number 1–5 scores and optional written feedback for original complainers and co-signers on Closed complaints.
+- Added shared contracts/tests in `packages/shared/src/ratings.ts` and `ratings.test.ts`; API service/integration tests in `api/src/services/ratings.ts` and `ratings.integration.test.ts`; rating endpoints in `api/src/routes/complaints.ts`.
+- Added `ComplaintRatingForm.tsx`, `ComplaintRatingPanel.tsx`, `ComplaintRatings.tsx`, `PublicRatingSummary.tsx`, and `ratings.css` under `web/src/components/complaints/`. Integrated complaint detail, public dashboard, typed API client, and hooks.
+- Kept the standalone development mock at `web/ratings-preview.html` with fixtures/preview files under `web/src/mocks/`. It is excluded from the production entry build.
+- Updated project overview, architecture, build plan, progress tracker, and UI registry. Consult those files for the detailed confirmed policy and design patterns.
 
 ## Decisions made
 
-- In-app notifications are written in the same transaction as case changes. Old notification history remains visible after access changes; opening a linked case enforces current access.
-- Email delivery, preferences, durable retries, and production scheduling are deferred. The overdue scheduler runs locally each hour.
-- Preserve existing uncommitted Feature 16 and workspace changes; do not reset or clean the working tree.
+- The approved scope excludes reopen, appeal, and low-score appeal prompts. Public view shows only average score and count for opted-in complaints; written feedback remains private to its author, current Owner, and current assigned resolvers.
+- Existing participant rating fields were sufficient; no schema migration or dependency additions were needed.
+- The user confirmed the blueprint, mock visuals, and completed feature. These confirmations do not authorize deployment or starting another feature.
 
 ## Problems solved
 
-- The screenshot at `http://localhost:5173/notifications` shows the page shell but an API error, “Route not found.” The current API source and compiled `api/dist/app.mjs` both mount `/api/v1/notifications`; Vite proxies `/api` to port 4000 and `api/.env` sets `API_PORT=4000`. This points to a stale or different API process, but the browser's server could not be reached from the agent environment to confirm.
-- No code was changed during the route-error analysis. Recommended next check: restart the local API, reload the page, and inspect the network request if 404 persists.
+- Prevented delayed saves from exposing an old account's feedback after an account switch: the mutation invalidates queries and refetches through the current session instead of inserting its response into the cache. A held successful response and browser MutationObserver verified no exposure.
+- Rating queries hide stale entries on authorization errors; existing detail/workflow invalidation also refreshes rating permissions.
+- Saves serialize against complaint status changes, retry identical submissions without duplicate analytics, and roll back safely if analytics storage fails. Tests verified that rating does not alter complaint workflow, tasks, ownership, deadlines, or identity grants.
+- The compiled API's copied Prisma client was stale during disposable integration testing. The existing `npm run prepare:vercel -w @cmp3/api` refreshed it. Use the API workspace's database scripts rather than root `npx prisma`.
 
 ## Current state
 
-- Feature 17 code and docs are complete. Shared tests (79), all 8 API test files, production build, and `git diff --check` passed. The web build emits a bundle-size warning above 500 KB.
-- The user's browser still showed “Route not found” when last reported. Local ports 5173 and 4000 were not reachable from the agent execution environment, so runtime behavior remains unverified there.
-- No secrets are included in this memory.
+- Feature 14 is complete and user-confirmed. Progress tracker records 19/21 features complete, with Feature 20 Analytics next in the plan.
+- Passed: 99 shared tests, 60 compiled API tests with no skips, 36 live browser/API/database checks, production builds, and `git diff --check`. Earlier mock UI verification passed 48 browser checks, followed by user visual confirmation.
+- The existing Vite bundle-size warning remains. No blocking review findings remain for the ratings scope.
+- Changes remain uncommitted. No deployment, production database mutation, migration, commit, or PR was performed. Preserve all existing workspace changes.
+- Disposable integration database/container and temporary live API/frontend processes were stopped and discarded. The earlier standalone Vite preview on port 5173 was preserved; verify current process state before using it.
+- Temporary evidence from this session is under `/tmp/cmp3-rating-live-results.json` and `/tmp/cmp3-rating-live-{desktop,mobile,owner,public}.png`; these are ephemeral and may disappear.
+- No credentials or sensitive values are included in this handoff.
 
 ## Next session starts with
 
-1. Restore this handoff and check whether the developer restarted the API after Feature 17.
-2. If not, restart the local API, reload `/notifications`, and verify the GET `/api/v1/notifications` response. If it still returns 404, inspect the browser Network panel's request URL and response source to identify which server answered.
-3. Preserve all existing uncommitted changes and follow the repo's nine-context-file read order before new implementation.
+1. Run `/remember restore` and confirm the handoff with the user.
+2. Wait for the user's next task; there is no pending ratings work or deployment approval. Do not automatically start Feature 20.
+3. Before new implementation, read the nine context files in the order required by `AGENTS.md` and inspect the current working tree without resetting or cleaning it.
 
 ## Open questions
 
-- Has the local API been restarted since the notification route was added? How many times has the developer tried?
-- If a restarted API still returns 404, what exact URL does the browser request and which server responds?
+- None within the confirmed ratings scope. Deployment and subsequent features require a new user request.

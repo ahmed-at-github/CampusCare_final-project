@@ -23,6 +23,8 @@ import {
   MOCK_USER_ROLE,
   selectableComponentsResponseSchema,
   publicVisibilityRemovedResponseSchema,
+  complaintRatingsResponseSchema,
+  complaintRatingEntrySchema,
 } from "@cmp3/shared";
 import { requireAuthenticated, requireSystemRole } from "../middleware/auth.js";
 import { requireCsrfToken } from "../middleware/csrf.js";
@@ -36,6 +38,7 @@ import { addComplaintRemark, applyComplaintTransition } from "../services/transi
 import { delegateComplaint, escalateComplaint, forwardComplaint, getOwnerMergeCandidates, getOwnershipOptions, mergeComplaint, reassignComplaintTask, shareComplaint } from "../services/ownership.js";
 import { getCcmMergeCandidates, getCcmQueue, getCcmRoutedMetadata, setCcmPriority } from "../services/ccm.js";
 import type { SessionUser } from "../types/auth.js";
+import { getComplaintRatings, rateComplaint } from "../services/ratings.js";
 
 export const complaintsRouter = Router();
 
@@ -68,6 +71,18 @@ const denyAdminComplaintContent: RequestHandler = (request, _response, next) => 
 };
 
 complaintsRouter.use(requireAuthenticated);
+
+complaintsRouter.get("/complaints/:trackingId/ratings", async (request, response) => {
+  const params = complaintParamsSchema.safeParse(request.params);
+  if (!params.success) throw new AppError(400, "INVALID_COMPLAINT", "Invalid complaint");
+  response.json({ data: complaintRatingsResponseSchema.parse(await getComplaintRatings(authenticatedUser(request), params.data.trackingId)) });
+});
+
+complaintsRouter.post("/complaints/:trackingId/rate", requireCsrfToken, async (request, response) => {
+  const params = complaintParamsSchema.safeParse(request.params);
+  if (!params.success) throw new AppError(400, "INVALID_COMPLAINT", "Invalid complaint");
+  response.json({ data: complaintRatingEntrySchema.parse(await rateComplaint(authenticatedUser(request), params.data.trackingId, request.body)) });
+});
 
 complaintsRouter.get("/ccm/queue", requireSystemRole("ccm"), async (request, response) => {
   response.json({ data: ccmQueueResponseSchema.parse(await getCcmQueue(authenticatedUser(request))) });

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { COMPLAINT_CATEGORIES, COMPLAINT_ROLES, COMPLAINT_STATUSES, COMPLAINT_TASK_STATUSES, COMPONENT_MEMBER_ROLES, MOCK_USER_ROLES, PRESET_PRIORITIES, PRIORITIES, SYSTEM_ROLES } from "./enums.js";
 
 import { validCustomDuration } from "./rules.js";
+import { complaintRatingSummarySchema } from "./ratings.js";
 
 export const complaintStatusSchema = z.enum(COMPLAINT_STATUSES);
 export const complaintTaskStatusSchema = z.enum(COMPLAINT_TASK_STATUSES);
@@ -145,6 +146,7 @@ export const publicComplaintViewSchema = z.object({
   coSignerCount: z.number().int().nonnegative(),
   outcome: z.enum(["Resolved", "Rejected"]).nullable(),
   canRemovePublic: z.boolean(),
+  rating: complaintRatingSummarySchema,
 }).strict();
 
 export const publicComplaintsResponseSchema = z.object({

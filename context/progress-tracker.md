@@ -5,8 +5,8 @@
 **Last updated:** 2026-12-14
 **Current phase:** Phase 7 — Notifications, AI, Public View and Analytics
 **Current feature:** Feature 20 Analytics — next. Beta feedback application deployment remains pending.
-**Overall status:** Features 01–13 and 15–19 complete; Feature 14 remains in progress. Feature 07 preview route was removed during Feature 08.
-**Progress:** 18 / 21 features complete
+**Overall status:** Features 01–19 complete. Feature 14 delivered ratings and optional written feedback only; reopen, appeal and low-score prompts remain deferred. Feature 07 preview route was removed during Feature 08.
+**Progress:** 19 / 21 features complete
 
 ---
 
@@ -74,7 +74,7 @@ Delegation rework correction (2026-11-20): Owner rework now resets proposed task
 Resolver and role identity display (2026-11-20): Authorized complaint readers now receive Owner and Assigned Resolver names, component titles, and member roles in complaint lists, the case overview, ownership/task panels, and remarks. Complainer/co-signer names and student titles remain subject to the separate identity access check. Timeline events remain role-only. Workspace build passes; tests were not run.
 
 ## In Progress
-**Feature 14:** Remains in progress; see the Feature 14 checklist and notes below.
+**Feature 14:** Complete within the confirmed ratings-only scope; see the Feature 14 checklist and notes below.
 
 ## Completed This Session
 **Feature 19 Public Dashboard:** Implementation and UI confirmed. Replaced fixtures with a login-required sanitized API read, filters, server-derived Owner permission, and CSRF-protected permanent removal. Added strict shared response validation, a transactional role-only timeline event, and a database trigger that forbids re-enabling public visibility. The database-backed integration test now passes: it verifies the exact public response fields exclude participant and Owner user IDs, names, and emails; equivalent named and anonymous complaints have identical public representations; opted-out complaints are absent; and permanent removal cannot be reversed. API build and `git diff --check` pass.
@@ -226,12 +226,30 @@ Implementation note (2026-11-21): Connected `/ccm/queue` to the CCM-only API, in
 
 Implementation note (2026-11-29): Added participant-only grant selection and replacement, per-participant grant state on detail, active resolver choices from all task components (or the routed component before tasks exist), audited resolver identity display, and transactional grant replacement. Anonymous co-signer grants now reset and receive reselection prompts on forward, escalation, and Share + Subtasks. Pending grants block delegation and resolver work while triage, routing, and assignment remain available. Added database-backed privacy assertions for the explicitly selected Owner, other resolvers, CCM and Admin, plus strict response-schema checks on actual list/detail read models. Shared/API tests, production build, and diff check pass. The person confirmed the visuals. Appeal and Admin owner-reassignment hooks remain with Features 14 and 16.
 
-### Phase 5 — Close-out: Feedback, Reopen and Appeal
+### Phase 5 — Close-out: Ratings and Feedback
 
-**14 Rating, Reopen and Appeal** — UI + logic
-- [ ] Tests: rating outside 1–5 rejected, day 14 allowed and day 15 rejected, previous owner Read-only after appeal, appeal at the top goes to the appeals reviewer (409 if none), rating stored on the participant row never on `complaints`
-- [ ] Reopened case cannot move to `Assigned` or `In progress` without a priority
-- [ ] Person confirmed the visuals
+**14 Ratings and Optional Written Feedback** — UI + logic
+- [x] Blueprint confirmed 2026-12-14: own 1–5 score and optional written feedback for complainer/co-signers; editable while Closed without a time limit; feedback read by author/current Owner/current assigned resolvers; public average/count only on opted-in cases.
+- [x] Interactive mock UI, saved/edit states, feedback visibility views and public score summaries.
+- [x] Shared validation/build/responsive and keyboard verification completed.
+- [x] Person confirmed the visuals before API integration (2026-12-14).
+- [x] Authenticated/CSRF-protected rating API, own-participant persistence, permission-filtered reads and live UI wiring.
+- [x] Integration tests cover validation, Closed-only writes, both participant kinds, own-row isolation, editing, privacy, public opt-in, anonymity and preserved workflow state.
+
+Scope correction (2026-12-14): Reopen, appeal, and low-score appeal prompts are excluded from Feature 14. Existing workflow definitions remain deferred. Preview: `/ratings-preview.html` on the Vite dev server; fictional browser-local data only, no API calls or database writes. Public preview shows average score/count, never feedback/identities. Rating form uses the shared strict schema and a 2,000-character feedback cap. After visual confirmation, the complaint detail and public dashboard were connected to the rating APIs; the standalone preview remains isolated from production routes.
+
+UI verification (2026-12-14): all 97 shared tests pass, including five rating validation cases covering integer bounds, optional/trimmed feedback, the length limit, unknown identity/permission fields and native-radio parsing. Browser preview: 48 checks pass across participant/co-signer/Owner/assigned resolver/other reader/public views at 320/760/1440px; covers native radio arrow keys, validation focus, save focus, edit/cancel restoration, pending controls, failed-save draft retention/retry, optional feedback, Closed-only edits (including Rejected), loading/read-error/retry, public opt-in and average/count display, empty scores, and LTR/RTL fit. No browser exceptions or API requests. Desktop, mobile, Owner and public screenshots inspected. These initial checks used synthetic UI state. Visuals were confirmed before API integration; the subsequent live checks below cover server authorization and persistence.
+
+UI-stage checks: full shared/API/web production build and `git diff --check` pass; the existing web bundle warning above 500 KB remains. Preview URL returns HTTP 200. The standalone preview entry is absent from the production build and it does not replace the live complaint/public routes.
+
+
+Live integration (2026-12-14): after visual confirmation, added the authenticated/CSRF-protected own-participant rating endpoint and a separate ratings read model. Both participant kinds can submit/edit whole scores 1–5 and optional feedback while Closed, with no time window. A complaint row lock makes the status check and participant update safe against concurrent status changes. Equal retries retain the timestamp and do not duplicate analytics; changed ratings and score-only analytics commit together. Exceptions expose safe errors without logging feedback. No new database fields or migration were needed; the existing range constraint remains authoritative.
+
+The server returns individual submissions only to their author, the current Owner and current task assignees, with no participant identity fields. Former assignees with read-only access lose feedback access. Admin is denied before database access. Public queries aggregate average/count in one batched query for already opted-in cases, including no-ratings state; feedback and identity never enter public responses. Complaint detail uses the approved panel after Resolution; public cards use the approved score summary. Query invalidation refreshes detail/ratings/public views; late mutation responses are never inserted into an account's cache after an account switch. The legacy public test now preserves immutable timeline fixtures instead of attempting to delete them.
+
+Final verification: 99 shared tests and all 60 compiled API tests pass with zero skips, on a disposable PostgreSQL 16 container with all eight repository migrations. Refreshed the stale compiled Prisma client using the existing prepare:vercel script. Real browser → API → database verification passes 36 checks with five actual rating POST requests: lost response after a committed save and duplicate-safe retry, saved-value reload/edit/cancel, optional feedback, case switching, Closed-only controls, author/co-signer/Owner/assignee/read-only views, anonymous labels, public opt-in/aggregate-only payloads, and no overflow at 320/760/1440px plus RTL form fit. A delayed old-account save response released after SPA logout/login never appears in the co-signer view; a MutationObserver and current-session read verify this boundary. Direct database checks confirm exactly two participant ratings and unchanged complaint status, ownership, deadlines, tasks and identity grants. Zero browser runtime exceptions. Live desktop/mobile/Owner/public screenshots inspected. Build and diff checks pass with the existing >500 KB web bundle warning. Production data and deployment were not changed.
+
+Review: plan alignment PASS, system integrity PASS, and implemented flow readiness PASS. No blocking findings. Final web build passed after the account-switch cache change. Temporary API/frontend processes and the disposable PostgreSQL container were removed after verification; the original standalone preview server was preserved.
 
 ### Phase 6 — Administration
 
@@ -311,11 +329,11 @@ Feature 18 provider diagnostics follow-up (2026-11-30): Compared `gemini-3.7-fla
 | 2 | Submit and Track | 03–06 | 4 / 4 |
 | 3 | Resolver Workflow | 07–10 | 4 / 4 |
 | 4 | CCM, Merging and Anonymity | 11–13 | 3 / 3 |
-| 5 | Close-out: Feedback, Reopen and Appeal | 14 | 0 / 1 |
+| 5 | Close-out: Ratings and Feedback | 14 | 1 / 1 |
 | 6 | Administration | 15–16 | 2 / 2 |
 | 7 | Notifications, AI, Public View and Analytics | 17–20 | 3 / 4 |
 | 8 | Hardening | 21 | 0 / 1 |
-| **Total** | | | **18 / 21** |
+| **Total** | | | **19 / 21** |
 
 ---
 
@@ -326,7 +344,7 @@ Feature 18 provider diagnostics follow-up (2026-11-30): Compared `gemini-3.7-fla
 
 ## Open Assumptions (confirm with the person before or when the feature is reached)
 
-- **14** Any participant (complainer or co-signer) can rate, reopen, or appeal
+- **14 resolved 2026-12-14** Complainer and co-signers may rate/edit while Closed, without a time limit. Optional written feedback is visible to its author, current Owner and current assigned resolvers; opted-in public complaints show average score/count only. Reopen/appeal are excluded.
 - **15** "Vacant owner" tab lives on `/admin/components`
 - **18** AI disclosure acknowledgment is remembered in the browser. `AI_ASSIST_ENABLED` env switch exists so the workflow runs with AI off
 - **20** recharts for charts. "Recurring issues" uses merged duplicates and co-signers as a proxy. Resolvers/owners see their own components, CCM and Admin see all
@@ -335,6 +353,8 @@ Feature 18 provider diagnostics follow-up (2026-11-30): Compared `gemini-3.7-fla
 ---
 
 ## Decisions Made
+
+- **2026-12-14** — Feature 14 is ratings and optional written feedback only. Complainer/co-signers may edit their own submissions while Closed without a time limit. Feedback is read by author/current Owner/current assignees; opted-in public cases show average/count only. Reopen, appeal and low-rating prompts are excluded. Visuals confirmed before integration.
 
 - **2026-12-04** — Staff Custom priority uses whole days >= 0 plus hours 0–23, totaling at least 1 hour, from saving including weekends; durations above 30 days are allowed. It applies to Owner/CCM triage and direct/delegated reopen/appeal resumption. Student hints keep the four presets.
 [Log important decisions here so the agent doesn't re-debate them.]

@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { PriorityDeadlineRequest, ComplaintListQuery, ComplaintRemarkRequest, ComplaintTransitionRequest, DelegateComplaintRequest, ForwardComplaintRequest, ShareComplaintRequest } from "@cmp3/shared";
+import type { PriorityDeadlineRequest, ComplaintListQuery, ComplaintRemarkRequest, ComplaintTransitionRequest, DelegateComplaintRequest, ForwardComplaintRequest, ShareComplaintRequest, ComplaintRatingRequest } from "@cmp3/shared";
+import { getComplaintRatings, rateComplaint } from "../api/complaints";
+import { publicComplaintKeys } from "./public";
 import { addComplaintRemark, delegateComplaint, escalateComplaint, forwardComplaint, getAttachmentDownloadUrl, getComplaintDetail, getComplaintIdentity, getComplaints, getDashboardSummary, getOwnershipOptions, reassignComplaintTask, shareComplaint, transitionComplaint, getCcmQueue, getCcmMergeCandidates, getCcmRoutedMetadata, getOwnerMergeCandidates, setCcmPriority, mergeComplaint, getMergedComplaintSummary, setComplaintIdentityGrant } from "../api/complaints";
 
 export const complaintKeys = {
@@ -7,6 +9,7 @@ export const complaintKeys = {
   lists: () => [...complaintKeys.all, "list"] as const,
   list: (filters: ComplaintListQuery) => [...complaintKeys.lists(), filters] as const,
   detail: (trackingId: string) => [...complaintKeys.all, "detail", trackingId] as const,
+  ratings: (trackingId: string) => [...complaintKeys.all, "detail", trackingId, "ratings"] as const,
   identity: (trackingId: string) => [...complaintKeys.all, "identity", trackingId] as const,
   ownershipOptions: (trackingId: string) => [...complaintKeys.all, "ownership-options", trackingId] as const,
   dashboard: () => ["dashboard", "summary"] as const,
@@ -16,6 +19,25 @@ export const complaintKeys = {
   ccmRoutedMetadata: () => ["ccm", "routed-metadata"] as const,
   mergedSummary: (trackingId: string) => ["complaints", "merge-summary", trackingId] as const,
 };
+
+export function useComplaintRatings(trackingId: string) {
+  return useQuery({ queryKey: complaintKeys.ratings(trackingId), queryFn: ({ signal }) => getComplaintRatings(trackingId, signal), enabled: trackingId.length > 0 });
+}
+
+export function useRateComplaint(trackingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ComplaintRatingRequest) => rateComplaint(trackingId, input),
+    onSuccess: async () => {
+      // Refetch through the current session rather than inserting a potentially
+      // old account's mutation response after logout/login clears the cache.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: complaintKeys.detail(trackingId) }),
+        queryClient.invalidateQueries({ queryKey: publicComplaintKeys.all }),
+      ]);
+    },
+  });
+}
 
 export function useMergedComplaintSummary(trackingId: string) {
   return useQuery({ queryKey: complaintKeys.mergedSummary(trackingId), queryFn: ({ signal }) => getMergedComplaintSummary(trackingId, signal), enabled: trackingId.length > 0 });

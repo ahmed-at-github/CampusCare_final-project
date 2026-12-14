@@ -16,6 +16,7 @@ export const ALLOWED_ATTACHMENT_TYPES = [
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ] as const;
 export const RATING_RANGE = { min: 1, max: 5 } as const;
+export const RATING_FEEDBACK_LIMIT = 2000;
 export const APPEAL_WINDOW_DAYS = 14;
 
 export type TransitionRule = {

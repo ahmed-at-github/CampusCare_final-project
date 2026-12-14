@@ -339,32 +339,35 @@ Completes the anonymity flow after routing, forwards, escalations, and appeals.
 
 ---
 
-## Phase 5 — Close-out: Feedback, Reopen and Appeal
+## Phase 5 — Close-out: Ratings and Feedback
 
-### 14 Rating, Reopen and Appeal
+### 14 Ratings and Optional Written Feedback
 
-Builds and wires the student-side outcome flow.
+Scope confirmed 2026-12-14: ratings and optional written feedback only. Reopen, appeal, and low-score appeal prompts are excluded. Build and visually confirm the mock UI before adding API integration.
 
 **UI:**
 
-- Rating (1–5) and feedback form on a closed case, per participant. A rating of 1–2 shows the appeal prompt
-- Reopen and Appeal buttons with a 14-day countdown, disabled after the window
-- Result states: reopened (back with the closing owner), appealed (with the new owner role)
+- Required whole-number rating (1–5) and optional written feedback up to 2,000 characters, per complainer or co-signer on a Closed case
+- Saved and edit states; participants can update their own submission while Closed, with no time limit
+- Written feedback visible to its author, current Owner and currently assigned resolvers; no individual submissions for other participants/readers; existing anonymity protections preserved
+- Public cards show average score and rating count only for opted-in complaints; no written feedback or identities
+- Loading, empty, error, failed-save draft retention, pending, keyboard and phone states
 
 **Logic:**
 
-- `POST /api/complaints/:id/rate`: stored on the participant's own `complaint_participants` row, only when the case is `Closed`
-- `POST /api/complaints/:id/reopen`: within 14 days of `closed_at`, status `Reopened`, returned to the owner at the time of closing
-- `POST /api/complaints/:id/appeal`: within 14 days of `closed_at`, status `Appealed`, ownership to the next-higher component owner via the parent chain, or to the `is_appeals_reviewer` member at the top (409 if none is designated). Previous owner keeps Read only. Assignments cleared. Anonymous grant reset to `pending`
-- Complainer and co-signers can rate, reopen, or appeal **(Assumption: any participant)**
-- The next transition by the owner requires a priority (built in Feature 08)
+- `POST /api/v1/complaints/:trackingId/rate`: authenticated/CSRF-protected; own participant row only, guarded by Closed status; score, feedback and rated_at stored on `complaint_participants`
+- Shared strict validation; no client-supplied participant, author or permission fields
+- Permission-filtered individual reads and aggregate-only public reads; invalidate affected complaint/public queries after saving
+- Preserve statuses, ownership, tasks, identity grants and deadlines
 
-**Analytics events:** `complaint_rated`, `complaint_appealed`
+**Analytics events:** `complaint_rated` only; no feedback or identity properties
 
 **Done when:**
 
-- Tests cover: rating outside 1–5 rejected, reopen/appeal on day 14 allowed and day 15 rejected, previous owner Read-only after an appeal, appeal at the top goes to the appeals reviewer, rating lives on the participant row and never on `complaints`
-- A reopened case cannot move to `Assigned` or `In progress` without a priority
+- Validation covers whole scores 1–5, feedback optional/length bounds, and rejected unknown fields
+- Integration covers Closed-only writes, own-participant isolation, edits without a time limit, both participant kinds, feedback visibility, anonymity, public opt-in/aggregate-only responses, CSRF/auth, and unchanged workflow data
+- Rating lives on the participant row, never on `complaints`
+- Person confirms visuals before API wiring; relevant tests, build and responsive checks pass
 
 ---
 
@@ -536,7 +539,7 @@ Owner/CCM triage and Owner resumption after reopen/appeal support a fifth priori
 | 2         | Submit and Track                                  | 4        |
 | 3         | Resolver Workflow                                 | 4        |
 | 4         | CCM, Merging and Anonymity                        | 3        |
-| 5         | Close-out: Feedback, Reopen and Appeal            | 1        |
+| 5         | Close-out: Ratings and Feedback                  | 1        |
 | 6         | Administration                                    | 2        |
 | 7         | Notifications, AI, Public View and Analytics      | 4        |
 | 8         | Hardening                                         | 1        |

@@ -1,6 +1,10 @@
 import {
   type PriorityDeadlineRequest,
   attachmentConfirmResponseSchema,
+  complaintRatingsResponseSchema,
+  complaintRatingRequestSchema,
+  complaintRatingEntrySchema,
+  type ComplaintRatingRequest,
   attachmentUploadResponseSchema,
   componentResolversResponseSchema,
   attachmentDownloadResponseSchema,
@@ -39,11 +43,11 @@ import {
   selectableComponentsResponseSchema,
   type ComplaintCategory,
 } from "@cmp3/shared";
-import { getCsrfToken } from "./auth";
+import { ApiError, getCsrfToken } from "./auth";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "";
 
-type ApiEnvelope<T> = { data?: T; error?: { message?: string } };
+type ApiEnvelope<T> = { data?: T; error?: { message?: string; code?: string } };
 
 async function apiRequest<T>(path: string, init: RequestInit = {}, signal?: AbortSignal): Promise<T> {
   const response = await fetch(`${apiBaseUrl}/api/v1${path}`, {
@@ -56,8 +60,19 @@ async function apiRequest<T>(path: string, init: RequestInit = {}, signal?: Abor
     },
   });
   const payload = await response.json() as ApiEnvelope<T>;
-  if (!response.ok || payload.data === undefined) throw new Error(payload.error?.message ?? "The request could not be completed");
+  if (!response.ok || payload.data === undefined) throw new ApiError(payload.error?.message ?? "The request could not be completed", payload.error?.code ?? "REQUEST_FAILED", response.status);
   return payload.data;
+}
+
+export async function getComplaintRatings(trackingId: string, signal?: AbortSignal) {
+  return complaintRatingsResponseSchema.parse(await apiRequest<unknown>(`/complaints/${encodeURIComponent(trackingId)}/ratings`, {}, signal));
+}
+
+export async function rateComplaint(trackingId: string, input: ComplaintRatingRequest) {
+  const csrfToken = await getCsrfToken();
+  return complaintRatingEntrySchema.parse(await apiRequest<unknown>(`/complaints/${encodeURIComponent(trackingId)}/rate`, {
+    method: "POST", headers: { "X-CSRF-Token": csrfToken }, body: JSON.stringify(complaintRatingRequestSchema.parse(input)),
+  }));
 }
 
 export async function getDashboardSummary(signal?: AbortSignal) {

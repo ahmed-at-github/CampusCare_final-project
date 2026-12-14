@@ -100,13 +100,14 @@ Tracking a complaint happens through **My Complaints**: all users are logged in,
 7. Merging duplicates: the Owner merges within their component. CCM merges "Not sure" cases and cross-component duplicates. Merging a case flagged "Is this already raised?" adds its complainer as a co-signer of the surviving case.
 8. **Admin** does not resolve complaints. If a case's owner position is vacant (e.g. the owner left), Admin reassigns ownership to the correct component member. This is a metadata-only action recorded as a timeline event, and the case returns to `Triaged`
 
-### Flow 3: Results, Feedback, and Appeal (Student side)
+### Flow 3: Results, Ratings, and Feedback (Student side)
 
 1. Student sees on every case: current status and owner role (never a hidden queue), due date and overdue flag, full timeline with timestamps (including ownership changes), and the written resolution (what was decided, action to be taken, by when).
-2. On closing, the student gives a **rating (1–5) and feedback**.
-3. A rating of 1–2 is "low" and prompts the student with an option to appeal. Reopen and appeal are always student-initiated and must be made within **14 days** of closing.
-4. **Reopen** sets status `Reopened` and returns the case to the owner at the time of closing. **Appeal** sets status `Appealed` and moves ownership to the next-higher component owner in the hierarchy (e.g. Chairman → Dean). If the owner is already at the top, the appeals reviewer designated by Admin handles it. The previous owner keeps Read access only (same as an escalation). The appeals reviewer is a designation, not a separate role (see Fixed Definitions). The new owner then moves the case to `Assigned` or `In progress`.
-5. Aggregated, anonymized data feeds the department analytics (turn-around-time, recurring issues).
+2. While a case is `Closed`, each complainer and co-signer may submit and edit their own **rating (1–5) and optional written feedback**. There is no time limit while it remains Closed. Feedback is limited to 2,000 characters.
+3. Individual ratings and written feedback are visible to their author, the current Owner, and currently assigned resolvers. Other participants and other case readers cannot read another participant's submission. Existing anonymous identity protections remain in force.
+4. For complaints already opted into public visibility, the login-only public dashboard shows the average score and rating count only. It never shows individual feedback or author identities. Private complaints remain absent.
+5. Feature 14 scope was reduced to ratings and feedback on 2026-12-14. Reopen, appeal, and low-score appeal prompts are excluded from this delivery. Their existing future workflow definitions below remain deferred.
+6. Aggregated, anonymized data feeds the department analytics (turn-around-time, recurring issues).
 
 ---
 
@@ -131,7 +132,7 @@ Forward, escalate, and Admin ownership reassignment are **timeline events, not s
 
 The due date is computed from the moment staff save the priority. Custom is a staff-only fifth priority: whole days ≥ 0 plus hours 0–23, totaling at least 1 hour, including weekends. Durations above 30 days are allowed within the API’s supported date range. Owner and CCM triage, and Owner resumption after reopening or appeal (direct work or delegation), support Custom. Student priority hints retain Critical, High, Medium, and Low. Explicitly saving a priority or custom duration recomputes the deadline; resumption always starts a fresh deadline even when the priority label is unchanged. Timeline entries record the previous and new deadline. Routing and ownership transfers preserve the priority, custom duration, and deadline. A case is overdue when it is past its due date and not `Closed` or `Merged (duplicate)`.
 
-**Rating:** 1–5. A rating of 1–2 is "low" and prompts the appeal option.
+**Rating:** one whole-number score from 1–5 per participant, with optional written feedback up to 2,000 characters. Participants may submit or edit while the case is Closed, without a time limit. Low scores do not trigger an appeal prompt in the current Feature 14 scope.
 
 **Appeal window:** 14 days after closing (applies to both reopen and appeal).
 
@@ -402,7 +403,7 @@ complaint_viewed;           // { complaint_id, viewer_role }
 - "Not sure" complaints are routed by CCM to the right component, with a measurable reduction in re-routing over time.
 - When the complainer checks "Is this already raised?", the complaint is flagged as a merging complaint for the Owner (or CCM), and merged duplicates add their complainers as co-signers.
 - Median Turn-Around-Time is tracked per component and trending down. Overdue cases are flagged automatically, and due dates follow the priority table (Critical 24 hours, High 2 days, Medium 14 days, Low 30 days) or the validated staff-entered Custom duration.
-- Ratings are 1–5. A rating of 1–2 prompts the appeal option. Reopen and appeal are student-initiated and allowed only within 14 days of closing.
+- Ratings are whole numbers from 1–5, stored per participant and editable while Closed without a time limit. Written feedback is optional and limited to its author, current Owner and currently assigned resolvers. Public views show only an average score and rating count for opted-in complaints. Reopen, appeal and low-score prompts are deferred from Feature 14.
 - Attachments never exceed 5 files per complaint or 10 MB per file, only PDF/PNG/JPG/DOCX are accepted.
 - Admin can manage the directory and users but cannot read complaint content or anonymous identity, verified by automated access tests.
 - Every status, role, and priority in the system matches the Fixed Definitions in `packages/shared`.
