@@ -937,6 +937,56 @@ tbody tr:hover { background: var(--color-surface-secondary); }
 .complaint-filter-disclosure .complaint-filters { border: 0; padding-block: 16px 0; }
 .complaint-filter-disclosure[open] { flex-basis: 100%; }
 .clear-filters-button { flex-shrink: 0; min-width: 0; max-width: 100%; white-space: normal; }
+.public-dashboard-page { min-width: 0; }
+.public-privacy-chip, .public-opt-in-note { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); padding: 7px 10px; color: var(--color-text-secondary); font-size: 12px; }
+.public-privacy-notice { display: flex; align-items: flex-start; gap: 10px; margin-block-end: 16px; border: 1px solid var(--color-success-light); border-radius: 12px; background: var(--color-success-lightest); padding: 11px 13px; color: var(--color-success-foreground); }
+.public-privacy-icon { display: grid; height: 28px; width: 28px; flex: none; place-items: center; border-radius: 8px; background: var(--color-surface); }
+.public-privacy-notice strong { display: block; font-size: 13px; font-weight: 600; }
+.public-privacy-notice p { margin: 4px 0 0; color: var(--color-text-secondary); font-size: 12px; line-height: 1.55; }
+.public-complaints-panel { container-type: inline-size; }
+.public-panel-heading { flex-wrap: wrap; }
+.public-panel-heading > div { flex: 1 1 160px; min-width: 0; }
+.public-filter-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; border-top: 1px solid var(--color-border); padding-block: 10px 12px; }
+.public-filters { display: flex; flex: 1; flex-wrap: wrap; align-items: end; gap: 8px; }
+.public-filters label { display: grid; min-width: 0; gap: 3px; color: var(--color-text-muted); font-size: 10px; }
+.public-filters select { min-height: 34px; max-width: 230px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); padding: 0 8px; color: var(--color-text-dark); font: inherit; font-size: 11px; }
+.public-filters select:focus-visible { outline: 0; border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-light); }
+.public-clear-filters { min-width: 0; max-width: 100%; white-space: normal; }
+.public-card-list { display: flex; flex-direction: column; gap: 8px; }
+.public-complaint-card { min-width: 0; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); padding: 12px; }
+.public-card-topline { display: flex; min-width: 0; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.public-card-heading { min-width: 0; }
+.public-category-label { display: inline-flex; border-radius: 999px; background: var(--color-accent-muted); padding: 4px 8px; color: var(--color-accent-dark); font-size: 11px; font-weight: 600; }
+.public-card-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.public-card-heading h3 { margin: 0; color: var(--color-text-secondary); font-size: 12px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.public-category-label { padding: 3px 7px; font-size: 10px; }
+.public-description-preview { margin: 7px 0 0; border-inline-start: 2px solid var(--color-accent-light); padding-inline-start: 8px; color: var(--color-text-primary); font-size: 12px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.public-card-topline .status-badge { max-width: 48%; white-space: normal; text-align: start; }
+.public-card-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; margin: 10px 0 0; border-top: 1px solid var(--color-border); padding-top: 9px; }
+.public-card-facts > div { min-width: 0; }
+.public-card-facts dt { margin-block-end: 2px; color: var(--color-text-secondary); font-size: 10px; }
+.public-card-facts dd { display: flex; min-width: 0; align-items: center; flex-wrap: wrap; gap: 4px; margin: 0; color: var(--color-text-dark); font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
+.public-card-facts dd > svg { flex: none; color: var(--color-text-muted); }
+.public-card-facts .public-overdue { color: var(--color-error); }
+.public-card-facts .public-overdue span { border-radius: 999px; background: var(--color-warning); padding: 2px 6px; color: var(--color-warning-foreground); font-size: 10px; font-weight: 600; }
+.public-owner-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-block-start: 16px; border-top: 1px solid var(--color-border); padding-block-start: 12px; }
+.public-owner-actions > p { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--color-text-secondary); font-size: 11px; }
+.public-remove-button { display: inline-flex; min-width: 0; max-width: 100%; align-items: center; justify-content: center; gap: 7px; white-space: normal; font-size: 12px; }
+.public-remove-button svg { flex: none; }
+.public-empty { border-top: 1px solid var(--color-border); }
+.public-removal-backdrop { z-index: 30; }
+.public-removal-dialog { width: min(100%, 460px); }
+.public-removal-dialog .panel-heading { align-items: flex-start; padding: 0; }
+.public-removal-dialog .panel-heading > div { min-width: 0; }
+.public-removal-dialog .panel-heading h3 { margin: 0; color: var(--color-text-primary); font-size: 16px; font-weight: 600; }
+.public-removal-dialog .panel-heading p { margin: 5px 0 0; color: var(--color-text-muted); font-size: 12px; line-height: 1.5; }
+.public-removal-warning { display: flex; align-items: flex-start; gap: 9px; border-radius: 9px; background: var(--color-warning); padding: 11px; color: var(--color-warning-foreground); font-size: 12px; line-height: 1.5; }
+.public-removal-warning svg { flex: none; margin-block-start: 1px; }
+.public-removal-error { margin: 10px 0 0; color: var(--color-error); font-size: 12px; }
+.public-confirm-removal { background: var(--color-error); }
+.public-confirm-removal:hover { filter: brightness(.95); }
+.public-removal-dialog button:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--color-accent-light); }
+.public-card-topline .status-badge, .public-category-label { overflow-wrap: anywhere; }
 .complaint-list-page .complaint-pagination { padding-block-end: 16px; }
 .complaint-list-page .complaint-pagination > span { white-space: normal; text-align: center; }
 .complaint-mobile-cards { display: none; }
@@ -1024,6 +1074,21 @@ tbody tr:hover { background: var(--color-surface-secondary); }
   .complaint-list-heading .search-box { min-height: 40px; height: auto; }
   .complaint-list-heading .search-box input { min-width: 0; }
   .complaint-filter-disclosure .complaint-filters { align-items: stretch; }
+  .public-dashboard-page > .page-heading { align-items: flex-start; flex-direction: column; }
+  .public-privacy-chip { align-self: flex-start; }
+  .public-privacy-notice { padding: 9px 10px; }
+  .public-filters { width: 100%; max-width: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px; }
+  .public-filters label, .public-filters select { width: 100%; max-width: none; min-width: 0; }
+  .public-filters select { padding-inline: 5px; font-size: 10px; }
+  .public-clear-filters { min-height: 32px; padding: 6px 9px; font-size: 11px; }
+  .public-panel-heading { gap: 6px; }
+  .public-opt-in-note { padding: 5px 8px; font-size: 10px; }
+  .public-card-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 8px; }
+  .public-complaint-card { padding: 10px; }
+  .public-remove-button { width: 100%; }
+  .public-removal-dialog { max-height: calc(100dvh - 24px); overflow-y: auto; padding: 16px; }
+  .public-removal-dialog .ownership-dialog-footer { flex-direction: column-reverse; }
+  .public-removal-dialog .ownership-dialog-footer > button { width: 100%; }
   .detail-primary-actions .workflow-form-footer > button { width: 100%; }
   .case-detail-page .detail-facts .status-badge { white-space: normal; }
 }

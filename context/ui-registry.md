@@ -837,3 +837,23 @@ Last updated: 2026-12-04
 **Pattern notes:** Reuse this control in Owner triage, CCM triage and direct/delegated reopen/appeal resumption. Keep preset choices visible in the same dropdown; reveal Days/Hours only for Custom. Show a localized date/time preview and explain that the deadline starts when saved and includes weekends. Keep the actual saved due date visible separately in case metadata. Use shared validation for whole days >= 0, hours 0–23 and a total >= 1 hour; allow durations above 30 days within the supported date range. Switching from Custom to a preset omits custom duration from requests; switching back retains the current form draft. New case selection restores its persisted duration. Student hints use the four shared preset choices.
 
 **Observed typography variation:** Priority uses a child `<label>` and receives the standard 13px / 600 label style; Days and Hours use wrapping labels with `<span>` captions and inherit their surrounding text style. CCM captions receive its 12px / 600 span rule, and CCM selects use 13px while number inputs retain 14px. Ownership selects inherit dialog typography. These are existing rendered differences captured by imprint; no visual normalization was performed.
+
+### Feature 19 Public Dashboard and Owner Visibility Control
+
+File: `web/src/pages/PublicDashboardPage.tsx` and `web/src/styles.css`
+Last updated: 2026-12-14
+
+| Property | Class / pattern |
+| --- | --- |
+| Background | `var(--color-surface)` complaint cards and dialog; `var(--color-success-lightest)` privacy notice; `var(--color-accent-muted)` category label |
+| Border | `1px solid var(--color-border)` on cards, filters and dialog; `var(--color-success-light)` privacy notice border |
+| Border radius | Shared panel/dialog; 12px complaint cards; 8px filter controls; 9px warning; 999px status/category/privacy pills |
+| Text — primary | `var(--color-text-primary)` for bold complaint previews and dialog headings; `var(--color-text-dark)` for fact values |
+| Text — secondary | `var(--color-text-secondary)` for the lighter department heading and fact labels; `var(--color-text-muted)` for filter labels and dialog helper copy |
+| Typography | Department heading 12px / 500; complaint preview 12px / 700; fact labels 10px and values 11px; compact notice copy 12–13px |
+| Spacing | 8px vertical list gap; 12px desktop card padding and 10px phone padding; 8–10px fact grid gaps; 11–13px privacy notice padding |
+| Interactive states | Filters use accent border and `0 0 0 3px var(--color-accent-light)` focus ring; dialog buttons share the same focus ring; permanent removal uses semantic warning/error tokens |
+| Shadow | Shared `var(--shadow-card)` on cards and confirmation dialog |
+| Accent usage | Accent-muted category label and preview rule; semantic success privacy notice and warning permanent-removal notice |
+
+**Pattern notes:** Keep public complaints in a compact single vertical list. Give the complaint excerpt the strongest type emphasis; render the department name smaller, lighter, and in secondary text. Each card shows at most the first 25 description characters plus an ellipsis when truncated. Use three fact columns on wider screens and two on phones; put all three filters on one row at phone widths. Keep written resolutions, names, owner details, and named/anonymous markers hidden. Show the removal action only when the authenticated API grants the current Owner control. The confirmation dialog states that removal is permanent and offers Cancel and Remove permanently. Keep the filters and list API-backed, with explicit loading, error, retry, and empty states.

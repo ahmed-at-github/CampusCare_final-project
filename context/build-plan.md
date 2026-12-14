@@ -473,10 +473,11 @@ Builds the sanitized, login-only public view.
 **Logic:**
 
 - `GET /api/public/complaints`: login required, returns only `public_opt_in = true` complaints
-- A shared `PublicComplaintView` zod schema defines the only fields returned: category, component name, status, priority, dates, overdue flag, co-signer count, outcome and resolution text. The raw description is excluded **(Assumption: confirm before building)**. The response is built by parsing through that schema so unknown fields cannot leak
-- Replace the mocks with API calls
+- A shared strict `PublicComplaintView` zod schema limits the response to an internal complaint id for Owner actions, sanitized category, a preview of the first 25 characters of the description (append `…` when longer), component name, status, priority, dates, overdue flag, co-signer count, outcome and a server-derived `canRemovePublic` permission bit. Full description, resolution text, identity, anonymity and Owner fields are excluded
+- `POST /api/v1/complaints/:complaintId/public-visibility`: CSRF-protected; only the current Owner can change a currently public complaint to private. The change and `public_visibility_removed` timeline event are atomic; a database trigger prevents `public_opt_in` being turned back on
+- Replace the mocks with authenticated API calls and invalidate public reads after a successful removal
 
-**Done when:** tests prove no identity or owner user fields appear, an anonymous complaint is indistinguishable from a named one, opted-out complaints never appear, and a logged-out request is rejected.
+**Done when:** tests prove the description preview is limited to 25 characters plus an ellipsis when truncated, no full description or identity or owner user fields appear, an anonymous complaint is indistinguishable from a named one, opted-out complaints never appear, a logged-out request is rejected, only the current Owner can remove public visibility, and neither API nor database can re-enable it.
 
 ---
 

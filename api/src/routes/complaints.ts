@@ -22,6 +22,7 @@ import {
   componentResolversResponseSchema,
   MOCK_USER_ROLE,
   selectableComponentsResponseSchema,
+  publicVisibilityRemovedResponseSchema,
 } from "@cmp3/shared";
 import { requireAuthenticated, requireSystemRole } from "../middleware/auth.js";
 import { requireCsrfToken } from "../middleware/csrf.js";
@@ -29,6 +30,7 @@ import { AppError } from "../middleware/errors.js";
 import { confirmAttachmentUpload, requestAttachmentUpload } from "../services/attachments.js";
 import { getAttachmentDownload, getComplaintDetail, getComplaintIdentity, getDashboardSummary, getMergedComplaintSummary, listComplaints } from "../services/complaintReads.js";
 import { setIdentityGrant } from "../services/identityGrants.js";
+import { removeComplaintFromPublicView } from "../services/publicComplaints.js";
 import { getComponentResolvers, getSelectableComponents, submitComplaint } from "../services/submission.js";
 import { addComplaintRemark, applyComplaintTransition } from "../services/transitions.js";
 import { delegateComplaint, escalateComplaint, forwardComplaint, getOwnerMergeCandidates, getOwnershipOptions, mergeComplaint, reassignComplaintTask, shareComplaint } from "../services/ownership.js";
@@ -41,6 +43,7 @@ const attachmentParamsSchema = z.object({ id: z.string().uuid() }).strict();
 const resolverParamsSchema = z.object({ id: z.string().uuid() }).strict();
 const categoryQuerySchema = z.object({ category: complaintCategorySchema }).strict();
 const complaintParamsSchema = z.object({ trackingId: z.string().trim().min(1).max(40) }).strict();
+const publicVisibilityParamsSchema = z.object({ complaintId: z.string().uuid() }).strict();
 const complaintAttachmentParamsSchema = complaintParamsSchema.extend({ attachmentId: z.string().uuid() }).strict();
 const complaintTaskParamsSchema = complaintParamsSchema.extend({ taskId: z.string().uuid() }).strict();
 
@@ -136,6 +139,13 @@ complaintsRouter.get("/complaints/:trackingId", denyAdminComplaintContent, async
   const params = complaintParamsSchema.safeParse(request.params);
   if (!params.success) throw new AppError(400, "INVALID_COMPLAINT", "Invalid complaint");
   const data = complaintDetailResponseSchema.parse(await getComplaintDetail(authenticatedUser(request), params.data.trackingId));
+  response.json({ data });
+});
+
+complaintsRouter.post("/complaints/:complaintId/public-visibility", requireCsrfToken, async (request, response) => {
+  const params = publicVisibilityParamsSchema.safeParse(request.params);
+  if (!params.success) throw new AppError(400, "INVALID_COMPLAINT", "Invalid complaint");
+  const data = publicVisibilityRemovedResponseSchema.parse(await removeComplaintFromPublicView(authenticatedUser(request), params.data.complaintId));
   response.json({ data });
 });
 

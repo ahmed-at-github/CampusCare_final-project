@@ -108,6 +108,7 @@ enum TimelineEventType {
   resolved
   reopened
   appealed
+  public_visibility_removed
 
   @@map("timeline_event_type")
 }

@@ -2,11 +2,11 @@
 
 # Progress Tracker
 
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-14
 **Current phase:** Phase 7 — Notifications, AI, Public View and Analytics
-**Current feature:** Beta feedback — implemented and production migration verified; application deployment pending
-**Overall status:** Features 01–13 and 15–17 complete; Feature 14 remains in progress. Feature 07 preview route was removed during Feature 08.
-**Progress:** 16 / 21 features complete
+**Current feature:** Feature 20 Analytics — next. Beta feedback application deployment remains pending.
+**Overall status:** Features 01–13 and 15–19 complete; Feature 14 remains in progress. Feature 07 preview route was removed during Feature 08.
+**Progress:** 18 / 21 features complete
 
 ---
 
@@ -70,7 +70,10 @@ Delegation rework correction (2026-11-20): Owner rework now resets proposed task
 Resolver and role identity display (2026-11-20): Authorized complaint readers now receive Owner and Assigned Resolver names, component titles, and member roles in complaint lists, the case overview, ownership/task panels, and remarks. Complainer/co-signer names and student titles remain subject to the separate identity access check. Timeline events remain role-only. Workspace build passes; tests were not run.
 
 ## In Progress
-None.
+**Feature 14:** Remains in progress; see the Feature 14 checklist and notes below.
+
+## Completed This Session
+**Feature 19 Public Dashboard:** Implementation and UI confirmed. Replaced fixtures with a login-required sanitized API read, filters, server-derived Owner permission, and CSRF-protected permanent removal. Added strict shared response validation, a transactional role-only timeline event, and a database trigger that forbids re-enabling public visibility. The database-backed integration test now passes: it verifies the exact public response fields exclude participant and Owner user IDs, names, and emails; equivalent named and anonymous complaints have identical public representations; opted-out complaints are absent; and permanent removal cannot be reversed. API build and `git diff --check` pass.
 
 ## Up Next
 - [x] **01** Monorepo, Shared Package and App Shell — complete
@@ -97,7 +100,7 @@ Feature 06 — Done when:
 Implementation note (2026-11-19): Added server-derived complaint access, role-scoped dashboard/list/detail APIs, filters and pagination, sanitized timeline projections, a separate identity endpoint with transactional audit writes, and short-lived permission-checked attachment downloads. Connected dashboard, complaint list, and detail views through TanStack Query; query caches clear when the account changes. Added access, Admin-denial, identity-audit, and response privacy tests. `npm test` and `npm run build` pass.
 
 ## Blocked
-- [ ] **Feature 19 (Public Dashboard logic)** — **Blocked by:** confirmation that the raw description is excluded from `PublicComplaintView`. Ask before building.
+None.
 
 ---
 
@@ -276,8 +279,9 @@ Feature 18 provider recovery follow-up (2026-11-30): Increased the shared Gemini
 Feature 18 provider diagnostics follow-up (2026-11-30): Compared `gemini-3.7-flash` and `gemini-3.8-flash` with one live synthetic-text request each, SDK retries disabled for the comparison and a 30-second deadline. Both returned HTTP 503 (about 1.8s and 8.0s respectively), so the configured model was retained. The integration now reports its model and actual attempt count to the service through a local callback; success/failure logs include `model` and `attempt_count` without provider messages, prompts, or output. An already-aborted request starts no provider call. Provider availability remains unresolved; this change adds diagnosis, not an availability guarantee. API TypeScript build and all six compiled AI service tests pass. A separate SDK-fetch mock check verifies exhausted 503 retries (three calls), successful retry, no retry for 400, no call after abort, and the synthetic-text payload boundary. Diff check passes.
 
 **19 Public Dashboard** — UI + logic
-- [ ] Tests: no identity or owner user fields, anonymous indistinguishable from named, opted-out never appear, logged-out request rejected
-- [ ] Person confirmed the visuals
+- [x] Database-backed tests: no identity or owner user fields, anonymous indistinguishable from named, opted-out never appear
+- [x] Logged-out public dashboard request rejected
+- [x] Person confirmed the visuals
 
 **20 Analytics** — UI + logic
 - [ ] Numbers match a hand-calculated seed scenario
@@ -305,9 +309,9 @@ Feature 18 provider diagnostics follow-up (2026-11-30): Compared `gemini-3.7-fla
 | 4 | CCM, Merging and Anonymity | 11–13 | 3 / 3 |
 | 5 | Close-out: Feedback, Reopen and Appeal | 14 | 0 / 1 |
 | 6 | Administration | 15–16 | 2 / 2 |
-| 7 | Notifications, AI, Public View and Analytics | 17–20 | 1 / 4 |
+| 7 | Notifications, AI, Public View and Analytics | 17–20 | 3 / 4 |
 | 8 | Hardening | 21 | 0 / 1 |
-| **Total** | | | **16 / 21** |
+| **Total** | | | **18 / 21** |
 
 ---
 
@@ -321,7 +325,6 @@ Feature 18 provider diagnostics follow-up (2026-11-30): Compared `gemini-3.7-fla
 - **14** Any participant (complainer or co-signer) can rate, reopen, or appeal
 - **15** "Vacant owner" tab lives on `/admin/components`
 - **18** AI disclosure acknowledgment is remembered in the browser. `AI_ASSIST_ENABLED` env switch exists so the workflow runs with AI off
-- **19** Raw description is excluded from `PublicComplaintView` (**confirm before building**)
 - **20** recharts for charts. "Recurring issues" uses merged duplicates and co-signers as a proxy. Resolvers/owners see their own components, CCM and Admin see all
 - **21** Playwright for the end-to-end smoke test
 

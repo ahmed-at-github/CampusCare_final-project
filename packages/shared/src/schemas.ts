@@ -124,6 +124,36 @@ export const complaintListResponseSchema = z.object({
   total: z.number().int().nonnegative(),
 }).strict();
 
+export const publicComplaintQuerySchema = z.object({
+  category: complaintCategorySchema.optional(),
+  status: complaintStatusSchema.optional(),
+  component: z.string().trim().min(1).max(160).optional(),
+}).strict();
+export type PublicComplaintQuery = z.infer<typeof publicComplaintQuerySchema>;
+
+export const publicComplaintViewSchema = z.object({
+  id: userIdSchema,
+  category: complaintCategorySchema,
+  descriptionPreview: z.string().max(52).refine((value) => Array.from(value).length <= 26),
+  component: z.string().min(1).max(160),
+  status: complaintStatusSchema,
+  priority: prioritySchema.nullable(),
+  submittedAt: isoDateSchema,
+  updatedAt: isoDateSchema,
+  dueAt: isoDateSchema.nullable(),
+  overdue: z.boolean(),
+  coSignerCount: z.number().int().nonnegative(),
+  outcome: z.enum(["Resolved", "Rejected"]).nullable(),
+  canRemovePublic: z.boolean(),
+}).strict();
+
+export const publicComplaintsResponseSchema = z.object({
+  items: z.array(publicComplaintViewSchema),
+  components: z.array(z.string().min(1).max(160)),
+}).strict();
+export type PublicComplaintView = z.infer<typeof publicComplaintViewSchema>;
+export const publicVisibilityRemovedResponseSchema = z.object({ removed: z.literal(true) }).strict();
+
 export const transitionPayloadSchema = z.object({
   priority: prioritySchema.optional(),
   ...customDurationFields,
