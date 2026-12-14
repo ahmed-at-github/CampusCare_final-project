@@ -488,17 +488,24 @@ Builds the sanitized, login-only public view.
 
 Builds `/analytics` with aggregated, identity-free data.
 
+Completed 2026-12-14 after blueprint and visual confirmation. The authenticated route reads live aggregates from `GET /api/v1/analytics` with an optional component filter. `/analytics-preview.html` is a standalone dev entry for fictional role/state review; the normal `/analytics` route retains authentication and role guards.
+
 **UI:**
 
-- Median turn-around-time per component, with a monthly trend (recharts **(Assumption)**)
-- Recurring issues: components and categories with the most merged duplicates and co-signers **(Assumption: proxy, since there are no issue tags)**
-- Workload per component: open cases, overdue cases, average open age
-- Component filter. Resolvers and owners see their own components. CCM and Admin see all **(Assumption)**
+- Median turn-around per component and a pooled monthly trend using Recharts; include closed-case sample sizes and an accessible monthly data table
+- Turn-around includes both Resolved and Rejected closures, excludes merged duplicates, and uses the entire creation-to-closure interval. Monthly buckets use closure month in Asia/Dhaka, latest 12 months including the partial current month; gaps mean no closures
+- Recurring reports: separate merged-duplicate and co-signer counts, grouped by survivor's current component or submitted category, ordered by merged count then co-signers. Counts may overlap; they are a proxy rather than issue tags
+- Workload per component: open cases, overdue cases, average open age. Closed/Merged are terminal; no deadline means not overdue
+- Current `component_id` determines single attribution after forwarding or sharing. Shared tasks do not duplicate complaint totals across components
+- Component filter. Resolvers/Owners see current resolver membership components only, without hierarchy inheritance. CCM/Admin see all, including a separate unrouted CCM bucket
+- All-time component medians/recurrence, current workload, and explicit loading/error/retry/empty/unauthorized states with responsive tables and token-based styling
 
 **Logic:**
 
 - Aggregation queries in services over `complaints`, never exposing identity or case content, using `closed_at − created_at` for turn-around
 - Role-gated endpoint (resolvers, owners, CCM, Admin)
+- Derive component scope from fresh active account and membership reads before aggregation and filter-option queries; never return complaint content, written feedback, identity fields or case links
+- Avoid join multiplication of duplicate and participant counts; pooled medians use individual durations, not an average of component medians
 - Replace the mocks with API calls
 
 **Done when:** numbers match a hand-calculated seed scenario, and a resolver cannot see another component's data.

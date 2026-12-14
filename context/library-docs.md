@@ -22,6 +22,29 @@ The invariants in `architecture.md` apply to every library below. If a pattern h
 
 ---
 
+## Recharts (Feature 20)
+
+- Pinned `recharts@3.10.1` in `web`, with `react-is@19.3.1` matching the installed React runtime. Recharts was explicitly approved in the blueprint.
+- Current official docs retrieved through the Context7 CLI: `/recharts/recharts/v3.10.1` for responsive charts and accessibility, `/reactjs/react.dev` for lazy/Suspense.
+- The Analytics route is lazy-loaded outside render with a Suspense status fallback, keeping the chart dependency out of the initial application bundle.
+- Give `ResponsiveContainer` a definite-height parent with `min-inline-size: 0`, and use `minWidth={0}` with an initial size to avoid zero-width initialization.
+- Use project CSS variables for strokes, axis text, grid lines and tooltip surfaces. Disable chart animation; keep missing medians as `null` with `connectNulls={false}`.
+- Enable keyboard accessibility, provide a descriptive chart title, and keep the full monthly values and closure counts available in a native disclosure/table. Tooltips include month, median and sample size.
+- Chart geometry and month progression stay LTR inside mirrored layouts; surrounding controls, tables and content use logical properties.
+- Official references: https://github.com/recharts/recharts/blob/v3.10.1/storybook/stories/API/ResponsiveContainer.mdx and https://github.com/recharts/recharts/blob/v3.10.1/storybook/stories/API/Accessibility.mdx.
+
+---
+
+## Analytics data reads (Feature 20)
+
+- Current Context7 references: Prisma `/prisma/web/v6` (safe SQL composition and transaction isolation), TanStack Query `/tanstack/query` (AbortSignal and cached-data error behavior), PostgreSQL `/websites/postgresql/16` (ordered-set aggregates, FILTER and timezone-aware monthly buckets).
+- Compose trusted scope predicates with `Prisma.sql` and `Prisma.join`; bind values and UUID casts. Do not concatenate client-controlled SQL. Use Repeatable Read with a 10-second transaction timeout and 5-second max wait for one consistent directory/aggregate snapshot.
+- PostgreSQL `percentile_cont(0.5)` uses the underlying durations for pooled and component medians. Independently aggregate child relations before joining. Generate monthly buckets and left-join valid closures to preserve NULL gaps.
+- Query keys include user ID and component; forward the query AbortSignal to fetch. Refetch on mount/focus and every 60 seconds. Cached results can survive a refetch error, so the route explicitly hides figures and options during refetch and after errors, including 401/403.
+- Dedicated aggregate integration tests create and drop only their own generated local database, avoiding pollution from append-only fixtures in other suites. All verification uses disposable local databases.
+
+---
+
 ## Prisma
 
 **Check first:** Check AGENTS.md for an installed Prisma skill. If a Prisma MCP server is configured — use it. The skill/MCP will have the latest client and migration patterns.

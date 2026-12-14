@@ -3,10 +3,10 @@
 # Progress Tracker
 
 **Last updated:** 2026-12-14
-**Current phase:** Phase 7 — Notifications, AI, Public View and Analytics
-**Current feature:** Feature 20 Analytics — next. Beta feedback application deployment remains pending.
-**Overall status:** Features 01–19 complete. Feature 14 delivered ratings and optional written feedback only; reopen, appeal and low-score prompts remain deferred. Feature 07 preview route was removed during Feature 08.
-**Progress:** 19 / 21 features complete
+**Current phase:** Phase 7 complete — Phase 8 Hardening is next
+**Current feature:** Feature 20 Analytics complete. Feature 21 Hardening is next and has not started. Beta feedback application deployment remains pending.
+**Overall status:** Features 01–20 complete. Feature 14 delivered ratings and optional written feedback only; reopen, appeal and low-score prompts remain deferred. Feature 07 preview route was removed during Feature 08.
+**Progress:** 20 / 21 features complete
 
 ---
 
@@ -74,9 +74,11 @@ Delegation rework correction (2026-11-20): Owner rework now resets proposed task
 Resolver and role identity display (2026-11-20): Authorized complaint readers now receive Owner and Assigned Resolver names, component titles, and member roles in complaint lists, the case overview, ownership/task panels, and remarks. Complainer/co-signer names and student titles remain subject to the separate identity access check. Timeline events remain role-only. Workspace build passes; tests were not run.
 
 ## In Progress
-**Feature 14:** Complete within the confirmed ratings-only scope; see the Feature 14 checklist and notes below.
+None. Feature 20 is complete; Feature 21 is next when requested.
 
 ## Completed This Session
+**Feature 20 Analytics:** Person confirmed the UI and API integration is complete. `/analytics` now uses aggregate-only server reads with current membership authorization, strict shared contracts, account-scoped cancellable queries, and loading/error/retry/access states that hide cached figures and scope metadata. All-time component medians, pooled monthly medians, current workload and separate merged/co-signer recurrence counts match the approved calculations. Shared suite: 103 pass; full compiled API suite: 72 pass, zero skips; live browser → API → database: 24 checks pass. Production build and diff check pass. No production database changes or deployment.
+
 **Feature 19 Public Dashboard:** Implementation and UI confirmed. Replaced fixtures with a login-required sanitized API read, filters, server-derived Owner permission, and CSRF-protected permanent removal. Added strict shared response validation, a transactional role-only timeline event, and a database trigger that forbids re-enabling public visibility. The database-backed integration test now passes: it verifies the exact public response fields exclude participant and Owner user IDs, names, and emails; equivalent named and anonymous complaints have identical public representations; opted-out complaints are absent; and permanent removal cannot be reversed. API build and `git diff --check` pass.
 
 ## Up Next
@@ -94,6 +96,8 @@ Resolver and role identity display (2026-11-20): Authorized complaint readers no
 - [x] **12** CCM Queue and Merging — Logic — complete
 - [x] **13** Identity Reveal — Choose, Change and Reset — complete
 - [x] **17** Notifications and Overdue Detection — API-backed in-app center, atomic action notices, and local hourly overdue job complete. Email delivery, retries, and production scheduling deferred.
+- [x] **20** Analytics — complete; live aggregates and access/numeric acceptance verified
+- [ ] **21** Hardening and Final Audit — next; not started
 
 Feature 06 — Done when:
 - [x] Access policy tests cover Complainer, Viewer, Assigned Resolver, Owner, CCM, Admin, identity grant, and unrelated-user denial
@@ -306,9 +310,25 @@ Feature 18 provider diagnostics follow-up (2026-11-30): Compared `gemini-3.7-fla
 - [x] Person confirmed the visuals
 
 **20 Analytics** — UI + logic
-- [ ] Numbers match a hand-calculated seed scenario
-- [ ] A resolver cannot see another component's data
-- [ ] Person confirmed the visuals
+- [x] Blueprint confirmed: closure-month trend, Resolved/Rejected duration, current-component single attribution, current membership scope without hierarchy inheritance, CCM/Admin global scope, separate duplicate/co-signer proxies.
+- [x] Full mock dashboard with component filtering, summary cards, Recharts monthly medians and sample counts, component medians, workload, recurrence grouping, accessible monthly data and calculation disclosures.
+- [x] Loading/error/retry/empty/unauthorized states and existing role-gated route; the live container hides cached figures and scope metadata during refresh and after errors.
+- [x] Authenticated strict aggregate endpoint and safe SQL queries within one Repeatable Read snapshot; no migrations or complaint/event writes.
+- [x] API-backed component filter, account-scoped cancellable reads, and refetch on mount/focus/every 60 seconds.
+- [x] Full production build, final web build, and diff check; browser checks cover sample calculations, filters, keyboard, narrow widths, missing data and RTL.
+- [x] Numbers match a hand-calculated seed scenario
+- [x] A resolver cannot see another component's data
+- [x] Person confirmed the visuals before API integration (2026-12-14)
+
+UI-stage verification (2026-12-14): 65 standalone browser checks pass with fictional browser-local data, no API calls and no runtime exceptions. Covers all role previews, component filters and reset, category grouping, CSE's independently calculated 4 open / 1 overdue / 5-day average age / 6.75-day median over 30 closures (displayed 6.8), monthly closure sample counts, missing-month gaps, natural empty and no-open-case states, loading/error/retry, native radio/keyboard chart interaction, accessible mobile table semantics, expanded disclosures and text, LTR/RTL and no overflow at 320/560/760/1024/1440px. Checked 720px equivalent reflow; native browser 200% zoom and actual translated locales are not verified. Desktop/mobile screenshots inspected. A narrow-screen component-label width issue found during visual inspection was corrected before the final web build. The existing >500 KB initial web bundle warning remains; Analytics is split into its own ~396 KB JS chunk. Live acceptance was completed in the integration stage below.
+
+Final shell verification: 21 additional checks pass using intercepted synthetic authentication/unread-count responses, with no live backend or write requests. Admin/CCM/Owner/Assigned Resolver workspace layouts fit 320/760/1440px, the mobile label fix is confirmed, Student is redirected away and logged-out access returns to login. No runtime exceptions. Settled desktop and mobile workload/recurrence screenshots inspected; wait for SVG layout before capturing charts. The full production build and final web build pass, and both standalone preview HTML files are excluded from the production output. Test harnesses/results/screenshots are under `/tmp/cmp3-analytics-*`; the dev-only preview is available at `/analytics-preview.html` while Vite is running.
+
+Integration verification (2026-12-14): 103 shared tests and the entire compiled API suite (72 tests, zero skips) pass against disposable local PostgreSQL. The dedicated Analytics test contributes 12 passing checks, with hand-calculated A = 4 open / 1 overdue / 60-hour average age / 8-hour median over 4 closures, and global = 6 open / 3 overdue / 100-hour average age / pooled 10-hour median over 5 closures at a frozen snapshot. Covers strict deadline equality, no-deadline and reopened cases, Resolved/Rejected and historical closures, Dhaka month boundaries, 12-month gaps, forwarding/current-component attribution, shared task exclusion, and separate 2-merge/3-co-signer counts without multiplication. Role checks cover Owner, Resolver, multiple memberships, parent-only membership, former viewers, Student, CCM, Admin, disabled users and membership removal. Unknown/out-of-scope components share a 403; query extras/arrays are rejected; real storage failures expose a safe 503. Response allowlists and canary tests exclude case content, identities, feedback and case IDs, while Admin remains denied complaint content. Read-only checks preserve complaint/participant rows and event/audit/notification counts. The aggregate test creates and drops its own generated local database so other suites' append-only fixtures cannot change expected totals.
+
+Live browser verification: 24 checks pass with real UI login, local API and disposable database fixtures; no mocked analytics payloads or production resources. Verifies global/component/unrouted/empty data, exact median and recurrence values, Owner/Resolver/CCM access, Student redirect plus independent API denial, real pending states, simulated network loss and retry, delayed CCM response delivery after SPA logout/login, and membership revocation after cached data. Revocation removes figures and scope metadata. No complaint/event/audit/notification writes and zero runtime exceptions. Layout fits 320/760/1440px and RTL at 320px. Settled desktop and mobile screenshots inspected. Evidence: `/tmp/cmp3-analytics-live-results.json`, `/tmp/cmp3-analytics-live-*.png`, `/tmp/cmp3-analytics-full-api-results.txt`, `/tmp/cmp3-analytics-final-shared-results.txt`, `/tmp/cmp3-analytics-final-build.txt`. Temporary API/frontend servers and the disposable database container are removed after verification. No production changes or deployment. Native browser zoom and actual translated locales retain the UI-stage limitations above.
+
+Review: plan alignment PASS; system integrity PASS; feature readiness PASS, with no blocking findings. Imprinted live snapshot and access/error/cache-visibility patterns into `ui-registry.md`. Full production build and diff check pass. Analytics is lazy-loaded (~394 KB JS); the pre-existing >500 KB initial bundle warning remains for hardening.
 
 ### Phase 8 — Hardening
 
@@ -331,9 +351,9 @@ Feature 18 provider diagnostics follow-up (2026-11-30): Compared `gemini-3.7-fla
 | 4 | CCM, Merging and Anonymity | 11–13 | 3 / 3 |
 | 5 | Close-out: Ratings and Feedback | 14 | 1 / 1 |
 | 6 | Administration | 15–16 | 2 / 2 |
-| 7 | Notifications, AI, Public View and Analytics | 17–20 | 3 / 4 |
+| 7 | Notifications, AI, Public View and Analytics | 17–20 | 4 / 4 |
 | 8 | Hardening | 21 | 0 / 1 |
-| **Total** | | | **19 / 21** |
+| **Total** | | | **20 / 21** |
 
 ---
 
@@ -347,12 +367,14 @@ Feature 18 provider diagnostics follow-up (2026-11-30): Compared `gemini-3.7-fla
 - **14 resolved 2026-12-14** Complainer and co-signers may rate/edit while Closed, without a time limit. Optional written feedback is visible to its author, current Owner and current assigned resolvers; opted-in public complaints show average score/count only. Reopen/appeal are excluded.
 - **15** "Vacant owner" tab lives on `/admin/components`
 - **18** AI disclosure acknowledgment is remembered in the browser. `AI_ASSIST_ENABLED` env switch exists so the workflow runs with AI off
-- **20** recharts for charts. "Recurring issues" uses merged duplicates and co-signers as a proxy. Resolvers/owners see their own components, CCM and Admin see all
+- **20 resolved 2026-12-14** Recharts; separate merged-duplicate/co-signer proxies; current-component single attribution; active resolver memberships without hierarchy inheritance, CCM/Admin global; closure-month medians including Resolved/Rejected, latest 12 months in Asia/Dhaka; mock UI visual confirmation precedes API integration.
 - **21** Playwright for the end-to-end smoke test
 
 ---
 
 ## Decisions Made
+
+- **2026-12-14** — Feature 20 blueprint confirmed. Complaint counts belong once to the current component; shared tasks do not duplicate totals. Resolver/Owner analytics scope uses current resolver memberships with no parent/child inheritance; CCM/Admin see all and an unrouted bucket. Turn-around includes Resolved and Rejected closures, groups by closure month in Asia/Dhaka, shows sample counts and excludes merges. Latest 12-month trend includes a partial current month; all-time component/recurrence summaries and current workload. Recurrence shows overlapping merged/co-signer counts separately by survivor component/category. Build mock UI and obtain person visual confirmation before API integration.
 
 - **2026-12-14** — Feature 14 is ratings and optional written feedback only. Complainer/co-signers may edit their own submissions while Closed without a time limit. Feedback is read by author/current Owner/current assignees; opted-in public cases show average/count only. Reopen, appeal and low-rating prompts are excluded. Visuals confirmed before integration.
 

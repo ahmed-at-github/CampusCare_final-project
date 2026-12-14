@@ -275,6 +275,14 @@ Delete the attachment row (only after the object delete succeeds or returns not 
 
 ---
 
+## Feature 20 Analytics — implemented (2026-12-14)
+
+`/analytics` retains its login/role guards and lazy-loads its page and Recharts dependency. `AnalyticsPage` loads strict shared data from `GET /api/v1/analytics?component=<uuid|ccm>` through TanStack Query. The query key includes user ID and selected component; requests use an AbortSignal and no-store. Refresh on mount, focus and every 60 seconds. Hide cached figures and directory metadata while checking access, and after any failed refresh. Logout/account changes clear caches. A separate dev-only `/analytics-preview.html` entry retains fictional role/state controls without API calls; it is not a production build input.
+
+The authenticated endpoint follows route → `services/analyticsReads.ts` → `db/analytics.ts`. A Repeatable Read transaction derives active account/system role and current memberships afresh, then scopes directory options and SQL aggregates. Resolver/Owner access has no hierarchy inheritance; CCM/Admin have global access plus the `ccm` NULL-component bucket. Missing and out-of-scope component filters return the same 403. Strict shared schemas allowlist component names/IDs, counts, durations, monthly buckets and snapshot metadata. Analytics grants no complaint-content or identity access.
+
+Queries use current `complaints.component_id` for single attribution and valid closure durations for Closed cases of either outcome; reopened cases and merged records do not enter medians. Monthly buckets use closure month in Asia/Dhaka and generate all 12 months, retaining NULL medians for gaps. GROUPING SETS produce a pooled median from individual durations and per-component summaries. Merge and co-signer relations aggregate independently before joining survivors, avoiding multiplication. One snapshot timestamp controls workload, age and strict deadline comparisons. See `project-overview.md` for calculation semantics. No migrations, event writes or complaint mutations are introduced.
+
 ## Database Schema
 
 PostgreSQL via Prisma. All ids are `uuid`. All tables have `created_at`; mutable tables also have `updated_at`.

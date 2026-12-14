@@ -2,6 +2,27 @@
 
 Living document. Updated after every component is built. Read this before building any new component — match existing patterns exactly before inventing new ones.
 
+### Feature 20 Analytics Dashboard
+
+Files: `web/src/components/analytics/AnalyticsDashboard.tsx`, `TurnaroundTrend.tsx`, `ComponentTurnaround.tsx`, `WorkloadTable.tsx`, `RecurringIssues.tsx`, and `analytics.css`; route container `web/src/pages/AnalyticsPage.tsx`; standalone entry `web/analytics-preview.html` and `web/src/mocks/analyticsPreview.tsx`.
+Last updated: 2026-12-14
+
+| Property | Class / pattern |
+| --- | --- |
+| Background | Shared `.panel` and tooltip use `var(--color-surface)`; radio grouping uses `var(--color-surface-secondary)` with a white checked option |
+| Border | Shared token border on cards, selects and tooltip; tables use block-start row dividers; preview notice uses a 3px accent inline-start rule |
+| Border radius | Shared 16px panel; `var(--radius-md)` selects, grouping and tooltip; `var(--radius-sm)` radio options; full-radius median tracks |
+| Text — primary | Shared page heading; section headings 16px/600; component names and body/table values 14px/500; stat values 30px/600 with tabular numerals |
+| Text — secondary | `var(--color-text-secondary)` for 12px supporting text, chart ticks, captions and sample sizes; inputs use 16px text |
+| Spacing | 24px page/card-section rhythm, 16px stat-card gaps, shared 20px panel padding; 20px component-row and heading spacing; 14px/12px table cells |
+| Interactive states | Native component select and Clear filter; native grouping radios; native monthly-data/calculation disclosures; 2px accent-dark focus outlines with 3px offset, 2px for radios |
+| Shadow | Shared `var(--shadow-card)` for panels, tooltip and checked grouping option |
+| Accent usage | Accent-dark median line, selection and disclosure text; accent median bars; error overdue counts; success privacy label; info open-age icon |
+
+**Pattern notes:** Four summary cards lead into the monthly trend and all-time component medians, followed by workload and recurring indicators. Keep scope, snapshot and reporting periods explicit. Stat suffixes use 12px/400. Empty durations use an em dash; no closure month becomes a false zero. The chart has token-backed dashed horizontal grid lines, a 3px median line, 3px dots, no animation and no line across missing months. A keyboard tooltip includes month, duration and closed-case sample size; a monthly data table is available in a native disclosure. Horizontal median bars pair component names, days and sample counts, sorted by duration. Workload sorts overdue then open counts; recurrence grouping uses native radios, with separate merged-duplicate and co-signer columns sorted by merge count then co-signers. No case content or links appear.
+
+**Responsive and state notes:** Use component container queries and shrinking grid tracks. Tables become labeled rows when their container is narrow; monthly data stays a compact table. The chart keeps chronological geometry LTR in mirrored pages, while surrounding content uses logical properties. Loading/error states hide earlier figures; errors provide Retry. Natural empty components and no-open-case components have distinct absent-duration states. The standalone preview provides fictional role/state controls and starts globally as Admin; those controls are not part of the normal authenticated route or production HTML entry. Visuals confirmed 2026-12-14. The normal `/analytics` route uses validated API data and a live Snapshot label. During refresh and after errors, hide prior figures and component options. Permission failures use the existing centered lock state with Try again or Clear filter; no cached scope names remain visible. Account-scoped query keys and request cancellation prevent late responses from crossing accounts.
+
 ### Beta Feedback Modal
 
 Files: `web/src/components/shared/BetaFeedback.tsx`, `web/src/components/layout/AppFrame.tsx`, `web/src/styles.css`

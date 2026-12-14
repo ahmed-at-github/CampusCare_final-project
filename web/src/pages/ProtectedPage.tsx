@@ -1,5 +1,6 @@
 import { Bell, BookOpen, ChartNoAxesColumn, FilePlus2, FolderKanban, LockKeyhole, Settings, Users } from "lucide-react";
 import { Navigate, useLocation } from "react-router-dom";
+import { lazy, Suspense } from "react";
 import { MOCK_USER_ROLE, type MockUserRole } from "@cmp3/shared";
 import { ComplaintDetailPreview } from "../components/complaints/ComplaintDetailPreview";
 import { ComplaintPreview } from "../components/complaints/ComplaintPreview";
@@ -12,6 +13,8 @@ import { AdminUsersPage } from "./AdminUsersPage";
 import { AdminDataProvider } from "./adminData";
 import { NotificationsPage } from "./NotificationsPage";
 import { PublicDashboardPage } from "./PublicDashboardPage";
+
+const AnalyticsPage = lazy(() => import("./AnalyticsPage").then((module) => ({ default: module.AnalyticsPage })));
 
 const titles: Record<string, { title: string; description: string; icon: typeof LockKeyhole }> = {
   "/submit": { title: "Submit a complaint", description: "Tell us what happened. Your report will be handled with care.", icon: FilePlus2 },
@@ -34,7 +37,7 @@ const access: Record<string, MockUserRole[]> = {
   "/notifications": [MOCK_USER_ROLE.STUDENT, MOCK_USER_ROLE.ASSIGNED_RESOLVER, MOCK_USER_ROLE.OWNER, MOCK_USER_ROLE.CCM, MOCK_USER_ROLE.ADMIN],
 };
 
-export function ProtectedPage({ role }: { role: MockUserRole }) {
+export function ProtectedPage({ role, analyticsUserId }: { role: MockUserRole; analyticsUserId?: string }) {
   const { pathname } = useLocation();
   const route = pathname.startsWith("/complaints/") ? "/complaints" : pathname;
   if (!access[route]?.includes(role)) return <Navigate to="/dashboard" replace />;
@@ -45,6 +48,7 @@ export function ProtectedPage({ role }: { role: MockUserRole }) {
   if (pathname === "/submit") return <SubmitComplaintPage />;
   if (pathname === "/ccm/queue") return <CcmQueuePage />;
   if (pathname === "/public") return <PublicDashboardPage />;
+  if (pathname === "/analytics") return analyticsUserId ? <Suspense fallback={<main className="page-shell"><p role="status">Loading analytics…</p></main>}><AnalyticsPage key={analyticsUserId} userId={analyticsUserId} /></Suspense> : <Navigate to="/login" replace />;
   if (pathname === "/admin/components") return <AdminDataProvider><AdminComponentsPage /></AdminDataProvider>;
   if (pathname === "/admin/users") return <AdminDataProvider><AdminUsersPage /></AdminDataProvider>;
   if (pathname === "/notifications") return <NotificationsPage />;

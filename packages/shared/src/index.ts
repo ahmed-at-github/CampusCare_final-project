@@ -3,3 +3,4 @@ export * from "./rules.js";
 export * from "./schemas.js";
 export * from "./feedback.js";
 export * from "./ratings.js";
+export * from "./analytics.js";

@@ -42,7 +42,7 @@ function ApplicationRoutes({ user, onUserChange }: { user: AuthUser | null; onUs
       <Route path="/submit" element={<ProtectedPage role={user?.viewRole ?? MOCK_USER_ROLE.STUDENT} />} />
       <Route path="/ccm/queue" element={<ProtectedPage role={user?.viewRole ?? MOCK_USER_ROLE.STUDENT} />} />
       <Route path="/public" element={<ProtectedPage role={user?.viewRole ?? MOCK_USER_ROLE.STUDENT} />} />
-      <Route path="/analytics" element={<ProtectedPage role={user?.viewRole ?? MOCK_USER_ROLE.STUDENT} />} />
+      <Route path="/analytics" element={<ProtectedPage role={user?.viewRole ?? MOCK_USER_ROLE.STUDENT} analyticsUserId={user?.id} />} />
       <Route path="/admin/components" element={<ProtectedPage role={user?.viewRole ?? MOCK_USER_ROLE.STUDENT} />} />
       <Route path="/admin/users" element={<ProtectedPage role={user?.viewRole ?? MOCK_USER_ROLE.STUDENT} />} />
       <Route path="/notifications" element={<ProtectedPage role={user?.viewRole ?? MOCK_USER_ROLE.STUDENT} />} />

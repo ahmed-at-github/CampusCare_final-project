@@ -111,6 +111,19 @@ Tracking a complaint happens through **My Complaints**: all users are logged in,
 
 ---
 
+## Analytics (Feature 20 complete 2026-12-14)
+
+- `/analytics` shows aggregated, identity-free workload, turn-around and recurring-report indicators. The signed-in route uses the aggregate API; the separate dev preview uses fictional data.
+- Resolvers/Owners see only components where they currently hold resolver membership, with no inherited parent/child access. CCM/Admin see all components, including an Awaiting component routing bucket for cases without a current component. The API derives current scope before aggregation.
+- Each complaint counts once under its current `component_id`. Forwarding changes that attribution; shared tasks do not count the complaint again under their other components.
+- Turn-around is `closed_at − created_at`, including Resolved and Rejected closures, with the closed-case sample count. Merged duplicates are excluded. Overall medians use individual durations, never an average of component medians.
+- The monthly trend groups closures by calendar month in `Asia/Dhaka`, covering the latest 12 months including the partial current month. Months without closures have no median. Component medians and recurring counts use all available records; workload is a current snapshot.
+- Open workload excludes Closed and Merged cases. Overdue requires a passed due date. Average open age uses elapsed time since creation, including cases without deadlines.
+- Recurrence uses separate merged-duplicate and co-signer counts by the surviving complaint's current component and submitted category. These signals may overlap and are not added into a combined score or treated as issue tags.
+- Analytics returns no complaint content, written feedback, identity fields or case links. Admin's aggregate access does not grant case access.
+
+---
+
 ## Fixed Definitions
 
 Use these names, values, and limits everywhere (UI, API, database, tests). They live in `packages/shared` as the single source of truth.
