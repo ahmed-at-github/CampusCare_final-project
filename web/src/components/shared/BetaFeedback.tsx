@@ -70,6 +70,7 @@ function FeedbackDialog({ pagePath, userEmail, onClose }: FeedbackDialogProps): 
         <Button variant="ghost" aria-label="Close feedback" onClick={close} disabled={pending}><X size={18} aria-hidden="true" /></Button>
       </div>
       <p id="beta-feedback-description" className="beta-feedback-description">Found a problem or have an idea? Tell the development team.</p>
+      <a className="text-link" href="https://github.com/ahmed-at-github/CampusCare_final-project/issues" target="_blank" rel="noopener noreferrer">View GitHub issues (opens in new tab)</a>
       <input type="hidden" {...register("submissionId")} />
       <input type="hidden" {...register("pagePath")} />
       <div className="beta-feedback-field">

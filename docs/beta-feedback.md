@@ -2,6 +2,8 @@
 
 All signed-in roles can open **Beta feedback** in the workspace header. Select Bug, Improvement, or Other and enter a comment (1–5,000 characters after trimming). The form captures the pathname when opened; query strings and fragments are excluded. The API derives the email from the authenticated account. The disclosure explains that this feedback is identified even on an anonymous complaint page.
 
+The **View GitHub issues (opens in new tab)** link below the introduction opens the [repository issues page](https://github.com/ahmed-at-github/CampusCare_final-project/issues) in a separate tab, keeping the feedback draft open.
+
 ## Storage and API
 
 `POST /api/v1/feedback` requires an active authenticated session and CSRF token. Its strict shared schema accepts only `submissionId`, `category`, `comment`, and `pagePath`. Email, user ID, timestamps, and unknown fields in the payload are rejected. Page context is client-reported metadata, not evidence of authorization or a verified visit.

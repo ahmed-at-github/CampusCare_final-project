@@ -5,7 +5,7 @@ Living document. Updated after every component is built. Read this before buildi
 ### Beta Feedback Modal
 
 Files: `web/src/components/shared/BetaFeedback.tsx`, `web/src/components/layout/AppFrame.tsx`, `web/src/styles.css`
-Last updated: 2026-12-04
+Last updated: 2026-12-14
 
 | Property | Class / pattern |
 | --- | --- |
@@ -17,6 +17,9 @@ Last updated: 2026-12-04
 | Interactive state | Shared secondary trigger and primary action; 2px accent-dark focus outline with 3px offset inside dialog |
 | Shadow | `var(--shadow-card)` |
 | Accent usage | Accent-dark eyebrow and focus outline; shared primary button |
+| External link | Shared `.text-link` at 14px/600 with accent-dark text and accent hover; dialog focus outline applies to anchors |
+
+The GitHub issues link appears below the introduction, opens the repository issues page in a new tab with `noopener noreferrer`, and states the new-tab behavior in its visible label.
 
 **Pattern notes:** Use a native `dialog` opened with `showModal()` for focus containment and Escape dismissal. Opening focuses Category; closing restores trigger focus and body scrolling. Ignore queued cleanup close events when the dialog has already reopened in React Strict Mode. Capture pathname when opening and show account email with explicit identified-feedback disclosure. Below 760px, the trigger becomes an icon with its accessible name retained; on phones, context rows and footer actions stack. Page changes close the modal. Visuals confirmed 2026-12-04. The live form uses React Hook Form with the shared schema: invalid fields show linked inline errors and receive focus. Errors use `var(--color-error)` at 14px; pending uses the info foreground and a polite status. Send and close controls disable during sending. Failure preserves input; success closes the dialog and uses the shared success toast.
 

@@ -14,6 +14,10 @@
 
 ### Beta feedback — approved additional feature (2026-12-04)
 
+Update (2026-12-14): added a GitHub issues link below the modal introduction, opening `https://github.com/ahmed-at-github/CampusCare_final-project/issues` in a new tab with explicit visible wording and the shared text-link styling. Dialog keyboard focus styling now covers links.
+
+Validation: full production build and `git diff --check` pass; existing web bundle-size warning remains. Browser visual verification was not run for this link addition.
+
 - [x] Blueprint confirmed: all signed-in roles; top-right modal; Bug / Improvement / Other; required comment up to 5,000 characters; captured pathname without query/hash; session-derived email; PostgreSQL storage and private developer CSV export.
 - [x] Build the UI preview with category, comment, context, identified-feedback disclosure and keyboard-accessible native dialog.
 - [x] Person confirms the visuals before API/storage integration.
