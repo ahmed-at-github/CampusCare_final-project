@@ -769,6 +769,8 @@ Validation appears beside the affected control after the first submit attempt. R
 
 Feature 18 writing assistant uses the existing 17px padded side-rail card, token-backed accent icon, and three full-width action rows. The disclosure and suggestion states sit in a 10px rounded, bordered secondary-surface panel with 12px padding. Result actions use 8px rounded buttons; the first action uses the accent surface and foreground, while secondary actions use the base surface. Focus rings use the accent-light token. Rewrite results can be accepted, edited, or dismissed; missing-detail and anonymity guidance is advisory and dismissible. The panel stacks with the existing submit rail below 760px and becomes one column below 560px. Keep all guidance and suggested text as plain text. Feature 18 provider diagnostics follow-up (2026-11-30) changes only server metadata logging; the disclosure, suggestions, and unavailable state retain these visual patterns.
 
+Feature 18 model recovery (2026-12-15): The disclosure names Google Gemini 2.5 Flash. Its per-student acknowledgment key is version 2, so an earlier acknowledgment does not bypass the updated disclosure. Keep the existing panel layout and controls.
+
 ### Ownership and Task Controls
 
 File: `web/src/components/complaints/ComplaintOwnershipPreview.tsx` and ownership styles in `web/src/styles.css`

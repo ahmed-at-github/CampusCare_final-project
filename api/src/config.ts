@@ -18,7 +18,7 @@ const environmentSchema = z.object({
   AI_ASSIST_ENABLED: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
   GEMINI_DATA_SHARING_DISABLED: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
   GEMINI_API_KEY: z.string().trim().min(1).optional(),
-  GEMINI_MODEL: z.string().trim().min(1).default("gemini-3.8-flash"),
+  GEMINI_MODEL: z.string().trim().min(1).default("gemini-2.5-flash"),
 });
 
 const parsed = environmentSchema.safeParse(process.env);

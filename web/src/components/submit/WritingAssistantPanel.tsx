@@ -29,7 +29,7 @@ export function WritingAssistantPanel({ body, onApply }: { body: string; onApply
       .then(([user, status]) => {
         if (!active) return;
         setStudentId(user.id);
-        setAcknowledged(window.localStorage.getItem(`campuscare.aiDisclosure.v1.${user.id}`) === "accepted");
+        setAcknowledged(window.localStorage.getItem(`campuscare.aiDisclosure.v2.${user.id}`) === "accepted");
         setEnabled(status.enabled);
         if (!status.enabled) setState("unavailable");
       })
@@ -63,7 +63,7 @@ export function WritingAssistantPanel({ body, onApply }: { body: string; onApply
 
   function acceptDisclosure() {
     if (!studentId) return;
-    window.localStorage.setItem(`campuscare.aiDisclosure.v1.${studentId}`, "accepted");
+    window.localStorage.setItem(`campuscare.aiDisclosure.v2.${studentId}`, "accepted");
     setAcknowledged(true);
     void runFeature(feature);
   }
@@ -93,7 +93,7 @@ export function WritingAssistantPanel({ body, onApply }: { body: string; onApply
     {enabled === true && !body.trim() && <small className="assistant-disabled">Add complaint details to use the assistant.</small>}
     {state === "disclosure" && <div className="assistant-result assistant-disclosure" role="group" aria-label="AI service disclosure">
       <b>Before you use the assistant</b>
-      <p>Your complaint text will be sent to Google Gemini. It may contain details that identify you, even if you choose anonymous submission. The assistant is optional and will not submit or change your complaint.</p>
+      <p>Your complaint text will be sent to Google Gemini 2.5 Flash. It may contain details that identify you, even if you choose anonymous submission. The assistant is optional and will not submit or change your complaint.</p>
       <div className="assistant-result-actions"><button type="button" onClick={acceptDisclosure}>Continue</button><button type="button" onClick={() => setState("idle")}>Cancel</button></div>
     </div>}
     {state === "loading" && <div className="assistant-result" role="status">Preparing a {featureLabels[feature].toLowerCase()} suggestion…</div>}

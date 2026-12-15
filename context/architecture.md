@@ -613,7 +613,7 @@ All secrets are server-side only (`api`). None may be exposed to `web` or appear
 | `AWS_SECRET_ACCESS_KEY`| `integrations/storage.ts` | Neon credential (server-side only)
 | `NEON_BUCKET`       | `integrations/storage.ts`        | `complaint-attachments`                              |
 | `GEMINI_API_KEY`        | `integrations/gemini.ts`         | Gemini API key                                       |
-| `GEMINI_MODEL`          | `integrations/gemini.ts`         | Model id; defaults to `gemini-3.8-flash`             |
+| `GEMINI_MODEL`          | `integrations/gemini.ts`         | Model id; defaults to `gemini-2.5-flash`             |
 | `AI_ASSIST_ENABLED`     | `services/ai.ts`                 | Feature switch; defaults to `false`                  |
 | `GEMINI_DATA_SHARING_DISABLED` | API config | Must be `true` before enabling complaint text requests |
 | `RESEND_API_KEY`        | `integrations/email.ts`          | Resend API key                                       |

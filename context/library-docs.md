@@ -458,6 +458,7 @@ export async function generateSuggestion(args: {
 - Gemini is called only from `/api`, only through `integrations/gemini.ts`, only from `services/ai.ts`
 - `GEMINI_API_KEY` exists only in `/api` — never import it or the client from `/web` or `packages/shared`
 - Model id always comes from validated config (`GEMINI_MODEL`) — never hardcode it, never `process.env.GEMINI_MODEL!`
+- The default is `gemini-2.5-flash`. The first-use disclosure names Gemini 2.5 Flash; update its copy and acknowledgment version whenever the configured model changes.
 - Use a paid tier whose data-use terms do not allow training on content — never change tier or model without updating the first-use disclosure
 - Never use function calling — model output never triggers tool calls, database writes, or navigation
 
