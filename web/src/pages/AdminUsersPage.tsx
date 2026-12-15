@@ -40,7 +40,7 @@ export function AdminUsersPage() {
   async function saveUser() {
     const cleanName = name.trim(); const cleanEmail = email.trim().toLowerCase();
     if (!cleanName) return setError("Enter a name.");
-    if (!/^[^\s@]+@iiuc\.edu$/i.test(cleanEmail)) return setError("Use an institutional email ending in @iiuc.edu.");
+    if (!/^[^\s@]+@ugrad\.iiuc\.ac\.bd$/i.test(cleanEmail)) return setError("Use an institutional email ending in @ugrad.iiuc.ac.bd.");
     if (!editingId && !generatePassword && password.length < 12) return setError("Enter at least 12 characters or generate a password.");
     setError("");
     try {
@@ -68,7 +68,7 @@ export function AdminUsersPage() {
     </section>
     {editorOpen && <AdminDialog title={editingId ? "Edit user" : "Create user"} description="System roles and component memberships are managed separately." onClose={closeEditor} footer={<><Button variant="secondary" onClick={closeEditor}>Cancel</Button><Button onClick={saveUser} disabled={pending}>{editingId ? "Save changes" : "Create user"}</Button></>}>
       <AdminField label="Full name"><input value={name} onChange={(event) => setName(event.target.value)} placeholder="Full name" /></AdminField>
-      <AdminField label="Institutional email"><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@iiuc.edu" /></AdminField>
+      <AdminField label="Institutional email"><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@ugrad.iiuc.ac.bd" /></AdminField>
       <AdminField label="System role" hint="Resolver and Senior Resolver are component membership roles, managed in Components."><select value={role} onChange={(event) => setRole(event.target.value as SystemRole)}><option value={SYSTEM_ROLE.USER}>User</option><option value={SYSTEM_ROLE.CCM}>CCM</option><option value={SYSTEM_ROLE.ADMIN}>Admin</option></select></AdminField>
       <div className="admin-field-pair"><AdminField label="Department affiliation"><select value={departmentId} onChange={(event) => { const next = event.target.value; setDepartmentId(next); if (next) setFacultyId(data.components.find((item) => item.id === next)?.parentId ?? ""); }}><option value="">None</option>{academicComponents.filter((item) => item.parentId).map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select></AdminField><AdminField label="Faculty affiliation"><select value={facultyId} onChange={(event) => setFacultyId(event.target.value)}><option value="">None</option>{facultyComponents.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select></AdminField></div>
       {!editingId && <><label className="admin-check"><input type="checkbox" checked={generatePassword} onChange={(event) => setGeneratePassword(event.target.checked)} /><span>Generate a password</span></label>{!generatePassword && <AdminField label="Initial password" hint="At least 12 characters. This is shown only while creating the account."><input type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} /></AdminField>}</>}

@@ -28,6 +28,7 @@ A university Grievance Management System where logged-in students submit complai
 ```
 /                      → Landing page: what the system is, how it works, "Log in to submit or track a complaint" CTA
 /login                 → Login for everyone: students, resolvers, CCM, admins (login is required to submit or track)
+/signup                → Public student sign-up using an institutional student email, name, and password; account stays inactive until Admin activation
 /submit                → Complaint form: category (Academic / Administration / Not sure), component selector (validated against the student's affiliation), details, attachments, named/anonymous choice with identity-visibility explanation, "Allow on public dashboard" opt-in checkbox (default off), "Is this already raised?" checkbox (complainer checks/unchecks it; checked = flagged as a merging complaint for the Owner), and an optional AI assistant panel for writing clarity
 /dashboard             → Role-based home: student sees own cases; resolver sees assigned cases; owner sees owned cases; CCM sees triage queue; admin sees system overview
 /complaints            → List with filters (status, priority, component, overdue)
@@ -44,7 +45,7 @@ A university Grievance Management System where logged-in students submit complai
 
 ## Navigation
 
-**Top navbar (public):** Home · Login
+**Top navbar (public):** Home · Login. Students can open sign-up from the login page.
 
 **Sidebar (after login, items shown by role):**
 
@@ -60,6 +61,10 @@ A university Grievance Management System where logged-in students submit complai
 Tracking a complaint happens through **My Complaints**: all users are logged in, so no separate tracking page or token is needed.
 
 ---
+
+## Account registration
+
+Students register with name, password and an email matching `c` followed by six digits at `@ugrad.iiuc.ac.bd`. New self-registered accounts are inactive. Each new registration sends an in-app notification to every active Admin, linking to Users & access for activation. Duplicate signup attempts do not send another notice. The signup completion message asks the student to wait for an Admin to activate the account from Users & access. Email verification is skipped. All account roles use `@ugrad.iiuc.ac.bd`; this source/configuration change does not rewrite existing database emails.
 
 ## Core User Flow
 

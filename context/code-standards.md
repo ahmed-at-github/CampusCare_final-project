@@ -139,17 +139,19 @@ The AI agent on this project operates as a senior engineer. This means:
 ## Authentication and Sessions (Passport.js)
 
 - The API is the sole authority on identity and access. Authenticate first on every protected route, then authorize against the specific resource.
-- **Prefer server-side sessions in `httpOnly` cookies** for this same-origin web app **(Assumption, pending the Session vs JWT decision in `architecture.md`)**.
+- Use server-side sessions in `httpOnly` cookies for this same-origin web app, as recorded in `architecture.md`.
   - Use a persistent session store (PostgreSQL or Redis), never the in-memory default.
   - Regenerate the session ID on login and on privilege change. Destroy it server-side on logout.
   - Set an idle timeout and an absolute timeout.
-- If JWT is chosen instead: short-lived access tokens, rotating refresh tokens stored server-side so they can be revoked, algorithm pinned on verification, signing secret from the validated config, and tokens delivered in `httpOnly` cookies, never in `localStorage`.
+- JWT is not used by this application.
 - Institutional email login:
   - Prefer the institution's OIDC single sign-on if available **(Assumption)**. If login is by email code or link, tokens are single-use, short-lived, stored hashed, and rate limited.
   - If passwords are used, hash with `argon2id` (or `bcrypt` with cost 12 or more), enforce a sensible minimum length, and never log or return them.
   - Restrict sign-in to the institutional email domain allowlist and normalize email case before comparison.
+- Public student self-sign-up accepts only `c` plus six digits at `ugrad.iiuc.ac.bd`; the server assigns the base `user` role with `is_active = false` and does not accept affiliations or activation flags. Only an active Admin can activate the account through the application. Email verification is intentionally skipped. Store no password outside its Argon2id hash and use a generic response for duplicate addresses.
+- All roles use the institutional domain `ugrad.iiuc.ac.bd`; the domain policy does not rewrite existing database emails.
 - Check `users.is_active` on every authenticated request, so deactivation takes effect immediately.
-- Login errors are generic ("invalid credentials"). Never reveal whether an email exists. Rate limit by IP and by account, with backoff.
+- Unknown emails and incorrect passwords return the same generic login error. Only after verifying the correct password may login return `403 ACCOUNT_INACTIVE` explaining that Admin activation is required; do not create an authenticated session. Rate limit by IP and by account, with backoff.
 - Role guards in middleware are coarse (system role only). Per-complaint permission always goes through `resolveComplaintAccess` in the service.
 - Never trust a role, user ID, or ownership value from the request. Derive them from the session.
 - Do not put identity or role data into JWT claims or cookies beyond what is needed to look the user up.

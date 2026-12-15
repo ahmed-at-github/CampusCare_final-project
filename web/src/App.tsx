@@ -7,6 +7,7 @@ import { AppFrame } from "./components/layout/AppFrame";
 import { ToastProvider } from "./components/shared/ToastProvider";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
+import { SignupPage } from "./pages/SignupPage";
 import { ProtectedPage } from "./pages/ProtectedPage";
 
 function ProtectedLayout({ user, onUserChange }: { user: AuthUser | null; onUserChange: (user: AuthUser | null) => void }) {
@@ -34,6 +35,7 @@ function ApplicationRoutes({ user, onUserChange }: { user: AuthUser | null; onUs
   return <Routes>
     <Route path="/" element={<LandingPage />} />
     <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <LoginPage onLogin={onUserChange} />} />
+    <Route path="/signup" element={user ? <Navigate to="/dashboard" replace /> : <SignupPage />} />
     <Route element={<ProtectedLayout user={user} onUserChange={onUserChange} />}>
       <Route path="/dashboard" element={<ProtectedPage role={user?.viewRole ?? MOCK_USER_ROLE.STUDENT} />} />
       <Route path="/complaints" element={<ProtectedPage role={user?.viewRole ?? MOCK_USER_ROLE.STUDENT} />} />

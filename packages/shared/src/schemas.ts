@@ -336,6 +336,7 @@ export const notificationTypeSchema = z.enum([
   "complaint_merged_duplicate",
   "complaint_duplicate_merged",
   "complaint_overdue",
+  "student_account_pending_activation",
 ]);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
@@ -504,5 +505,14 @@ export const loginRequestSchema = z.object({
   password: z.string().min(1).max(256),
 }).strict();
 
+export const studentRegistrationRequestSchema = z.object({
+  name: z.string().trim().min(1).max(160),
+  email: z.string().trim().regex(/^c[0-9]{6}@ugrad\.iiuc\.ac\.bd$/, "Use your student email, such as c231222@ugrad.iiuc.ac.bd"),
+  password: z.string().min(12, "Use a password with at least 12 characters").max(256),
+}).strict();
+
+export const studentRegistrationResponseSchema = z.object({ ok: z.literal(true) }).strict();
+
 export type AuthUser = z.infer<typeof authUserSchema>;
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
+export type StudentRegistrationRequest = z.infer<typeof studentRegistrationRequestSchema>;

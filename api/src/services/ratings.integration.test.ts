@@ -43,7 +43,7 @@ test("ratings: HTTP, persistence, participant isolation, private feedback, publi
     const layer = await prisma.layer.create({ data: { name: `Ratings ${nonce}` } });
     const component = await prisma.component.create({ data: { layerId: layer.id, name: `Ratings ${nonce}`, rankLevel: 1 } });
     for (const key of ["student", "cosigner", "owner", "resolver", "second-resolver", "viewer", "previous-owner", "identity-resolver", "outsider", "ccm", "admin"]) {
-      actors[key] = await prisma.user.create({ data: { name: `Ratings ${key}`, email: `ratings-${key}-${nonce}@iiuc.edu`, passwordHash, systemRole: key === "ccm" ? "ccm" : key === "admin" ? "admin" : "user" } });
+      actors[key] = await prisma.user.create({ data: { name: `Ratings ${key}`, email: `ratings-${key}-${nonce}@ugrad.iiuc.ac.bd`, passwordHash, systemRole: key === "ccm" ? "ccm" : key === "admin" ? "admin" : "user" } });
       if (["owner", "resolver", "second-resolver", "identity-resolver"].includes(key)) await prisma.componentMember.create({ data: { componentId: component.id, userId: actors[key]!.id, memberRole: key === "owner" ? "senior_resolver" : "resolver", title: key } });
       const session = await findSessionUserById(actors[key]!.id);
       assert.ok(session);

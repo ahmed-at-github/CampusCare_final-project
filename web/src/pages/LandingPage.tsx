@@ -21,6 +21,7 @@ export function LandingPage() {
         <div className="public-links">
           <Link to="/">Home</Link>
           <Link to="/login">Login</Link>
+          <Link to="/signup">Student sign up</Link>
         </div>
       </nav>
       <main className="landing-main">

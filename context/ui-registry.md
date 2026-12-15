@@ -2,6 +2,22 @@
 
 Living document. Updated after every component is built. Read this before building any new component — match existing patterns exactly before inventing new ones.
 
+### Student Sign-up Page
+
+File: `web/src/pages/SignupPage.tsx`; shared login surface styles in `web/src/styles.css`
+Last updated: 2026-12-15
+
+| Property | Class / pattern |
+| --- | --- |
+| Background | Shared `.login-page`; `.login-card` and `.login-side` surfaces |
+| Border and radius | Shared token border and `.login-card` 18px radius; inputs use existing 7px login radius |
+| Text | Existing login hierarchy: 24px/600 form heading, 14px body/labels, 12px helper text |
+| Spacing | Reuse login-card two-column layout, 44px desktop form padding, 30px tablet, 24px phone; signup card uses 34px vertical form padding |
+| Interactive states | Native required/type/pattern/minLength/maxLength validation; labeled fields; linked helper descriptions; `role=alert` errors and `role=status` success; visible focus outline on links |
+| Accent usage | Existing semantic tokens for focus, errors and success; no raw color values |
+
+**Pattern notes:** Sign-up is student-only, linked from the login page. Fields are full name, exact lowercase student email format, and password. The API is authoritative; the client schema mirrors it. After a generic success response, explain that an available address was registered and the student must wait for an Admin to activate the account before logging in. Keep a login link for previously active accounts. Do not disclose whether an address already existed. No email verification, automatic login, department/faculty assignment, role selection, or self-activation. Admin user email validation and placeholders use `@ugrad.iiuc.ac.bd` for every role.
+
 ### Feature 20 Analytics Dashboard
 
 Files: `web/src/components/analytics/AnalyticsDashboard.tsx`, `TurnaroundTrend.tsx`, `ComponentTurnaround.tsx`, `WorkloadTable.tsx`, `RecurringIssues.tsx`, and `analytics.css`; route container `web/src/pages/AnalyticsPage.tsx`; standalone entry `web/analytics-preview.html` and `web/src/mocks/analyticsPreview.tsx`.
@@ -238,7 +254,7 @@ Last updated: 2026-11-20
 ### Login Card
 
 File: `web/src/pages/LoginPage.tsx` and login styles in `web/src/styles.css`
-Last updated: 2026-11-18
+Last updated: 2026-12-15
 
 | Property         | Class / pattern |
 | ---------------- | --- |
@@ -253,7 +269,7 @@ Last updated: 2026-11-18
 | Accent usage     | Token-backed accent for lock icon, eyebrow marker, focused inputs, and primary action |
 
 **Pattern notes:**
-The left panel uses a muted accent gradient and lock tile for service/privacy copy; the right panel contains the university email/password form. Authentication errors appear inline above the submit action. The submit button spans the form width and shows a disabled wait state while signing in. Preserve labels, focus visibility, the project's 16/14/12px typography hierarchy, and the shared Button component; all colors use theme tokens.
+The left panel uses a muted accent gradient and lock tile for service/privacy copy; the right panel contains the university email/password form. Authentication errors appear inline above the submit action with `role="alert"`. With correct credentials for an inactive account, show “Your account is inactive. Please wait for an Admin to activate it.” Unknown emails and incorrect passwords use the generic credentials error. The submit button spans the form width and shows a disabled wait state while signing in. Preserve labels, focus visibility, the project's 16/14/12px typography hierarchy, and the shared Button component; all colors use theme tokens.
 
 ### Landing Navbar
 
@@ -798,7 +814,7 @@ Last updated: 2026-11-22
 ### Feature 17 Notifications
 
 File: `web/src/pages/NotificationsPage.tsx` and notification styles in `web/src/styles.css`
-Last updated: 2026-11-30
+Last updated: 2026-12-15
 
 | Property | Class / pattern |
 | --- | --- |
@@ -812,7 +828,7 @@ Last updated: 2026-11-30
 | Shadow | Shared `var(--shadow-card)` on panel and active filter |
 | Accent usage | Accent identifies unread state; info, error, and accent tokens distinguish identity, overdue, and merge notice icons |
 
-**Pattern notes:** Each row shows a status-only title and detail, tracking ID link, optional status chip, timestamp, and a read action when unread. All/Unread filters and Mark all as read update the API-backed list and unread badge. Loading, request errors, and empty results use a centered state within the panel body; request errors use `role="alert"`. At narrow widths, filters become equal-width controls and notification metadata wraps. Case links use the normal case route so current access is checked. Notification content excludes complaint descriptions, participant names, and identity details.
+**Pattern notes:** Each row shows a status-only title and detail, tracking ID link, optional status chip, timestamp, and a read action when unread. All/Unread filters and Mark all as read update the API-backed list and unread badge. Loading, request errors, and empty results use a centered state within the panel body; request errors use `role="alert"`. At narrow widths, filters become equal-width controls and notification metadata wraps. Case links use the normal case route so current access is checked. Notification content excludes complaint descriptions, participant names, and identity details. Account activation notices reuse the identity/user icon and the existing row styling, show “New account awaiting activation”, and offer an “Open users” link to `/admin/users`. They contain no names, emails, password data or complaint link. The page introduction, empty state and privacy note cover both account and case updates. Existing read actions and unread badges apply. Synthetic browser checks at 320px and 1440px confirm the account notice, mark-read action and Users & access navigation, with no horizontal overflow or browser exceptions; screenshots inspected 2026-12-15.
 
 ### Identity Reveal Choice
 

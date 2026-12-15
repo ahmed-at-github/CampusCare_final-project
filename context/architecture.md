@@ -22,7 +22,7 @@ Domain terms (statuses, roles, priorities, limits) are defined in `project-overv
 | Backend        | Express (Node.js)                    | REST API. Enforces all RBAC and identity-visibility checks           |
 | Database       | PostgreSQL                           | Primary data store                                                   |
 | ORM            | Prisma                               | Typed DB access and migrations                                       |
-| Auth           | Passport.js (JWT or session)         | Institutional email login for all users                              |
+| Auth           | Passport.js local strategy + server-side session | Institutional email login for all users; student self-sign-up uses the approved student email pattern |
 | File storage   | Neon Object Storage                     | Complaint attachments. Private bucket, presigned URLs                |
 | AI             | Google Gemini (`@google/genai`)      | Complaint-body writing assistance. Optional CCM routing hints later  |
 | Email          | Resend                               | Notification emails. Optional SMS/push provider later                |
@@ -582,10 +582,15 @@ Neon Object Storage, accessed from the API with a server-side S3 credential. It 
 
 ## Authentication
 
-- Provider: Express-based JWT or session auth with Passport.js
-- Methods: institutional email login for all users (students, resolvers, CCM, admins). Affiliation data (department, faculty) is loaded into the user profile
-- Protected routes: everything except `/` and `/login`. This includes `/submit`, `/dashboard`, `/complaints`, `/complaints/[id]`, `/ccm/queue`, `/public`, `/analytics`, `/admin/*`, `/notifications`
-- Public routes: `/` (landing) and `/login` only. No logged-out access of any kind, including the public dashboard. No token-only anonymous access
+- Provider: Passport local strategy with server-side PostgreSQL sessions in `httpOnly`, `SameSite=Lax` cookies; session IDs rotate on login, with 30-minute idle and 12-hour absolute expiry
+- Methods: institutional email/password login for students, resolvers, CCM, and admins. Student self-sign-up is restricted to lowercase addresses matching `^c[0-9]{6}@ugrad\.iiuc\.ac\.bd$`; the server creates only a base `user` account and never accepts a role or affiliation from the client
+- Student self-sign-up creates an inactive account pending activation by an active Admin, as approved 2026-12-15. Email verification is skipped. Names are trimmed, passwords are hashed with Argon2id, and duplicate-email responses are generic. New accounts have no department/faculty affiliation until Admin assigns it. Existing database accounts are not modified by this policy change
+- Login returns `403 ACCOUNT_INACTIVE` only after verifying an inactive account's password, with the message “Your account is inactive. Please wait for an Admin to activate it.” The existing login alert displays it without creating an authenticated session. Unknown emails and incorrect passwords retain the generic credentials error
+- Protected routes: everything except `/`, `/login`, and `/signup`. This includes `/submit`, `/dashboard`, `/complaints`, `/complaints/[id]`, `/ccm/queue`, `/public`, `/analytics`, `/admin/*`, `/notifications`
+- Public routes: `/` (landing), `/login`, and `/signup`. No logged-out access of any kind to complaint or public-dashboard data; no token-only anonymous access
+- The institutional domain for all roles is `ugrad.iiuc.ac.bd`; stale domain environment overrides cannot add other domains. This changes code/configuration only; existing database emails are not rewritten. Only the existing Admin-only user update endpoint can activate an account through the application. Signup never accepts activation flags and login rejects inactive accounts
+- Registration inserts the inactive account and one `student_account_pending_activation` in-app notification for each active Admin in one 10-second transaction. Notification writes failing roll back account creation. Duplicate addresses produce no notices. These notices have `complaint_id = NULL` and contain no student identity; their UI links to `/admin/users`, where current Admin access is checked. Notices remain in recipient history after activation. With no active Admin, registration still succeeds and the inactive account awaits later review. The existing nullable complaint reference and string type need no migration
+- `POST /api/v1/auth/register` is CSRF-protected and rate-limited by IP and normalized email. It accepts only name, the exact student email pattern, and a 12–256 character password. It returns the same success shape whether the unique address was created or already existed
 - Role-gated routes:
   - `/ccm/queue`: CCM members only
   - `/admin/components`, `/admin/users`: Admin only

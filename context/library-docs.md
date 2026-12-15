@@ -83,6 +83,8 @@ export async function findComplaintSummary(id: string) {
 
 ### Transactions
 
+- Registration and Admin activation notices commit in a single interactive transaction, with password hashing before entering it and a 10-second timeout. Duplicate account errors are caught outside the transaction so partial writes cannot commit. Current transaction/rollback reference: Context7 `/prisma/web/v6`, fetched 2026-12-15.
+
 ```typescript
 // /api/src/services/transitions.ts
 await prisma.$transaction(
@@ -208,13 +210,13 @@ if (!parsed.success) {
 
 ## Passport.js
 
-**Check first:** Check AGENTS.md for an installed Passport skill. The Session vs JWT decision in `architecture.md` is still open — check it before building.
+**Check first:** Check AGENTS.md for an installed Passport skill. The application uses Passport local authentication with PostgreSQL-backed sessions, as recorded in `architecture.md`.
 
 ### Sessions (Default)
 
 **Rules:**
 
-- Default to server-side sessions in `httpOnly`, `Secure`, `SameSite` cookies _(assumption, pending the Session vs JWT decision)_
+- Default to server-side sessions in `httpOnly`, `Secure`, `SameSite` cookies (current implementation)
 - Always use a persistent session store (PostgreSQL or Redis) — never the in-memory default
 - Regenerate the session id on login and on privilege change. Destroy it server-side on logout
 - Set an idle timeout and an absolute timeout

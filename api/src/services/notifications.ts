@@ -4,7 +4,7 @@ import { prisma } from "../db/client.js";
 import { AppError } from "../middleware/errors.js";
 
 type Tx = Prisma.TransactionClient;
-type NotificationDraft = { userId: string; complaintId: string; type: NotificationType };
+type NotificationDraft = { userId: string; complaintId: string | null; type: NotificationType };
 
 const dbToStatus: Record<DbComplaintStatus, string> = {
   Submitted: "Submitted",

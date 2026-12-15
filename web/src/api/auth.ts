@@ -1,4 +1,4 @@
-import { authUserSchema, loginRequestSchema, type AuthUser } from "@cmp3/shared";
+import { authUserSchema, loginRequestSchema, studentRegistrationRequestSchema, studentRegistrationResponseSchema, type AuthUser } from "@cmp3/shared";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "";
 
@@ -45,6 +45,16 @@ export async function login(email: string, password: string, csrfToken: string):
     body: JSON.stringify(input),
   });
   return authUserSchema.parse(user);
+}
+
+export async function registerStudent(name: string, email: string, password: string, csrfToken: string): Promise<void> {
+  const input = studentRegistrationRequestSchema.parse({ name, email, password });
+  const result = await request<unknown>("/auth/register", {
+    method: "POST",
+    headers: { "X-CSRF-Token": csrfToken },
+    body: JSON.stringify(input),
+  });
+  studentRegistrationResponseSchema.parse(result);
 }
 
 export async function getCurrentUser(): Promise<AuthUser> {

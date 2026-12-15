@@ -53,7 +53,7 @@ test("analytics: hand-calculated aggregates, directory scope and HTTP privacy", 
     const empty = await prisma.component.create({ data: { name: "Empty department", layerId: layer.id, rankLevel: 1 } });
     const users: Record<string, { id: string; email: string }> = {};
     for (const name of ["student", "ownerA", "resolverA", "ownerB", "resolverB", "parentOwner", "multi", "admin", "ccm", "former", "disabled", "cosigner1", "cosigner2", "cosigner3"]) {
-      users[name] = await prisma.user.create({ data: { name: `PRIVATE person ${name}`, email: `${name.toLowerCase()}@iiuc.edu`, passwordHash: hash, systemRole: name === "admin" ? "admin" : name === "ccm" ? "ccm" : "user", isActive: name !== "disabled" } });
+      users[name] = await prisma.user.create({ data: { name: `PRIVATE person ${name}`, email: `${name.toLowerCase()}@ugrad.iiuc.ac.bd`, passwordHash: hash, systemRole: name === "admin" ? "admin" : name === "ccm" ? "ccm" : "user", isActive: name !== "disabled" } });
     }
     for (const [name, componentId, senior] of [["ownerA", a.id, true], ["resolverA", a.id, false], ["ownerB", b.id, true], ["resolverB", b.id, false], ["parentOwner", parent.id, true], ["multi", a.id, false], ["multi", b.id, false], ["ccm", parent.id, false], ["disabled", a.id, false]] as const) {
       await prisma.componentMember.create({ data: { userId: users[name]!.id, componentId, memberRole: senior ? "senior_resolver" : "resolver", title: name } });

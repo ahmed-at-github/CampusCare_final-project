@@ -20,6 +20,7 @@ const copy: Record<NotificationType, { kind: NoticeKind; title: string; detail: 
   complaint_merged_duplicate: { kind: "merge", title: "Your complaint was merged", detail: "This complaint was linked to a surviving complaint." },
   complaint_duplicate_merged: { kind: "merge", title: "A duplicate case was merged", detail: "A duplicate was linked to this complaint." },
   complaint_overdue: { kind: "overdue", title: "A case is overdue", detail: "A case you own has passed its due date." },
+  student_account_pending_activation: { kind: "identity", title: "New account awaiting activation", detail: "A student account was created. Review inactive accounts in Users & access to activate it." },
 };
 
 function NoticeIcon({ kind }: { kind: NoticeKind }) {
@@ -49,7 +50,7 @@ export function NotificationsPage() {
 
   return <main className="page-shell notifications-page">
     <div className="page-heading">
-      <div><span className="eyebrow"><i className="eyebrow-dot" />WORKSPACE</span><h1>Notifications</h1><p>Updates about cases you can access and actions that need your attention.</p></div>
+      <div><span className="eyebrow"><i className="eyebrow-dot" />WORKSPACE</span><h1>Notifications</h1><p>Account and case updates that need your attention.</p></div>
       <Button variant="secondary" onClick={() => markAll.mutate()} disabled={unreadCount === 0 || markAll.isPending}><CheckCheck size={15} />Mark all as read</Button>
     </div>
     <section className="panel notification-panel" aria-labelledby="notification-list-heading">
@@ -69,14 +70,14 @@ export function NotificationsPage() {
             <div className="notification-copy">
               <div className="notification-title-line"><strong>{notice.title}</strong>{unread && <span className="notification-unread-label"><i />Unread</span>}</div>
               <p>{notice.detail}</p>
-              <div className="notification-meta">{item.complaint && <><Link to={`/complaints/${item.complaint.trackingId}`}>{item.complaint.trackingId}<ArrowUpRight size={13} /></Link><span className="notification-status">{item.complaint.status}</span></>}<span className="notification-time">{timeLabel(item.createdAt)}</span></div>
+              <div className="notification-meta">{item.complaint && <><Link to={`/complaints/${item.complaint.trackingId}`}>{item.complaint.trackingId}<ArrowUpRight size={13} /></Link><span className="notification-status">{item.complaint.status}</span></>}{item.type === "student_account_pending_activation" && <Link to="/admin/users">Open users<ArrowUpRight size={13} /></Link>}<span className="notification-time">{timeLabel(item.createdAt)}</span></div>
             </div>
             {unread && <Button variant="ghost" className="notification-mark-read" aria-label={`Mark ${notice.title} as read`} title="Mark as read" onClick={() => markOne.mutate(item.id)} disabled={markOne.isPending}><Check size={17} /></Button>}
           </li>;
         })}
-      </ul> : <div className="notification-empty"><span><Inbox size={20} /></span><strong>{filter === "unread" ? "No unread notifications" : "No notifications yet"}</strong><p>{filter === "unread" ? "New updates will appear here when they need your attention." : "Updates about your cases will appear here."}</p></div>}
+      </ul> : <div className="notification-empty"><span><Inbox size={20} /></span><strong>{filter === "unread" ? "No unread notifications" : "No notifications yet"}</strong><p>{filter === "unread" ? "New updates will appear here when they need your attention." : "Account and case updates will appear here."}</p></div>}
       {(markAll.isError || markOne.isError) && <p className="notification-error" role="alert">A notification could not be updated. Please try again.</p>}
     </section>
-    <p className="notification-privacy-note">Notifications show case status and tracking IDs only. Opening a case checks your current access.</p>
+    <p className="notification-privacy-note">Account updates contain no personal details. Case updates show only status and tracking IDs. Opening a destination checks your current access.</p>
   </main>;
 }

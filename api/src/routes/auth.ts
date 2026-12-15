@@ -1,13 +1,14 @@
 import { randomBytes } from "node:crypto";
 import { Router, type Request, type Response, type NextFunction } from "express";
 import { rateLimit } from "express-rate-limit";
-import { authUserSchema, loginRequestSchema, type AuthUser } from "@cmp3/shared";
+import { authUserSchema, loginRequestSchema, studentRegistrationRequestSchema, studentRegistrationResponseSchema, type AuthUser } from "@cmp3/shared";
 import { passport } from "../auth/passport.js";
 import { ABSOLUTE_SESSION_MS, SESSION_COOKIE_NAME } from "../auth/session.js";
 import { config } from "../config.js";
 import { requireAuthenticated } from "../middleware/auth.js";
 import { requireCsrfToken } from "../middleware/csrf.js";
 import { AppError } from "../middleware/errors.js";
+import { registerStudentAccount } from "../services/users.js";
 import type { SessionUser } from "../types/auth.js";
 
 const router = Router();
@@ -40,10 +41,48 @@ const loginAccountLimiter = rateLimit({
   handler: rateLimitHandler,
 });
 
+function registrationRateLimitHandler(request: Request, response: Response) {
+  response.status(429).json({
+    error: {
+      code: "RATE_LIMITED",
+      message: "Too many sign-up attempts. Try again later.",
+      requestId: request.requestId,
+    },
+  });
+}
+
+const registrationIpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: registrationRateLimitHandler,
+});
+
+const registrationEmailLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (request) => typeof request.body?.email !== "string",
+  keyGenerator: (request) => request.body.email.trim().toLowerCase(),
+  handler: registrationRateLimitHandler,
+});
+
 function parseLoginBody(request: Request, _response: Response, next: NextFunction) {
   const result = loginRequestSchema.safeParse(request.body);
   if (!result.success) {
     next(new AppError(400, "INVALID_REQUEST", "Enter a valid university email and password"));
+    return;
+  }
+  request.body = result.data;
+  next();
+}
+
+function parseStudentRegistrationBody(request: Request, _response: Response, next: NextFunction) {
+  const result = studentRegistrationRequestSchema.safeParse(request.body);
+  if (!result.success) {
+    next(new AppError(400, "INVALID_REGISTRATION", result.error.issues[0]?.message ?? "Enter a valid student name, email, and password"));
     return;
   }
   request.body = result.data;
@@ -67,6 +106,15 @@ function serializePublicUser(user: SessionUser | undefined): AuthUser {
 router.get("/csrf", (request, response) => {
   request.session.csrfToken ??= randomBytes(32).toString("base64url");
   response.json({ data: { csrfToken: request.session.csrfToken } });
+});
+
+router.post("/register", registrationIpLimiter, registrationEmailLimiter, parseStudentRegistrationBody, requireCsrfToken, async (request, response, next) => {
+  try {
+    await registerStudentAccount(request.body);
+    response.json({ data: studentRegistrationResponseSchema.parse({ ok: true }) });
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.post("/login", loginIpLimiter, loginAccountLimiter, parseLoginBody, requireCsrfToken, (request, response, next) => {

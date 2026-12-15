@@ -1,9 +1,11 @@
 import { randomBytes } from "node:crypto";
 import argon2 from "argon2";
 import { Prisma } from "@prisma/client";
-import { MOCK_USER_ROLE, authUserSchema, type AuthUser } from "@cmp3/shared";
+import { MOCK_USER_ROLE, authUserSchema, type AuthUser, type StudentRegistrationRequest } from "@cmp3/shared";
 import { config } from "../config.js";
 import { prisma } from "../db/client.js";
+import { AppError } from "../middleware/errors.js";
+import { createInAppNotifications } from "./notifications.js";
 import type { SessionUser } from "../types/auth.js";
 
 const profileSelect = {
@@ -68,6 +70,33 @@ export async function findLoginAccount(email: string): Promise<LoginRecord | nul
   return prisma.user.findUnique({ where: { email: email.trim().toLowerCase() }, select: loginSelect });
 }
 
+export async function registerStudentAccount(input: StudentRegistrationRequest): Promise<void> {
+  const passwordHash = await argon2.hash(input.password, { type: argon2.argon2id });
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.user.create({
+        data: {
+          name: input.name.trim(),
+          email: input.email.trim().toLowerCase(),
+          passwordHash,
+          systemRole: "user",
+          isActive: false,
+        },
+        select: { id: true },
+      });
+      const admins = await tx.user.findMany({ where: { systemRole: "admin", isActive: true }, select: { id: true } });
+      await createInAppNotifications(tx, admins.map((admin) => ({
+        userId: admin.id,
+        complaintId: null,
+        type: "student_account_pending_activation",
+      })));
+    }, { timeout: 10_000 });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return;
+    throw error;
+  }
+}
+
 const dummyPasswordHash = argon2.hash(randomBytes(32).toString("base64url"), { type: argon2.argon2id });
 
 export async function authenticateCredentials(email: string, password: string): Promise<SessionUser | null> {
@@ -85,7 +114,10 @@ export async function authenticateCredentials(email: string, password: string): 
   }
 
   const validPassword = await argon2.verify(account.passwordHash, password);
-  if (!validPassword || !account.isActive) return null;
+  if (!validPassword) return null;
+  if (!account.isActive) {
+    throw new AppError(403, "ACCOUNT_INACTIVE", "Your account is inactive. Please wait for an Admin to activate it.");
+  }
 
   const { passwordHash: _passwordHash, ...profile } = account;
   return toSessionUser(profile);

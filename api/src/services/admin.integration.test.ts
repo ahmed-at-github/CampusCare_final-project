@@ -29,7 +29,7 @@ test("Admin directory protects case content and hands over open cases without lo
     const component = await prisma.component.create({ data: { layerId, name: `Test component ${nonce}`, rankLevel: 10 } });
     componentId = component.id;
     const actors = Object.fromEntries(await Promise.all(["admin", "owner", "replacement", "student"].map(async (key) => {
-      const user = await prisma.user.create({ data: { name: `Feature 16 ${key}`, email: `feature16-${key}-${nonce}@iiuc.edu`, passwordHash: "fixture", systemRole: key === "admin" ? "admin" : "user" } });
+      const user = await prisma.user.create({ data: { name: `Feature 16 ${key}`, email: `feature16-${key}-${nonce}@ugrad.iiuc.ac.bd`, passwordHash: "fixture", systemRole: key === "admin" ? "admin" : "user" } });
       createdUserIds.push(user.id);
       return [key, user] as const;
     }))) as Record<string, { id: string; email: string; name: string }>;
@@ -83,7 +83,7 @@ test("Admin directory protects case content and hands over open cases without lo
     await reassignVacantOwner(admin.id, complaint.trackingId, replacement.id);
     assert.equal((await prisma.complaint.findUniqueOrThrow({ where: { id: complaintId } })).ownerUserId, replacement.id);
 
-    const created = await saveUser(admin.id, null, { name: "New user", email: `feature16-new-${nonce}@iiuc.edu`, role: "user", departmentId: null, facultyId: null, active: true, generatePassword: true });
+    const created = await saveUser(admin.id, null, { name: "New user", email: `feature16-new-${nonce}@ugrad.iiuc.ac.bd`, role: "user", departmentId: null, facultyId: null, active: true, generatePassword: true });
     createdUserIds.push(created.id);
     assert.equal(typeof created.generatedPassword, "string");
     assert.equal(await argon2.verify((await prisma.user.findUniqueOrThrow({ where: { id: created.id } })).passwordHash, created.generatedPassword!), true);

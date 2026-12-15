@@ -6,9 +6,9 @@ const environmentSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   SESSION_SECRET: z.string().min(32),
   WEB_ORIGIN: z.string().url().default("http://localhost:5173"),
-  INSTITUTIONAL_EMAIL_DOMAINS: z.string().default("iiuc.edu")
-    .transform((value) => value.split(",").map((domain) => domain.trim().toLowerCase()).filter(Boolean))
-    .refine((domains) => domains.length > 0, "At least one institutional email domain is required"),
+  INSTITUTIONAL_EMAIL_DOMAINS: z.string().default("ugrad.iiuc.ac.bd")
+    // This domain is product policy; stale environment overrides must not allow other domains.
+    .transform(() => ["ugrad.iiuc.ac.bd"]),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
   AWS_REGION: z.string().trim().min(1).optional(),
   AWS_ENDPOINT_URL_S3: z.string().url().optional(),

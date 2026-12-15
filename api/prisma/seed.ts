@@ -86,16 +86,16 @@ async function main() {
     return user;
   };
 
-  const admin = await upsertUser({ email: "admin@iiuc.edu", name: "Sample Administrator", systemRole: "admin" });
-  const ccm = await upsertUser({ email: "ccm@iiuc.edu", name: "Sample CCM Member", systemRole: "ccm" });
-  const student = await upsertUser({ email: "student@iiuc.edu", name: "Sample Student", departmentComponentId: cseId, facultyComponentId: facultyId });
-  const studentTwo = await upsertUser({ email: "student.two@iiuc.edu", name: "Sample Student Two", departmentComponentId: cseId, facultyComponentId: facultyId });
-  await upsertUser({ email: "inactive.student@iiuc.edu", name: "Sample Inactive Student", departmentComponentId: cseId, facultyComponentId: facultyId, isActive: false });
+  const admin = await upsertUser({ email: "admin@ugrad.iiuc.ac.bd", name: "Sample Administrator", systemRole: "admin" });
+  const ccm = await upsertUser({ email: "ccm@ugrad.iiuc.ac.bd", name: "Sample CCM Member", systemRole: "ccm" });
+  const student = await upsertUser({ email: "student@ugrad.iiuc.ac.bd", name: "Sample Student", departmentComponentId: cseId, facultyComponentId: facultyId });
+  const studentTwo = await upsertUser({ email: "student.two@ugrad.iiuc.ac.bd", name: "Sample Student Two", departmentComponentId: cseId, facultyComponentId: facultyId });
+  await upsertUser({ email: "inactive.student@ugrad.iiuc.ac.bd", name: "Sample Inactive Student", departmentComponentId: cseId, facultyComponentId: facultyId, isActive: false });
 
   for (const item of components) {
     const componentId = componentIds.get(item.name);
     if (!componentId) throw new Error(`Missing seed component: ${item.name}`);
-    const email = `${slug(item.name)}.owner@iiuc.edu`;
+    const email = `${slug(item.name)}.owner@ugrad.iiuc.ac.bd`;
     const owner = await upsertUser({ email, name: `Sample ${item.title}` });
     const isAppealsReviewer = item.name === "Faculty of Engineering";
     await prisma.componentMember.upsert({
@@ -105,7 +105,7 @@ async function main() {
     });
   }
 
-  const resolver = await upsertUser({ email: "cse.resolver@iiuc.edu", name: "Sample Senior Teacher" });
+  const resolver = await upsertUser({ email: "cse.resolver@ugrad.iiuc.ac.bd", name: "Sample Senior Teacher" });
   await prisma.componentMember.upsert({
     where: { componentId_userId: { componentId: cseId, userId: resolver.id } },
     update: { memberRole: "resolver", title: "Senior Teacher", isAppealsReviewer: false },
@@ -138,7 +138,7 @@ async function main() {
     if (item.component && !originalComponentId) throw new Error(`Missing demo complaint component: ${item.component}`);
     const ownerUser = item.category === "NotSure"
       ? ccm
-      : await prisma.user.findUniqueOrThrow({ where: { email: `${slug(item.component!)}.owner@iiuc.edu` }, select: { id: true } });
+      : await prisma.user.findUniqueOrThrow({ where: { email: `${slug(item.component!)}.owner@ugrad.iiuc.ac.bd` }, select: { id: true } });
     const createdAt = new Date(now.getTime() - item.daysAgo * 24 * 60 * 60 * 1000);
     const dueDate = new Date(createdAt.getTime() + ({ Critical: 1, High: 2, Medium: 14, Low: 30 }[item.priority] * 24 * 60 * 60 * 1000));
     const complaint = await prisma.complaint.upsert({

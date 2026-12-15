@@ -49,7 +49,7 @@ test("beta feedback HTTP, persistence, idempotency, identity and CSV export", { 
     const component = await prisma.component.create({ data: { name: `Feedback ${nonce}`, layerId, rankLevel: 1 } });
     componentId = component.id;
     for (const role of ["Student", "Assigned Resolver", "Owner", "CCM", "Admin"]) {
-      const user = await prisma.user.create({ data: { name: `Feedback ${role}`, email: `feedback-${role.replaceAll(" ", "-")}-${nonce}@iiuc.edu`.toLowerCase(), passwordHash, systemRole: role === "Admin" ? "admin" : role === "CCM" ? "ccm" : "user" } });
+      const user = await prisma.user.create({ data: { name: `Feedback ${role}`, email: `feedback-${role.replaceAll(" ", "-")}-${nonce}@ugrad.iiuc.ac.bd`.toLowerCase(), passwordHash, systemRole: role === "Admin" ? "admin" : role === "CCM" ? "ccm" : "user" } });
       userIds.push(user.id);
       actors.push({ id: user.id, email: user.email, role });
       if (role === "Assigned Resolver" || role === "Owner") await prisma.componentMember.create({ data: { userId: user.id, componentId, memberRole: role === "Owner" ? "senior_resolver" : "resolver", title: role } });

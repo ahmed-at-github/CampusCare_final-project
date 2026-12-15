@@ -18,4 +18,12 @@ describe("notification response privacy", () => {
     expect(notificationItemSchema.safeParse({ ...notice, complaint: { ...notice.complaint, description: "private text" } }).success).toBe(false);
     expect(notificationItemSchema.safeParse({ ...notice, email: "student@example.edu" }).success).toBe(false);
   });
+
+  it("accepts account activation notices without account identities or complaint data", () => {
+    const accountNotice = { ...notice, type: "student_account_pending_activation", complaint: null };
+    expect(notificationsResponseSchema.safeParse({ items: [accountNotice], unreadCount: 1 }).success).toBe(true);
+    for (const extra of [{ email: "private@example.edu" }, { name: "Private student" }, { password: "secret" }, { userId: notice.id }]) {
+      expect(notificationItemSchema.safeParse({ ...accountNotice, ...extra }).success).toBe(false);
+    }
+  });
 });
