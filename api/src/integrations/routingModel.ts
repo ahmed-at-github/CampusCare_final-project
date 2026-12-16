@@ -42,7 +42,7 @@ async function readBoundedResponse(response: Response): Promise<string | null> {
 export async function requestRoutingPrediction(text: string): Promise<RoutingSuggestionResponse> {
   if (!config.ROUTING_MODEL_API_URL) return unavailable;
   try {
-    const response = await fetch(new URL("/predict", config.ROUTING_MODEL_API_URL), {
+    const response = await fetch(new URL("/api/predict", config.ROUTING_MODEL_API_URL), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
