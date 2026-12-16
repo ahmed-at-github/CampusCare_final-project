@@ -283,6 +283,8 @@ The authenticated endpoint follows route → `services/analyticsReads.ts` → `d
 
 Queries use current `complaints.component_id` for single attribution and valid closure durations for Closed cases of either outcome; reopened cases and merged records do not enter medians. Monthly buckets use closure month in Asia/Dhaka and generate all 12 months, retaining NULL medians for gaps. GROUPING SETS produce a pooled median from individual durations and per-component summaries. Merge and co-signer relations aggregate independently before joining survivors, avoiding multiplication. One snapshot timestamp controls workload, age and strict deadline comparisons. See `project-overview.md` for calculation semantics. No migrations, event writes or complaint mutations are introduced.
 
+The authenticated `GET /api/v1/analytics/export/:format` route accepts `csv` or `pdf` and the same strict component filter. It calls `getAnalytics` anew, so every file has a fresh Repeatable Read snapshot and current authorization; it does not reuse the browser's cached dashboard. The response is an attachment with private no-store caching. CSV encodes typed aggregate metric rows with spreadsheet-formula escaping; PDFKit builds a paginated report with a chart and embedded Latin/Bengali fonts. Both contain the complete scoped aggregates and timestamp, without case rows or identity. Font assets are copied into `api/dist/assets` during the API build for the local and Vercel runtimes. The web download action is canceled on account/filter changes and refreshes access after a 401/403.
+
 ## Database Schema
 
 PostgreSQL via Prisma. All ids are `uuid`. All tables have `created_at`; mutable tables also have `updated_at`.

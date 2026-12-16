@@ -43,6 +43,12 @@ The invariants in `architecture.md` apply to every library below. If a pattern h
 - Query keys include user ID and component; forward the query AbortSignal to fetch. Refetch on mount/focus and every 60 seconds. Cached results can survive a refetch error, so the route explicitly hides figures and options during refetch and after errors, including 401/403.
 - Dedicated aggregate integration tests create and drop only their own generated local database, avoiding pollution from append-only fixtures in other suites. All verification uses disposable local databases.
 
+## Analytics PDF export (Feature 20)
+
+- `pdfkit` renders the server-side PDF as a document stream collected into a buffer before sending the attachment. The API build copies bundled Noto Sans Latin and Bengali fonts to `dist/assets`; use `fileURLToPath(new URL(..., import.meta.url))` so built paths resolve across runtimes.
+- Give every exported report its own fresh, authorized Analytics read. Include the snapshot time and scope in both formats; paginate long tables and keep a complete numeric monthly table alongside the PDF trend chart.
+- CSV uses UTF-8 BOM, CRLF rows, quoted cells and formula-prefix protection for configuration names opened in spreadsheets.
+
 ---
 
 ## Prisma

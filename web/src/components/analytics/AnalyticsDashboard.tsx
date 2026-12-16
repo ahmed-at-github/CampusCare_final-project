@@ -7,6 +7,7 @@ import { TurnaroundTrend } from "./TurnaroundTrend";
 import { ComponentTurnaround } from "./ComponentTurnaround";
 import { WorkloadTable } from "./WorkloadTable";
 import { RecurringIssues } from "./RecurringIssues";
+import { AnalyticsExportMenu } from "./AnalyticsExportMenu";
 import "./analytics.css";
 
 type Props = {
@@ -15,10 +16,13 @@ type Props = {
   onComponentChange: (key: string) => void;
   state: AnalyticsState;
   onRetry: () => void;
+  onExport?: (format: "csv" | "pdf") => void;
+  exporting?: "csv" | "pdf" | null;
+  exportMessage?: string;
   preview?: boolean;
 };
 
-export function AnalyticsDashboard({ data, selectedComponent, onComponentChange, state, onRetry, preview = false }: Props): ReactElement {
+export function AnalyticsDashboard({ data, selectedComponent, onComponentChange, state, onRetry, onExport, exporting = null, exportMessage, preview = false }: Props): ReactElement {
   const components = data?.components ?? [];
   const selectedName = components.find((component) => component.key === selectedComponent)?.name ?? (data?.scopeLabel === "All components" ? "All components" : "All your components");
   const summary = data?.summary ?? { openCount: 0, overdueCount: 0, averageOpenAgeHours: null, medianTurnaroundHours: null, closedCount: 0 };
@@ -42,6 +46,8 @@ export function AnalyticsDashboard({ data, selectedComponent, onComponentChange,
         </select><p id="analytics-scope-note">{!data ? "Components are shown after your access is checked." : data.scopeLabel === "All components" ? "CCM and Admin can view all components." : "Only your current resolver membership components."}</p></div>
         <div className="analytics-snapshot"><span>{preview ? "Sample snapshot" : "Snapshot"} · Asia/Dhaka</span>{data ? <time dateTime={data.snapshotAt}>{formatSnapshot(data.snapshotAt)}</time> : <span>—</span>}{selectedComponent && <Button variant="secondary" onClick={(): void => onComponentChange("")}>Clear filter</Button>}</div>
       </section>
+      {onExport && <div className="analytics-export-row"><div><strong>Export report</strong><p>Download all aggregate sections for this scope. Each file uses a fresh access check and snapshot.</p></div><AnalyticsExportMenu available={isReady && !!data} exporting={exporting} onExport={onExport} /></div>}
+      {onExport && (exportMessage || exporting) && <p className="analytics-export-message" role="status" aria-live="polite">{exportMessage || `Preparing ${exporting?.toUpperCase()} report…`}</p>}
       <div className="analytics-selection" role="status" aria-atomic="true">{state === "loading" ? "Loading analytics…" : state === "error" ? "Analytics unavailable" : `Showing ${selectedName}`}</div>
       {state === "loading" ? <section className="panel analytics-state" aria-busy="true" aria-label="Loading analytics"><span className="analytics-loading-symbol" aria-hidden="true" /><h2>Loading analytics</h2><p>Preparing workload and turn-around summaries.</p></section>
         : state === "error" ? <section className="panel analytics-state" aria-labelledby="analytics-error-title"><CircleAlert size={26} aria-hidden="true" /><h2 id="analytics-error-title">Analytics couldn’t be loaded</h2><p role="alert">Try again to load this component’s summaries.</p><Button variant="secondary" onClick={onRetry}>Try again</Button></section>

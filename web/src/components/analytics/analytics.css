@@ -12,6 +12,19 @@
 .analytics-filter p { margin: 0; color: var(--color-text-secondary); font-size: 12px; line-height: 1.6; }
 .analytics-snapshot { display: grid; justify-items: end; gap: 8px; color: var(--color-text-secondary); font-size: 12px; line-height: 1.5; }
 .analytics-snapshot time { color: var(--color-text-dark); font-weight: 500; font-variant-numeric: tabular-nums; }
+.analytics-export-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.analytics-export-row > div:first-child { min-inline-size: 0; }
+.analytics-export-row strong { color: var(--color-text-dark); font-size: 14px; font-weight: 600; }
+.analytics-export-row p { margin: 4px 0 0; color: var(--color-text-secondary); font-size: 12px; line-height: 1.6; }
+.analytics-export-menu { position: relative; flex: none; }
+.analytics-export-menu > .secondary-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-inline-size: 170px; }
+.analytics-export-menu > .secondary-button:disabled { cursor: not-allowed; opacity: .55; }
+.analytics-export-options { position: absolute; z-index: 2; inset-block-start: calc(100% + 6px); inset-inline-end: 0; display: grid; min-inline-size: 220px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); padding: 4px; box-shadow: var(--shadow-card); }
+.analytics-export-options button { display: grid; gap: 2px; inline-size: 100%; border: 0; border-radius: var(--radius-sm); background: transparent; padding: 9px 10px; color: var(--color-text-primary); text-align: start; cursor: pointer; }
+.analytics-export-options button:hover, .analytics-export-options button:focus-visible { background: var(--color-surface-secondary); }
+.analytics-export-options button strong { font-size: 14px; font-weight: 600; }
+.analytics-export-options button span { color: var(--color-text-secondary); font-size: 12px; font-weight: 400; }
+.analytics-export-message { margin: -16px 0 0; color: var(--color-text-secondary); font-size: 12px; line-height: 1.5; }
 .analytics-page button { min-block-size: 44px; white-space: normal; }
 .analytics-page :is(button, select, summary, [role="application"]):focus-visible, .analytics-preview-controls select:focus-visible { outline: 2px solid var(--color-accent-dark); outline-offset: 3px; }
 .analytics-selection { margin-block: -8px; color: var(--color-text-secondary); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
@@ -98,6 +111,8 @@
   .analytics-stat-label { align-items: start; font-size: 12px; }
   .analytics-stat-value { font-size: 26px; }
   .analytics-preview-notice { align-items: start; flex-direction: column; gap: 6px; }
+  .analytics-export-menu, .analytics-export-menu > .secondary-button { inline-size: 100%; }
+  .analytics-export-options { inset-inline: 0; min-inline-size: 0; }
 }
 @container analytics-page (max-width: 340px) {
   .analytics-stat-grid { grid-template-columns: minmax(0, 1fr); }

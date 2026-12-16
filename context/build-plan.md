@@ -499,6 +499,7 @@ Completed 2026-12-14 after blueprint and visual confirmation. The authenticated 
 - Current `component_id` determines single attribution after forwarding or sharing. Shared tasks do not duplicate complaint totals across components
 - Component filter. Resolvers/Owners see current resolver membership components only, without hierarchy inheritance. CCM/Admin see all, including a separate unrouted CCM bucket
 - All-time component medians/recurrence, current workload, and explicit loading/error/retry/empty/unauthorized states with responsive tables and token-based styling
+- One Download report control offering CSV and PDF for the complete selected scope, with a fresh server-authorized, timestamped snapshot per download
 
 **Logic:**
 
@@ -507,6 +508,7 @@ Completed 2026-12-14 after blueprint and visual confirmation. The authenticated 
 - Derive component scope from fresh active account and membership reads before aggregation and filter-option queries; never return complaint content, written feedback, identity fields or case links
 - Avoid join multiplication of duplicate and participant counts; pooled medians use individual durations, not an average of component medians
 - Replace the mocks with API calls
+- Export through an authenticated, strictly filtered endpoint that reuses the Analytics aggregate reader; encode spreadsheet-safe CSV and a paginated PDF with embedded fonts
 
 **Done when:** numbers match a hand-calculated seed scenario, and a resolver cannot see another component's data.
 

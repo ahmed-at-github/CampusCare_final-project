@@ -178,6 +178,29 @@ test("analytics: hand-calculated aggregates, directory scope and HTTP privacy", 
       assert.ok(adminUser);
       await assert.rejects(getComplaintDetail(adminUser, closed.trackingId), { status: 403 });
     });
+    await t.test("CSV and PDF downloads recheck scope and expose only aggregates", async () => {
+      for (const name of ["resolverA", "admin"]) {
+        for (const format of ["csv", "pdf"] as const) {
+          const response = await clients[name]!(`/api/v1/analytics/export/${format}?component=${a.id}`);
+          assert.equal(response.status, 200);
+          assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+          assert.match(response.headers.get("Content-Disposition") ?? "", new RegExp(`attachment; filename="?analytics-.*\\.${format}"?`));
+          assert.match(response.headers.get("Content-Type") ?? "", new RegExp(format === "csv" ? "^text/csv" : "^application/pdf"));
+          const bytes = Buffer.from(await response.arrayBuffer());
+          if (format === "pdf") assert.equal(bytes.subarray(0, 5).toString("ascii"), "%PDF-");
+          else {
+            const csv = bytes.toString("utf8");
+            for (const metric of ["open_count", "overdue_count", "median_turnaround", "merged_duplicates", "co_signers"]) assert.ok(csv.includes(metric));
+            for (const forbidden of ["PRIVATE", "description", "feedback", "trackingId", "ownerUserId", ...Object.values(users).map((user) => user.id), ...cases.map((complaint) => complaint.id)]) assert.equal(csv.includes(forbidden), false, forbidden);
+          }
+        }
+      }
+      assert.equal((await browser()(`/api/v1/analytics/export/csv?component=${a.id}`)).status, 401);
+      assert.equal((await clients.student!(`/api/v1/analytics/export/pdf?component=${a.id}`)).status, 403);
+      assert.equal((await clients.resolverA!(`/api/v1/analytics/export/csv?component=${b.id}`)).status, 403);
+      assert.equal((await clients.resolverA!("/api/v1/analytics/export/csv?scope=all")).status, 400);
+      assert.equal((await clients.resolverA!("/api/v1/analytics/export/xlsx")).status, 400);
+    });
     await t.test("an empty selected component has zero counts and absent medians", async () => {
       const view = await getAnalytics(users.admin!.id, { component: empty.id }, NOW);
       assert.equal(view.hasComplaints, false);
@@ -200,6 +223,7 @@ test("analytics: hand-calculated aggregates, directory scope and HTTP privacy", 
     await t.test("membership and account changes take effect despite an existing login", async () => {
       await prisma.componentMember.deleteMany({ where: { userId: users.resolverA!.id } });
       assert.equal((await clients.resolverA!("/api/v1/analytics")).status, 403);
+      assert.equal((await clients.resolverA!("/api/v1/analytics/export/csv")).status, 403);
       await prisma.componentMember.deleteMany({ where: { userId: users.multi!.id, componentId: b.id } });
       const reduced = await getAnalytics(users.multi!.id, {}, NOW);
       assert.deepEqual(reduced.components.map((row) => row.key), [a.id]);

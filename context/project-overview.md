@@ -126,6 +126,7 @@ Students register with name, password and an email matching `c` followed by six 
 - Open workload excludes Closed and Merged cases. Overdue requires a passed due date. Average open age uses elapsed time since creation, including cases without deadlines.
 - Recurrence uses separate merged-duplicate and co-signer counts by the surviving complaint's current component and submitted category. These signals may overlap and are not added into a combined score or treated as issue tags.
 - Analytics returns no complaint content, written feedback, identity fields or case links. Admin's aggregate access does not grant case access.
+- A single Download report control offers CSV and PDF. Each download rechecks the signed-in user's current scope and creates a fresh, timestamped aggregate snapshot for the selected component filter. Both formats include summary, 12-month trend, component workload and turn-around, and recurring counts by component and category, regardless of the on-screen recurring grouping.
 
 ---
 

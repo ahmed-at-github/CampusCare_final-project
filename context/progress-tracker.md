@@ -2,9 +2,9 @@
 
 # Progress Tracker
 
-**Last updated:** 2026-12-15
-**Current phase:** Phase 7 complete — Phase 8 Hardening is next
-**Current feature:** Feature 20 Analytics and the approved Student self-sign-up addition are complete. Feature 21 Hardening is next and has not started. Beta feedback application deployment remains pending.
+**Last updated:** 2026-12-16
+**Current phase:** Analytics export extension, screen-first review
+**Current feature:** Analytics CSV/PDF export blueprint approved. Fictional UI preview is built and awaits person visual acceptance before API integration. Feature 21 Hardening has not started. Beta feedback application deployment remains pending.
 **Overall status:** Features 01–20 complete, plus the approved Student self-sign-up addition. Feature 14 delivered ratings and optional written feedback only; reopen, appeal and low-score prompts remain deferred. Feature 07 preview route was removed during Feature 08.
 **Progress:** 20 / 21 features complete
 
@@ -74,7 +74,7 @@ Delegation rework correction (2026-11-20): Owner rework now resets proposed task
 Resolver and role identity display (2026-11-20): Authorized complaint readers now receive Owner and Assigned Resolver names, component titles, and member roles in complaint lists, the case overview, ownership/task panels, and remarks. Complainer/co-signer names and student titles remain subject to the separate identity access check. Timeline events remain role-only. Workspace build passes; tests were not run.
 
 ## In Progress
-None. Feature 20 is complete; Feature 21 is next when requested.
+**Analytics export extension (2026-12-16):** Blueprint confirmed for both CSV and PDF, a fresh server-authorized snapshot per download, current component-filter scope, and every aggregate section. Built the fictional analytics preview and restored its missing dev-only HTML entry. After the person requested one download button with two options, replaced paired controls with a disclosure offering CSV and PDF. The web build and `git diff --check` pass. Awaiting person visual acceptance of the revised UI before connecting the live route or API. No database or production changes.
 
 ## Completed This Session
 **Inactive login feedback (2026-12-15):** Correct credentials for an inactive account now return `403 ACCOUNT_INACTIVE` and the existing login alert displays “Your account is inactive. Please wait for an Admin to activate it.” Incorrect passwords and unknown emails retain the generic error. Authentication remains blocked until Admin activation. Updated the existing registration regression's expected inactive-login status. No database changes. API TypeScript build and diff check pass. Tests were not run for this change.
@@ -327,6 +327,8 @@ Feature 18 approved model recovery (2026-12-15): Reproduced `gemini-3.8-flash` H
 - [x] Numbers match a hand-calculated seed scenario
 - [x] A resolver cannot see another component's data
 - [x] Person confirmed the visuals before API integration (2026-12-14)
+
+Analytics export addition (2026-12-16): The person accepted the revised one-button CSV/PDF screen and authorized API integration. Added a fresh, authenticated `/api/v1/analytics/export/:format` read with the existing strict component filter and Repeatable Read aggregate service. Both attachments include timestamp, selected scope, summary, all 12 monthly buckets, component workload/turn-around, and recurring counts by component and category; no case rows or identities. CSV escapes spreadsheet formulas; the paginated PDF embeds Latin/Bengali fonts and includes a compact trend chart plus the full numeric table. The API build copies font assets to `dist` for deployment. Web downloads use a cancellable request and show pending/success/error status. API and web builds pass; export unit tests and 13 Analytics integration checks pass against disposable local PostgreSQL. A live browser session downloaded and checked both formats from the authenticated page. Large-table PDF generation (200 component and 600 recurring rows) completed with pagination. No production deployment was performed.
 
 UI-stage verification (2026-12-14): 65 standalone browser checks pass with fictional browser-local data, no API calls and no runtime exceptions. Covers all role previews, component filters and reset, category grouping, CSE's independently calculated 4 open / 1 overdue / 5-day average age / 6.75-day median over 30 closures (displayed 6.8), monthly closure sample counts, missing-month gaps, natural empty and no-open-case states, loading/error/retry, native radio/keyboard chart interaction, accessible mobile table semantics, expanded disclosures and text, LTR/RTL and no overflow at 320/560/760/1024/1440px. Checked 720px equivalent reflow; native browser 200% zoom and actual translated locales are not verified. Desktop/mobile screenshots inspected. A narrow-screen component-label width issue found during visual inspection was corrected before the final web build. The existing >500 KB initial web bundle warning remains; Analytics is split into its own ~396 KB JS chunk. Live acceptance was completed in the integration stage below.
 
