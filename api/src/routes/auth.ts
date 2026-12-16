@@ -129,7 +129,10 @@ router.post("/login", loginIpLimiter, loginAccountLimiter, parseLoginBody, requi
       if (loginError) return next(loginError);
       request.session.absoluteExpiresAt = Date.now() + ABSOLUTE_SESSION_MS;
       request.session.csrfToken = randomBytes(32).toString("base64url");
-      response.json({ data: serializePublicUser(request.user) });
+      request.session.save((saveError) => {
+        if (saveError) return next(saveError);
+        response.json({ data: serializePublicUser(request.user) });
+      });
     });
   })(request, response, next);
 });

@@ -858,6 +858,40 @@ tbody tr:hover { background: var(--color-surface-secondary); }
 @media (max-width: 560px) { .detail-aside { grid-template-columns: 1fr; } .detail-aside .attachment-note { grid-column: auto; } .detail-facts { grid-template-columns: 1fr; gap: 13px; } .detail-section-heading { align-items: flex-start; flex-direction: column; } .complaint-filters { align-items: stretch; flex-direction: column; } .complaint-filters > span { align-self: flex-start; } .complaint-filters label:not(.overdue-filter), .complaint-filters select { width: 100%; max-width: none; } .complaint-list-heading .search-box { min-width: 100%; } .dashboard-queue { align-items: flex-start; flex-wrap: wrap; } .dashboard-queue .secondary-button { margin-left: 46px; } .complaint-pagination { grid-template-columns: 1fr 1fr; gap: 10px; } .complaint-pagination > span { grid-column: 1 / -1; grid-row: 1; } .complaint-pagination .pagination-button { width: 100%; } .complaint-pagination .pagination-button:first-child { grid-column: 1; grid-row: 2; } .complaint-pagination .pagination-button:last-child { grid-column: 2; grid-row: 2; } }
 
 .ownership-preview { display: grid; gap: 16px; }
+.responsible-viewers { display: grid; gap: 14px; min-inline-size: 0; }
+.responsible-viewers .panel-heading { padding: 0; }
+.responsible-viewers-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.responsible-viewers-list li { display: flex; min-inline-size: 0; align-items: center; gap: 10px; border: 1px solid var(--color-border); border-radius: 9px; background: var(--color-surface-secondary); padding: 10px; }
+.responsible-viewers-list li > span:last-child, .responsible-viewers-options label > span { display: grid; min-inline-size: 0; gap: 3px; }
+.responsible-viewers-list strong, .responsible-viewers-options strong { color: var(--color-text-primary); font-size: 13px; font-weight: 600; }
+.responsible-viewers-list small, .responsible-viewers-options small { color: var(--color-text-secondary); font-size: 11px; overflow-wrap: anywhere; }
+.responsible-viewers-empty { margin: 0; border: 1px dashed var(--color-border); border-radius: 9px; padding: 13px; color: var(--color-text-secondary); font-size: 12px; }
+.responsible-viewers-privacy { display: flex; align-items: flex-start; gap: 7px; margin: 0; color: var(--color-text-secondary); font-size: 11px; line-height: 1.5; }
+.responsible-viewers-privacy svg { flex: 0 0 auto; margin-top: 1px; }
+.responsible-viewers > button { justify-self: start; }
+.responsible-viewers-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--color-error); border-radius: 9px; padding: 12px; }
+.responsible-viewers-error p { margin: 0; color: var(--color-text-primary); font-size: 12px; }
+.responsible-viewers-editor { display: grid; gap: 10px; border-top: 1px solid var(--color-border); padding-top: 14px; }
+.responsible-viewers-editor > label, .responsible-viewers-editor legend { color: var(--color-text-primary); font-size: 12px; font-weight: 600; }
+.responsible-viewers-editor > input { min-block-size: 42px; min-inline-size: 0; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); padding: 0 11px; color: var(--color-text-primary); font: inherit; font-size: 13px; }
+.responsible-viewers-editor > input:focus-visible, .responsible-viewers-options input:focus-visible, .responsible-viewers-preview-modes button:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--color-accent-light); }
+.responsible-viewers-selection { margin: 0; color: var(--color-text-secondary); font-size: 11px; }
+.responsible-viewers-save-error { margin: 0; color: var(--color-error); font-size: 12px; }
+.responsible-viewers-editor fieldset { min-inline-size: 0; margin: 0; border: 0; padding: 0; }
+.responsible-viewers-editor legend { margin-bottom: 8px; }
+.responsible-viewers-options { display: grid; gap: 6px; max-block-size: 240px; overflow-y: auto; }
+.responsible-viewers-options label { display: flex; align-items: flex-start; gap: 9px; border: 1px solid var(--color-border); border-radius: 9px; padding: 10px; }
+.responsible-viewers-options label:has(input:checked) { border-color: var(--color-accent); background: var(--color-accent-muted); }
+.responsible-viewers-options input { flex: 0 0 auto; margin-top: 2px; accent-color: var(--color-accent); }
+.responsible-viewers-actions { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--color-border); padding-top: 12px; }
+.responsible-viewers-preview { max-inline-size: 1100px; }
+.responsible-viewers-preview-modes { display: flex; flex-wrap: wrap; gap: 7px; margin: 18px 0; }
+.responsible-viewers-preview-modes button { min-block-size: 36px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); padding: 0 12px; color: var(--color-text-secondary); font: inherit; font-size: 12px; text-transform: capitalize; }
+.responsible-viewers-preview-modes button.is-active { border-color: var(--color-accent); background: var(--color-accent-muted); color: var(--color-accent); }
+.responsible-viewers-preview-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 20px; }
+.responsible-viewers-preview-layout > .panel:first-child > p { margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; }
+@media (max-width: 760px) { .responsible-viewers-preview-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 440px) { .responsible-viewers-actions { flex-direction: column-reverse; } .responsible-viewers-actions button, .responsible-viewers > button { width: 100%; } }
 .ownership-preview-banner, .ownership-owner-row, .ownership-previous-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-secondary); padding: 12px; }
 .ownership-preview-banner > span:first-child, .ownership-owner-row > span { display: grid; gap: 4px; }
 .ownership-preview-banner b, .ownership-owner-row strong { color: var(--color-text-primary); font-size: 13px; }

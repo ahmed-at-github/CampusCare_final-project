@@ -89,6 +89,7 @@ enum ComplaintViewerReason {
   shared
   escalated_from
   ccm_routing_metadata
+  responsible
 
   @@map("complaint_viewer_reason")
 }
@@ -109,6 +110,7 @@ enum TimelineEventType {
   reopened
   appealed
   public_visibility_removed
+  responsible_viewers_updated
 
   @@map("timeline_event_type")
 }

@@ -229,7 +229,7 @@ Any other transition is rejected. Forward, escalate, and Admin reassignment are 
 | Role | Access | Capability |
 |---|---|---|
 | Complainer | R (own case) | Reply to "Needs info", rate, appeal, co-sign duplicates |
-| Viewer (shared component member) | R | Can see the complaint, cannot modify it |
+| Viewer (shared component member or Owner-selected responsible viewer) | R | Can see the complaint and attachments, cannot modify it; anonymous identity and individual ratings remain separately protected |
 | Assigned Resolver | W on own task | Investigate, add updates and remarks, recommend a solution. Cannot transfer outside the component or take restricted final actions |
 | Owner (highest-ranking component member involved; Senior Resolver of the component) | R + W | Delegate, reassign tasks, forward, escalate, merge, approve/reject final resolution, close |
 | CCM member | Owner for "Not sure" | Triage, set priority, forward, merge, reject with reason. Owner of a "Not sure" case until it is forwarded |
@@ -238,6 +238,8 @@ Any other transition is rejected. Forward, escalate, and Admin reassignment are 
 **Role scope:** Complainer, Viewer, Assigned Resolver, and Owner are per-complaint roles. One user can hold different roles on different complaints, and Owner is derived from directory rank. CCM member and Admin are system-level roles. A user cannot hold the Admin role together with a resolver or CCM role, to keep administration separate from case handling **(Assumption)**. The appeals reviewer is a designation set by Admin on an existing component member, not a separate role.
 
 **Forward is an action, not a role.** Only the Owner can forward.
+
+**Responsible viewers:** While a complaint is open, its current Owner may select several active members of the currently involved components for explicit read access. This works alongside the automatic viewers created by Share + Subtasks. Selected readers may not update tasks or perform Owner actions. Their grants end when they lose active membership in all involved components or the case moves away from those components. The selected list is fixed after closure or merge. Viewer changes appear in the timeline by count, without exposing participant identity.
 
 **Forwarded vs Shared**
 

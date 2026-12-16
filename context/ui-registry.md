@@ -2,6 +2,25 @@
 
 Living document. Updated after every component is built. Read this before building any new component — match existing patterns exactly before inventing new ones.
 
+### Responsible viewers panel
+
+Files: `web/src/components/complaints/ResponsibleViewersPanel.tsx`, `web/src/styles.css`; fictional preview at `web/responsible-viewers-preview.html`
+Last updated: 2026-12-16
+
+| Property | Class / pattern |
+| --- | --- |
+| Background | Shared `.panel` surface; viewer rows use `var(--color-surface-secondary)` |
+| Border | `1px solid var(--color-border)` on rows, search, and options; selected option uses accent border |
+| Border radius | Shared 16px panel; 8–9px controls and rows |
+| Text | 16px/600 panel heading; 13px/600 staff names; 11–12px supporting text |
+| Spacing | 14px section gap, 10px row padding, 8px list gap |
+| Actions | Shared Button variants; owner-only Manage/Add and Save/Cancel; full-width phone actions |
+| Focus and selection | 3px `var(--color-accent-light)` focus ring; checked options use accent-muted surface |
+| Shadow | Inherited shared `.panel` shadow |
+| States | Read-only viewer list, no-viewers empty state, loading, retryable error, closed-case notice, searchable multi-select editor and pending save |
+
+**Pattern notes:** Put this beside the complaint's ownership and people information. Selected staff can read case details and attachments. The disclosure states that anonymous identity and individual ratings follow separate rules. The fictional preview uses no API requests. The person approved the desktop and phone preview before the panel was connected to the live detail and Owner-only management API.
+
 ### Routing category suggestion panel
 
 Files: `web/src/components/shared/RoutingSuggestionPanel.tsx`, `web/src/pages/SubmitComplaintPage.tsx`, `web/src/pages/CcmQueuePage.tsx`; styles in `web/src/styles.css`; fictional preview at `web/routing-suggestion-preview.html`

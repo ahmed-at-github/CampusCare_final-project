@@ -42,6 +42,9 @@ import {
   type ShareComplaintRequest,
   selectableComponentsResponseSchema,
   type ComplaintCategory,
+  responsibleViewersResponseSchema,
+  responsibleViewersRequestSchema,
+  type ResponsibleViewersRequest,
 } from "@cmp3/shared";
 import { ApiError, getCsrfToken } from "./auth";
 
@@ -121,6 +124,17 @@ export async function addComplaintRemark(trackingId: string, input: ComplaintRem
 
 export async function getOwnershipOptions(trackingId: string, signal?: AbortSignal) {
   return ownershipComponentOptionsResponseSchema.parse(await apiRequest<unknown>(`/complaints/${encodeURIComponent(trackingId)}/ownership-options`, {}, signal));
+}
+
+export async function getResponsibleViewerOptions(trackingId: string, signal?: AbortSignal) {
+  return responsibleViewersResponseSchema.parse(await apiRequest<unknown>(`/complaints/${encodeURIComponent(trackingId)}/responsible-viewers`, {}, signal));
+}
+
+export async function setResponsibleViewers(trackingId: string, input: ResponsibleViewersRequest) {
+  const csrfToken = await getCsrfToken();
+  return responsibleViewersResponseSchema.parse(await apiRequest<unknown>(`/complaints/${encodeURIComponent(trackingId)}/responsible-viewers`, {
+    method: "PUT", headers: { "X-CSRF-Token": csrfToken }, body: JSON.stringify(responsibleViewersRequestSchema.parse(input)),
+  }));
 }
 
 export async function delegateComplaint(trackingId: string, input: DelegateComplaintRequest) {

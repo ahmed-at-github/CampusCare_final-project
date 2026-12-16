@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "npm run build && node --env-file-if-exists=.env dist/index.js",
-    "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
+    "build": "npm run db:generate && tsc -p tsconfig.json && node scripts/copy-assets.mjs && npm run prepare:vercel",
     "prepare:vercel": "node scripts/prepare-vercel.mjs",
     "feedback:export": "node --env-file-if-exists=.env scripts/export-feedback.mjs",
     "test": "node --env-file=.env.test --import=tsx --test --test-concurrency=1 src/services/*.test.ts src/routes/*.test.ts",

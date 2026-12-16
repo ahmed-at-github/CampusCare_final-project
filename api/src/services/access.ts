@@ -10,6 +10,13 @@ export function complaintListWhere(user: SessionUser): Prisma.ComplaintWhereInpu
     { ownerUserId: user.id },
     { tasks: { some: { assignedResolverId: user.id } } },
     { viewers: { some: { userId: user.id, reason: { in: ["shared", "escalated_from"] } } } },
+    { AND: [
+      { viewers: { some: { userId: user.id, reason: "responsible" } } },
+      { OR: [
+        { component: { members: { some: { userId: user.id, user: { isActive: true } } } } },
+        { tasks: { some: { component: { members: { some: { userId: user.id, user: { isActive: true } } } } } } },
+      ] },
+    ] },
     { participants: { some: { revealGrants: { some: { resolverUserId: user.id, status: "granted" } } } } },
   ];
   if (user.systemRole === "ccm") scopes.push({ ownedByCcm: true });
@@ -27,6 +34,7 @@ export async function resolveComplaintAccess(
     select: {
       ownerUserId: true,
       ownedByCcm: true,
+      componentId: true,
       participants: {
         select: {
           userId: true,
@@ -38,24 +46,26 @@ export async function resolveComplaintAccess(
         },
       },
       viewers: {
-        where: { userId: user.id, reason: { in: ["shared", "escalated_from"] } },
-        select: { id: true },
+        where: { userId: user.id, reason: { in: ["shared", "escalated_from", "responsible"] } },
+        select: { reason: true },
       },
       tasks: {
-        where: { assignedResolverId: user.id },
-        select: { id: true },
+        select: { id: true, componentId: true, assignedResolverId: true },
       },
     },
   });
 
   if (!complaint) throw new AppError(404, "COMPLAINT_NOT_FOUND", "The complaint is unavailable");
+  const selected = complaint.viewers.some((viewer) => viewer.reason === "responsible");
+  const componentIds = [...new Set([complaint.componentId, ...complaint.tasks.map((task) => task.componentId)].filter((id): id is string => Boolean(id)))];
+  const eligibleSelected = selected && componentIds.length > 0 && await client.componentMember.count({ where: { userId: user.id, componentId: { in: componentIds }, user: { isActive: true } } }) > 0;
   const access = buildComplaintAccess(user, {
     ownerUserId: complaint.ownerUserId,
     ownedByCcm: complaint.ownedByCcm,
     hasNamedParticipants: complaint.participants.some((participant) => !participant.isAnonymous),
     participantUserIds: complaint.participants.map((participant) => participant.userId),
-    assignedTaskIds: complaint.tasks.map((task) => task.id),
-    isViewer: complaint.viewers.length > 0,
+    assignedTaskIds: complaint.tasks.filter((task) => task.assignedResolverId === user.id).map((task) => task.id),
+    isViewer: complaint.viewers.some((viewer) => viewer.reason !== "responsible") || eligibleSelected,
     hasIdentityGrant: complaint.participants.some((participant) => participant.revealGrants.length > 0),
   });
   if (!access.canRead) throw new AppError(404, "COMPLAINT_NOT_FOUND", "The complaint is unavailable");

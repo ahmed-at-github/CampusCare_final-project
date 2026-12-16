@@ -25,6 +25,7 @@ import {
   publicVisibilityRemovedResponseSchema,
   complaintRatingsResponseSchema,
   complaintRatingEntrySchema,
+  responsibleViewersResponseSchema,
 } from "@cmp3/shared";
 import { requireAuthenticated, requireSystemRole } from "../middleware/auth.js";
 import { requireCsrfToken } from "../middleware/csrf.js";
@@ -39,6 +40,7 @@ import { delegateComplaint, escalateComplaint, forwardComplaint, getOwnerMergeCa
 import { getCcmMergeCandidates, getCcmQueue, getCcmRoutedMetadata, setCcmPriority } from "../services/ccm.js";
 import type { SessionUser } from "../types/auth.js";
 import { getComplaintRatings, rateComplaint } from "../services/ratings.js";
+import { getResponsibleViewerOptions, setResponsibleViewers } from "../services/responsibleViewers.js";
 
 export const complaintsRouter = Router();
 
@@ -182,6 +184,18 @@ complaintsRouter.get("/complaints/:trackingId/ownership-options", denyAdminCompl
   const params = complaintParamsSchema.safeParse(request.params);
   if (!params.success) throw new AppError(400, "INVALID_COMPLAINT", "Invalid complaint");
   response.json({ data: await getOwnershipOptions(authenticatedUser(request), params.data.trackingId) });
+});
+
+complaintsRouter.get("/complaints/:trackingId/responsible-viewers", denyAdminComplaintContent, async (request, response) => {
+  const params = complaintParamsSchema.safeParse(request.params);
+  if (!params.success) throw new AppError(400, "INVALID_COMPLAINT", "Invalid complaint");
+  response.json({ data: responsibleViewersResponseSchema.parse(await getResponsibleViewerOptions(authenticatedUser(request), params.data.trackingId)) });
+});
+
+complaintsRouter.put("/complaints/:trackingId/responsible-viewers", denyAdminComplaintContent, requireCsrfToken, async (request, response) => {
+  const params = complaintParamsSchema.safeParse(request.params);
+  if (!params.success) throw new AppError(400, "INVALID_COMPLAINT", "Invalid complaint");
+  response.json({ data: responsibleViewersResponseSchema.parse(await setResponsibleViewers(authenticatedUser(request), params.data.trackingId, request.body)) });
 });
 
 complaintsRouter.post("/complaints/:trackingId/delegate", requireCsrfToken, async (request, response) => {

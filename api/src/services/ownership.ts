@@ -15,6 +15,7 @@ import type { SessionUser } from "../types/auth.js";
 import { resolveComplaintAccess } from "./access.js";
 import { assertIdentitySelectionComplete } from "./identityGrants.js";
 import { createInAppNotifications } from "./notifications.js";
+import { pruneResponsibleViewers } from "./responsibleViewers.js";
 
 type Tx = Prisma.TransactionClient;
 type OwnerContext = {
@@ -234,6 +235,7 @@ export async function delegateComplaint(user: SessionUser, trackingId: string, i
       data: { complaintId: complaint.id, componentId: complaint.ownerComponentId, assignedResolverId: parsed.data.resolverId, status: "Assigned", dueDate },
       select: { id: true },
     });
+    await pruneResponsibleViewers(tx, complaint.id, [...new Set([complaint.componentId, complaint.ownerComponentId].filter((id): id is string => Boolean(id)))]);
     const updated = await tx.complaint.updateMany({
       where: { id: complaint.id, status: complaint.status, ownerUserId: complaint.ownerUserId },
       data: { status: "Assigned", priority, dueDate, ...(parsed.data.priority ? {
@@ -292,6 +294,7 @@ export async function forwardComplaint(user: SessionUser, trackingId: string, in
     const senior = await seniorResolver(tx, component.id);
     await clearAssignments(tx, complaint.id);
     await tx.complaintViewer.deleteMany({ where: { complaintId: complaint.id, reason: { in: ["shared", "escalated_from"] } } });
+    await pruneResponsibleViewers(tx, complaint.id, [component.id]);
     if (complaint.ownedByCcm) {
       const ccmMembers = await tx.user.findMany({ where: { systemRole: "ccm", isActive: true }, select: { id: true } });
       await tx.complaintViewer.createMany({ data: ccmMembers.map(({ id }) => ({ complaintId: complaint.id, userId: id, reason: "ccm_routing_metadata" as const })) });
@@ -489,6 +492,7 @@ export async function escalateComplaint(user: SessionUser, trackingId: string) {
     const senior = await seniorResolver(tx, parent.id);
     await clearAssignments(tx, complaint.id);
     await tx.complaintViewer.deleteMany({ where: { complaintId: complaint.id, reason: { in: ["shared", "escalated_from"] } } });
+    await pruneResponsibleViewers(tx, complaint.id, [parent.id]);
     await tx.complaintViewer.create({ data: { complaintId: complaint.id, userId: complaint.ownerUserId, reason: "escalated_from" } });
     await resetIdentityGrant(tx, complaint);
     const updated = await tx.complaint.updateMany({
@@ -534,6 +538,7 @@ export async function shareComplaint(user: SessionUser, trackingId: string, inpu
     await clearAssignments(tx, complaint.id);
     await tx.complaintTask.createMany({ data: componentOwners.map(({ component, senior }) => ({ complaintId: complaint.id, componentId: component.id, assignedResolverId: senior.userId, status: "Assigned", dueDate: complaint.dueDate })) });
     await tx.complaintViewer.deleteMany({ where: { complaintId: complaint.id, reason: { in: ["shared", "escalated_from"] } } });
+    await pruneResponsibleViewers(tx, complaint.id, ids);
     const viewers = await tx.componentMember.findMany({ where: { componentId: { in: ids }, user: { isActive: true } }, select: { userId: true } });
     await tx.complaintViewer.createMany({ data: [...new Set(viewers.map(({ userId }) => userId))].filter((id) => id !== owner.userId).map((userId) => ({ complaintId: complaint.id, userId, reason: "shared" as const })) });
     await resetIdentityGrant(tx, complaint);

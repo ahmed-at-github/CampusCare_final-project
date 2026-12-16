@@ -55,6 +55,7 @@ const detailResponse = {
   availableTransitions: [],
   canAddCaseRemark: false,
   canManageOwnership: false,
+  responsibleViewers: [],
   createdAt: "2026-11-19T10:00:00.000Z",
   canRequestIdentity: false,
   identitySelectionRequired: false,
@@ -90,5 +91,6 @@ describe("complaint read response privacy", () => {
     expect(complaintDetailResponseSchema.safeParse({ ...detailResponse, identityReveal: { status: "pending", resolverUserId: null, resolverName: null, resolverTitle: null, resolvers: [], email: "leak@example.edu" } }).success).toBe(false);
     expect(complaintDetailResponseSchema.safeParse({ ...detailResponse, timeline: [{ ...detailResponse.timeline[0], actor_id: "internal" }] }).success).toBe(false);
     expect(complaintDetailResponseSchema.safeParse({ ...detailResponse, complainerEmail: "student@example.edu" }).success).toBe(false);
+    expect(complaintDetailResponseSchema.safeParse({ ...detailResponse, responsibleViewers: [{ id: "123e4567-e89b-42d3-a456-426614174003", name: "Staff Viewer", title: "Teacher", component: "CSE Department", email: "private@example.edu" }] }).success).toBe(false);
   });
 });

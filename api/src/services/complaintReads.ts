@@ -6,6 +6,7 @@ import { AppError } from "../middleware/errors.js";
 import type { SessionUser } from "../types/auth.js";
 import { complaintListWhere, resolveComplaintAccess } from "./access.js";
 import { identityAuditEntries } from "./identityAudit.js";
+import { eligibleResponsibleViewers } from "./responsibleViewers.js";
 
 const closedStatuses = ["Closed", "MergedDuplicate"] as const;
 
@@ -232,6 +233,7 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
       createdAt: true,
       ownedByCcm: true,
       ownerUserId: true,
+      viewers: { where: { reason: "responsible" }, select: { userId: true } },
       owner: { select: { name: true } },
       component: { select: { name: true } },
       ownerComponent: { select: ownerRoleSelect },
@@ -274,6 +276,9 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
     },
   });
   if (!row) throw new AppError(404, "COMPLAINT_NOT_FOUND", "The complaint is unavailable");
+  const responsibleIds = new Set(row.viewers.map((viewer) => viewer.userId));
+  const involvedComponentIds = [...new Set([row.componentId, ...row.tasks.map((task) => task.componentId)].filter((id): id is string => Boolean(id)))];
+  const responsibleViewers = responsibleIds.size ? (await eligibleResponsibleViewers(prisma, involvedComponentIds)).filter((viewer) => responsibleIds.has(viewer.id) && viewer.id !== row.ownerUserId) : [];
   const identityParticipant = row.participants.find((participant) => participant.userId === user.id && participant.isAnonymous);
   const identitySelectionRequired = row.participants.some((participant) => participant.isAnonymous && !participant.revealGrants.some((grant) => grant.status === "granted"));
   let eligibleIdentityResolvers: { id: string; name: string; title: string; componentId: string; component: string }[] = [];
@@ -334,6 +339,7 @@ export async function getComplaintDetail(user: SessionUser, trackingId: string) 
     availableTransitions,
     canAddCaseRemark: access.canOwnerAct && row.tasks.length === 0 && status === COMPLAINT_STATUS.IN_PROGRESS,
     canManageOwnership: access.canOwnerAct && access.roles.includes("Owner"),
+    responsibleViewers,
     createdAt: row.createdAt.toISOString(),
     canRequestIdentity: access.canSeeIdentity,
     identitySelectionRequired,

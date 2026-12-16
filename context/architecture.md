@@ -467,16 +467,17 @@ Append-only.
 
 ### `complaint_viewers`
 
-Read access for shared components and escalation history.
+Read access for shared components, escalation history, and Owner-selected responsible viewers.
 
 | Column       | Type | Notes                                              |
 | ------------ | ---- | -------------------------------------------------- |
 | id           | uuid | Primary key                                        |
 | complaint_id | uuid | References `complaints`                            |
 | user_id      | uuid | References `users`                                 |
-| reason       | enum | `shared` / `escalated_from` / `ccm_routing_metadata` |
+| reason       | enum | `shared` / `escalated_from` / `ccm_routing_metadata` / `responsible` |
 
 `ccm_routing_metadata` grants only non-content fields (component, status, timestamps).
+`responsible` is an explicit current-Owner grant, separate from automatic sharing. The API accepts only active members of the current component or a shared task component, and rechecks that membership for list/detail/attachment access. Forward, Escalate, task reset, membership removal, and account deactivation prune grants that no longer qualify. Only the current Owner may change the list, and only while the case is open; updates are transactional and recorded as a count-only timeline event. The detail response exposes selected staff names, titles, and components to authorized readers, without email or participant identity. Private rating feedback still uses its own access policy.
 
 ### `complaint_timeline_events`
 

@@ -326,6 +326,21 @@ export type ReassignComplaintTaskRequest = z.infer<typeof reassignComplaintTaskR
 export type ForwardComplaintRequest = z.infer<typeof forwardComplaintRequestSchema>;
 export type ShareComplaintRequest = z.infer<typeof shareComplaintRequestSchema>;
 
+export const responsibleViewerSchema = z.object({
+  id: userIdSchema,
+  name: z.string().min(1).max(160),
+  title: z.string().min(1).max(120),
+  component: z.string().min(1).max(160),
+}).strict();
+export const responsibleViewersResponseSchema = z.object({
+  viewers: z.array(responsibleViewerSchema),
+  candidates: z.array(responsibleViewerSchema),
+}).strict();
+export const responsibleViewersRequestSchema = z.object({
+  userIds: z.array(userIdSchema).max(500).refine((ids) => new Set(ids).size === ids.length, "Choose each viewer only once"),
+}).strict();
+export type ResponsibleViewersRequest = z.infer<typeof responsibleViewersRequestSchema>;
+
 export const dashboardSummaryResponseSchema = z.object({
   activeAccounts: z.number().int().nonnegative().optional(),
   total: z.number().int().nonnegative(),
@@ -400,6 +415,7 @@ export const complaintDetailResponseSchema = z.object({
   availableTransitions: z.array(complaintStatusSchema),
   canAddCaseRemark: z.boolean(),
   canManageOwnership: z.boolean(),
+  responsibleViewers: z.array(responsibleViewerSchema),
   createdAt: isoDateSchema,
   canRequestIdentity: z.boolean(),
   identitySelectionRequired: z.boolean(),

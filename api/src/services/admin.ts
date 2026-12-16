@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { COMPLAINT_STATUS } from "@cmp3/shared";
 import { prisma } from "../db/client.js";
 import { createInAppNotifications } from "./notifications.js";
+import { pruneResponsibleViewers, revokeIneligibleResponsibleViewersForUser } from "./responsibleViewers.js";
 import { config } from "../config.js";
 import { AppError } from "../middleware/errors.js";
 
@@ -129,7 +130,9 @@ export async function saveMember(actorId: string, id: string | null, input: { us
     if (input.role === "senior_resolver" && await tx.componentMember.count({ where: { componentId: input.componentId, memberRole: "senior_resolver", ...(id ? { id: { not: id } } : {}) } })) conflict("This component already has a Senior Resolver. Use Handover");
     try {
       const data = { userId: input.userId, componentId: input.componentId, memberRole: input.role, title: input.title.trim() };
-      return id ? await tx.componentMember.update({ where: { id }, data, select: { id: true } }) : await tx.componentMember.create({ data, select: { id: true } });
+      const saved = id ? await tx.componentMember.update({ where: { id }, data, select: { id: true } }) : await tx.componentMember.create({ data, select: { id: true } });
+      if (current && (current.userId !== input.userId || current.componentId !== input.componentId)) await revokeIneligibleResponsibleViewersForUser(tx, current.userId);
+      return saved;
     } catch (error) { return translatePrisma(error, "This membership already exists or is invalid"); }
   });
 }
@@ -143,6 +146,7 @@ export async function deleteMember(actorId: string, id: string) {
     if (await ownedOpenCases(tx, member.userId, member.componentId)) conflict("Handover this member's open cases first");
     await activeWork(tx, member.userId);
     await tx.componentMember.delete({ where: { id } });
+    await revokeIneligibleResponsibleViewersForUser(tx, member.userId);
     return { ok: true };
   });
 }
@@ -202,6 +206,7 @@ export async function saveUser(actorId: string, id: string | null, input: { name
     try {
       const data = { name: input.name.trim(), email: input.email.trim().toLowerCase(), systemRole: input.role, departmentComponentId: input.departmentId, facultyComponentId: input.facultyId, isActive: input.active, ...(passwordHash ? { passwordHash } : {}) };
       const user = id ? await tx.user.update({ where: { id }, data, select: { id: true } }) : await tx.user.create({ data: { ...data, passwordHash: passwordHash! }, select: { id: true } });
+      if (id && !input.active) await revokeIneligibleResponsibleViewersForUser(tx, id);
       return { ...user, generatedPassword };
     } catch (error) { return translatePrisma(error, "This email is already in use or the role is not allowed"); }
   });
@@ -211,6 +216,8 @@ async function resetCase(tx: Tx, complaint: { id: string; trackingId: string; ow
   const updated = await tx.complaint.updateMany({ where: { id: complaint.id, ownerUserId: complaint.ownerUserId, status: { in: [...openStatuses] } }, data: { ownerUserId: targetId, status: "Triaged", resumeStatus: null } });
   if (updated.count !== 1) conflict("The case changed. Refresh and try again");
   await tx.complaintTask.deleteMany({ where: { complaintId: complaint.id } });
+  const currentComponent = await tx.complaint.findUnique({ where: { id: complaint.id }, select: { componentId: true } });
+  await pruneResponsibleViewers(tx, complaint.id, currentComponent?.componentId ? [currentComponent.componentId] : []);
   await tx.complaintViewer.deleteMany({ where: { complaintId: complaint.id, reason: { in: ["shared", "escalated_from"] } } });
   await tx.identityRevealGrant.updateMany({ where: { status: { in: ["pending", "granted"] }, participant: { complaintId: complaint.id, isAnonymous: true } }, data: { resolverUserId: null, status: "pending" } });
   await tx.complaintTimelineEvent.create({ data: { complaintId: complaint.id, actorId, actorRole: "Admin", type: "owner_reassigned", fromValue: complaint.ownerUserId ? "Previous owner" : "Vacant owner", toValue: "New owner" } });
