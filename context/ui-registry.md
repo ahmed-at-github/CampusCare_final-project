@@ -5,7 +5,7 @@ Living document. Updated after every component is built. Read this before buildi
 ### Responsible viewers panel
 
 Files: `web/src/components/complaints/ResponsibleViewersPanel.tsx`, `web/src/styles.css`; fictional preview at `web/responsible-viewers-preview.html`
-Last updated: 2026-12-16
+Last updated: 2026-12-17
 
 | Property | Class / pattern |
 | --- | --- |
@@ -13,18 +13,36 @@ Last updated: 2026-12-16
 | Border | `1px solid var(--color-border)` on rows, search, and options; selected option uses accent border |
 | Border radius | Shared 16px panel; 8–9px controls and rows |
 | Text | 16px/600 panel heading; 13px/600 staff names; 11–12px supporting text |
-| Spacing | 14px section gap, 10px row padding, 8px list gap |
+| Spacing | 17px heading bottom padding, 14px section gap, 10px row padding, 8px list gap |
 | Actions | Shared Button variants; owner-only Manage/Add and Save/Cancel; full-width phone actions |
-| Focus and selection | 3px `var(--color-accent-light)` focus ring; checked options use accent-muted surface |
+| Focus and selection | Native `<details>` summary has a 2px `var(--color-accent)` focus outline and 4px offset; editor controls use a 3px `var(--color-accent-light)` focus ring; checked options use accent-muted surface |
 | Shadow | Inherited shared `.panel` shadow |
 | States | Read-only viewer list, no-viewers empty state, loading, retryable error, closed-case notice, searchable multi-select editor and pending save |
 
-**Pattern notes:** Put this beside the complaint's ownership and people information. Selected staff can read case details and attachments. The disclosure states that anonymous identity and individual ratings follow separate rules. The fictional preview uses no API requests. The person approved the desktop and phone preview before the panel was connected to the live detail and Owner-only management API.
+**Pattern notes:** Put this beside the complaint's ownership and people information. On the live detail, use the same collapsed native disclosure summary as People on this case, with a muted eye icon and rotating chevron. The viewer rows, access note, and Manage viewers button appear when expanded on both desktop and phone; the editor remains a separate modal. Selected staff can read case details and attachments. The disclosure states that anonymous identity and individual ratings follow separate rules. The fictional preview uses no API requests. The person approved the desktop and phone preview before the panel was connected to the live detail and Owner-only management API.
+
+### Case people disclosure
+
+Files: `web/src/components/complaints/ComplaintDetailPreview.tsx`, `web/src/styles.css`
+Last updated: 2026-12-17
+
+| Property | Class / pattern |
+| --- | --- |
+| Background | Shared `.panel` `var(--color-surface)` |
+| Border | Shared `1px solid var(--color-border)` panel border; `var(--color-border)` separates person rows |
+| Border radius | Shared 16px panel radius |
+| Text | 16px/600 heading, 12px muted helper copy, 12px bold person labels, 11px muted details |
+| Spacing | 20px panel padding, 17px heading bottom padding, 11px vertical person-row padding |
+| Focus and active | Native `<details>` summary has a 2px `var(--color-accent)` focus outline with 4px offset; muted chevron rotates when expanded |
+| Shadow | Shared `var(--shadow-card)` panel shadow |
+| Accent usage | Shared co-signer badge appears only for positive counts |
+
+**Pattern notes:** Use a collapsed native disclosure on desktop and phone, with the whole heading as the keyboard-accessible trigger. Hide the default summary marker and show a muted chevron. Keep identity-access messaging and protected identity states inside the expanded section; never infer a person's identity from the collapsed heading. Match the Responsible viewers disclosure styling.
 
 ### Routing category suggestion panel
 
 Files: `web/src/components/shared/RoutingSuggestionPanel.tsx`, `web/src/pages/SubmitComplaintPage.tsx`, `web/src/pages/CcmQueuePage.tsx`; styles in `web/src/styles.css`; fictional preview at `web/routing-suggestion-preview.html`
-Last updated: 2026-12-16
+Last updated: 2026-12-17
 
 | Property | Class / pattern |
 | --- | --- |
@@ -38,7 +56,7 @@ Last updated: 2026-12-16
 | Results | Bordered grievance check row with Yes/No and a model-score percentage; ranked category rows show labels, score percentages, and a Suggested marker for threshold-passing labels. A text note says scores are not calibrated probabilities. No component preselection |
 | States | Flag off hides panel; pending status; negative grievance result explicitly explains why no categories are ranked; empty positive ranking and retryable unavailable message; request cancellation clears stale text or case results. The Check again button follows the result |
 
-**Pattern notes:** The student sees an explicit text-sharing notice and confirms before each request. CCM requests use the selected case. Returned labels are broad categories, never component IDs. Both flows remain usable when the model is unavailable.
+**Pattern notes:** The student sees a brief text-sharing notice and confirms before each request. On the mobile submit form, a token-styled icon beside the writing assistant opens this panel in a scrollable dialog; the icon appears only when suggestions are available. The desktop form and CCM keep the inline panel. Returned labels are broad categories, never component IDs. Both flows remain usable when the model is unavailable.
 
 ### Student Sign-up Page
 
@@ -82,7 +100,7 @@ Last updated: 2026-12-16
 ### Beta Feedback Modal
 
 Files: `web/src/components/shared/BetaFeedback.tsx`, `web/src/components/layout/AppFrame.tsx`, `web/src/styles.css`
-Last updated: 2026-12-14
+Last updated: 2026-12-17
 
 | Property | Class / pattern |
 | --- | --- |
@@ -96,7 +114,7 @@ Last updated: 2026-12-14
 | Accent usage | Accent-dark eyebrow and focus outline; shared primary button |
 | External link | Shared `.text-link` at 14px/600 with accent-dark text and accent hover; dialog focus outline applies to anchors |
 
-The GitHub issues link appears below the introduction, opens the repository issues page in a new tab with `noopener noreferrer`, and states the new-tab behavior in its visible label.
+The GitHub issues link appears below the introduction, opens the repository issues page in a new tab with `noopener noreferrer`, and states the new-tab behavior in its visible label. Keep one Beta feedback trigger beside the desktop profile menu and one inside the opened mobile navigation menu. The desktop trigger and profile menu must have distinct React sibling keys when keyed by route; duplicate keys caused extra, inert feedback buttons after navigation.
 
 **Pattern notes:** Use a native `dialog` opened with `showModal()` for focus containment and Escape dismissal. Opening focuses Category; closing restores trigger focus and body scrolling. Ignore queued cleanup close events when the dialog has already reopened in React Strict Mode. Capture pathname when opening and show account email with explicit identified-feedback disclosure. Below 760px, the trigger becomes an icon with its accessible name retained; on phones, context rows and footer actions stack. Page changes close the modal. Visuals confirmed 2026-12-04. The live form uses React Hook Form with the shared schema: invalid fields show linked inline errors and receive focus. Errors use `var(--color-error)` at 14px; pending uses the info foreground and a polite status. Send and close controls disable during sending. Failure preserves input; success closes the dialog and uses the shared success toast.
 
@@ -198,17 +216,17 @@ Last updated: 2026-11-18
 ### Feature 01 App Shell and Feature 05–06 Read Views
 
 Files: `web/src/components/layout/AppFrame.tsx`, `web/src/components/dashboard/DashboardPreview.tsx`, `web/src/components/complaints/ComplaintPreview.tsx`, `web/src/components/complaints/ComplaintDetailPreview.tsx`, `web/src/components/shared/StatusBadge.tsx`, `web/src/components/landing/HowItWorksSection.tsx`, `web/src/pages/ProtectedPage.tsx`, `web/src/pages/LandingPage.tsx`, `web/src/pages/LoginPage.tsx`, and `web/src/styles.css`
-Last updated: 2026-12-03
+Last updated: 2026-12-17
 
 | Property | Class / pattern |
 | --- | --- |
-| Main shell | `.app-layout` with 250px sidebar; `.sidebar` and `.app-header` use token-backed surface and border colors |
-| Sidebar | `border-r border-border`, compact `nav-link` rows; active uses `bg-accent-muted text-accent-dark` |
+| Main shell | `.app-layout` with 250px sidebar, 76px collapsed desktop rail; `.sidebar` and `.app-header` use token-backed surface and border colors |
+| Sidebar | Compact `.nav-link` rows; active uses `var(--color-accent-muted)` surface and `var(--color-accent-dark)` text; collapsed links retain visible icons, accessible names, and hover titles |
 | Page shell | centered `max-w-[1440px]`, responsive horizontal padding, 24px section rhythm |
 | Cards | `rounded-2xl border border-border bg-surface`, `shadow-card`, 18–20px padding |
 | Buttons | `primary-button` token-backed accent, `secondary-button` bordered surface |
 | Status | `status-badge` with semantic token classes and small `status-dot` |
-| Account header | `.header-user` pairs a 34px token-backed avatar with 14px name and 12px muted role; `.logout-button` uses the shared `secondary-button` |
+| Account header | `.header-user` pairs a 34px token-backed avatar with 14px name and 12px muted role; native profile disclosure contains the shared secondary Sign out button; Beta feedback stays beside the profile |
 | Logout feedback | `.logout-error` uses the error token, secondary surface, compact padding, 14px text, and an alert role; button shows a disabled pending label while signing out |
 | Auth loading | `.auth-loading` centers 14px muted status text on a full-height surface |
 | Read-view card background | `.panel` uses `var(--color-surface)`; `.task-card` uses `var(--color-surface-secondary)` |
@@ -231,7 +249,7 @@ Last updated: 2026-12-03
 | Identity detail | Identity loads separately from case detail and appears only when the API grants access; protected identity uses the existing lock icon and muted copy |
 | Admin dashboard | Aggregate counts use the existing stat cards and rows; Admin complaint list/detail requests show the access error state |
 
-**Pattern notes:** The authenticated shell uses a compact role-aware sidebar on desktop and a horizontally scrollable navigation row with a visible scroll hint on small screens. Its header shows the authenticated name and role beside a secondary sign-out button; the user block hides on narrow screens while sign-out remains available. Keep logout errors inline below the header and expose them with `role="alert"`. The app shows centered muted text while restoring a session. The landing and login pages have a top-only public navbar. Dashboards use compact summary counts, one role-specific primary link, a full-width case list with deadlines, and a collapsed process-help disclosure; Admin receives aggregate counts only. Complaint filters expand on demand, wrap on desktop, and stack on narrow screens. Mobile cards lead with a linked title and tracking ID, then status/deadline and labeled component, owner, and priority fields; they preserve duplicate flags and co-signer counts. Pagination places Previous at the left, the live page count in the center, and Next at the right; narrow screens put the count above equal-width buttons. Pagination buttons use inline-flex icon alignment, visible keyboard focus, and a distinct disabled state. Case detail puts overview and workflow actions above the long-form case content in DOM order. The supporting rail contains people and privacy information. Timeline actors stay role-only; authorized complaint readers see staff names, titles, and roles in owner, task, and remark views. Complainer identity is fetched separately and shown only when the API allows it. Loading, empty, and error states reuse the muted text, border, and error tokens. The landing explainer uses three numbered steps, a privacy callout, and a login CTA. Keep all color references tied to tokens in `web/src/styles.css`.
+**Pattern notes:** The authenticated shell uses a compact role-aware sidebar on desktop. A 36px bordered toggle collapses it to a 76px icon rail and lets the content fill the freed space; its hover and focus states use the shared secondary surface and accent outline. On small screens, a 64px header keeps the brand and a 44px native burger disclosure; the open menu shows role-specific navigation, account identity, Beta feedback, and Sign out. Desktop Beta feedback remains outside the profile disclosure, which contains Sign out. Keep logout errors inline below the header with `role="alert"`. The app shows centered muted text while restoring a session. The landing and login pages have a top-only public navbar. Dashboards use compact summary counts, one role-specific primary link on desktop, a full-width case list with deadlines, and a collapsed process-help disclosure; Admin receives aggregate counts only. On phones, summary cards use two columns with the last card spanning the row, and the dashboard primary link is hidden because the same destination is in navigation. Complaint filters expand on demand, wrap on desktop, and stack on narrow screens. Mobile cards lead with a linked title and tracking ID, then status/deadline and labeled component, owner, and priority fields; they preserve duplicate flags and co-signer counts. Pagination places Previous at the left, the live page count in the center, and Next at the right; narrow screens put the count above equal-width buttons. Pagination buttons use inline-flex icon alignment, visible keyboard focus, and a distinct disabled state. Case detail puts overview and workflow actions above the long-form case content in DOM order. The supporting rail contains people and privacy information. Timeline actors stay role-only; authorized complaint readers see staff names, titles, and roles in owner, task, and remark views. Complainer identity is fetched separately and shown only when the API allows it. Loading, empty, and error states reuse the muted text, border, and error tokens. The landing explainer uses three numbered steps, a privacy callout, and a login CTA. Keep all color references tied to tokens in `web/src/styles.css`.
 
 **Task-first spacing and disclosures:** Keep 8px gaps in compact mobile summaries, 16px card grouping, and 24px between dashboard/detail sections. Page margins are 32px on desktop and 16px on phones. Disclosure controls use the surface, border, and text tokens, visible chevrons, and accent focus outlines. Added direction-dependent spacing uses logical properties. Desktop complaint cells wrap long values instead of forcing a wider table. Long disclosure/link/button labels and badges wrap within the available inline size. Workflow form grids use `minmax(0, 1fr)` so long native-select options cannot widen the form.
 
@@ -313,23 +331,23 @@ The left panel uses a muted accent gradient and lock tile for service/privacy co
 
 ### Landing Navbar
 
-File: components/layout/Navbar.tsx
-Last updated: 2026-06-03
+Files: `web/src/pages/LandingPage.tsx`, `web/src/styles.css`
+Last updated: 2026-12-16
 
-| Property         | Class                                                                                                    |
-| ---------------- | -------------------------------------------------------------------------------------------------------- |
-| Background       | `bg-surface`                                                                                             |
-| Border           | `border-b border-border`                                                                                 |
-| Border radius    | `rounded-md` on CTA only                                                                                 |
-| Text — primary   | `text-sm font-medium text-text-dark`                                                                     |
-| Text — secondary | `landing-button-primary` on CTA                                                                         |
-| Spacing          | `mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8`             |
-| Hover state      | `hover:text-text-primary` on nav links, shared hover from `landing-button-primary` on CTA               |
-| Shadow           | `none`                                                                                                   |
-| Accent usage     | `landing-button-primary` for the top-right CTA                                                          |
+| Property         | Class or value |
+| ---------------- | -------------- |
+| Background       | `var(--color-surface)` on the public page and mobile menu |
+| Border           | `1px solid var(--color-border)` beneath `.landing-nav` and around the mobile menu trigger |
+| Border radius    | `var(--radius-md)` on the mobile trigger and menu links |
+| Text — primary   | `.brand` uses `var(--color-text-primary)` with 19px/650 brand text |
+| Text — secondary | `.public-links` and `.landing-mobile-links a` use 14px/500 `var(--color-text-secondary)` |
+| Spacing          | 24px gap in the landing nav; aligned inline padding shared with `.landing-footer`; 23px desktop link gap; 10px inline menu-link padding |
+| Hover state      | Links use `var(--color-accent-dark)`; mobile menu links also use `var(--color-surface-secondary)`; trigger uses the secondary surface when hovered or open |
+| Focus state      | 2px `var(--color-accent-dark)` outline on the trigger and mobile links |
+| Shadow           | `var(--shadow-card)` on the expanded mobile menu |
+| Accent usage     | Accent appears on link hover and visible keyboard focus |
 
-**Pattern notes:**
-Top navigation is always a full-width white bar with a single bottom border and restrained typography. The only high-contrast element is the dark CTA on the right.
+**Pattern notes:** The landing header and footer share the same content edges. Desktop keeps Home, Login, and Student Sign Up visible. At phone widths, a native `details`/`summary` burger control reveals the same links in a full-width surface below the header; its bars form a close icon while open. Keep the trigger and menu links easy to tap and preserve the summary's accessible name. This pattern is scoped to the landing page; login and sign-up retain their existing public header.
 
 ### Landing Hero
 
@@ -453,23 +471,23 @@ All landing-page CTAs should use these shared semantic classes instead of duplic
 
 ### Landing Footer
 
-File: components/layout/Footer.tsx
-Last updated: 2026-06-03
+Files: `web/src/pages/LandingPage.tsx`, `web/src/styles.css`
+Last updated: 2026-12-16
 
-| Property         | Class                                                                                 |
-| ---------------- | ------------------------------------------------------------------------------------- |
-| Background       | `bg-surface`                                                                          |
-| Border           | `border-x border-b border-border`                                                     |
-| Border radius    | `none`                                                                                |
-| Text — primary   | `text-sm font-medium text-text-secondary`                                             |
-| Text — secondary | `text-sm font-medium text-text-secondary`                                             |
-| Spacing          | `mx-auto flex max-w-[1440px] flex-col gap-6 px-6 py-10 sm:px-8 md:flex-row ... lg:px-10` |
-| Hover state      | `hover:text-text-primary`                                                             |
-| Shadow           | `none`                                                                                |
-| Accent usage     | `none`                                                                                |
+| Property         | Class or value |
+| ---------------- | -------------- |
+| Background       | `var(--color-surface)` |
+| Border           | `1px solid var(--color-border)` on top |
+| Border radius    | None |
+| Text — primary   | Copyright uses 13px `var(--color-text-secondary)` |
+| Text — secondary | Contact link uses 13px/600 `var(--color-accent-dark)` |
+| Spacing          | 16px block padding, the same inline content edge as the landing header, and a 16px/24px gap |
+| Hover state      | Contact link underlines with a 3px offset |
+| Focus state      | 2px `var(--color-accent-dark)` outline with 4px offset |
+| Shadow           | None |
+| Accent usage     | Contact link only |
 
-**Pattern notes:**
-Footer stays minimal and horizontal at larger sizes, using the same max-width and horizontal padding rhythm as the navbar.
+**Pattern notes:** Keep the footer minimal: a current-year CampusCare copyright line and a Contact us link to the existing GitHub Issues page. The external link opens in a new tab and has an explicit accessible label. On phones, stack the two items from the same left edge as the header brand; on desktop, place them at opposite ends of the shared content width.
 
 ### Analytics Logout Link
 
@@ -783,7 +801,7 @@ Three named exports from one file — `CompanyResearchChart`, `JobsOverTimeChart
 ### Submit Complaint Form
 
 File: `web/src/pages/SubmitComplaintPage.tsx` and submit form styles in `web/src/styles.css`
-Last updated: 2026-12-03
+Last updated: 2026-12-17
 
 | Property         | Class / pattern |
 | ---------------- | --------------- |
@@ -797,9 +815,9 @@ Last updated: 2026-12-03
 | Shadow           | `var(--shadow-card)` on form cards |
 | Accent usage     | Accent token for selected radio, focus, step indicators, links; semantic success/info/error tokens for messages |
 
-**Pattern notes:** Keep the submit form in a one-column content layout with a sticky desktop side rail; collapse to a stacked layout on narrower screens. Category and identity choices use bordered selectable cards. Group optional choices with native checkbox controls. Inputs share an 8px radius and 10–11px internal padding; use a 3px accent-light focus halo. Keep validation text next to the related control, expose errors and confirmation with live-region semantics, and use only project CSS variables for color.
+**Pattern notes:** Keep the submit form in a one-column content layout with a desktop side rail; stack the four numbered steps and place Submit last on narrower screens. Category and identity choices use bordered selectable cards. Academic, Administration, and Not sure each have a distinct token-backed icon; mobile shows the three icons as compact choices with accessible names and a visible selected border, while desktop retains labels and supporting copy. Group optional choices with native checkbox controls. Inputs share an 8px radius and 10–11px internal padding; use a 3px accent-light focus halo. Keep validation text next to the related control, expose errors and confirmation with live-region semantics, and use only project CSS variables for color.
 
-Academic submission adds a labeled native subcategory dropdown above the component dropdown, reusing `.field-block` and `.field-help` spacing, field surfaces, borders, radii, and focus rings. Core Academic is the default and contains all eligible Academic components except Proctorial Body; Disciplinary Body contains only Proctorial Body. This grouping matches the normalized component name and is presentation-only; Admin renaming Proctorial Body moves it into Core Academic. Both groups submit the existing Academic category and component ID. Changing subcategory selects the department when available or the first eligible component and clears anonymous resolver/acknowledgment state. Unavailable components show an inline status with CCM guidance and cannot be submitted. Keep the two dropdowns stacked at all widths. Hidden file inputs inside `.field-block` must retain 1px width with zero padding/border so the generic full-width input style cannot cause horizontal overflow.
+Academic submission adds a labeled native subcategory dropdown above the component dropdown, reusing `.field-block` spacing, field surfaces, borders, radii, and focus rings. The subcategory field has no explanatory helper line. Core Academic is the default and contains all eligible Academic components except Proctorial Body; Disciplinary Body contains only Proctorial Body. This grouping matches the normalized component name and is presentation-only; Admin renaming Proctorial Body moves it into Core Academic. Both groups submit the existing Academic category and component ID. Changing subcategory selects the department when available or the first eligible component and clears anonymous resolver/acknowledgment state. Unavailable components show an inline status with CCM guidance and cannot be submitted. Keep the two dropdowns stacked at all widths. Hidden file inputs inside `.field-block` must retain 1px width with zero padding/border so the generic full-width input style cannot cause horizontal overflow.
 
 Feature 04 preserves these visual patterns while replacing mock selectors and confirmation with API-backed component/resolver choices, per-file upload status, inline request errors, and navigation to the created complaint route.
 
@@ -807,7 +825,7 @@ Submission results use the shared `ToastProvider`: a fixed, dismissible token-st
 
 Validation appears beside the affected control after the first submit attempt. Required complaint details, the selected component, and anonymous sharing acknowledgment/resolver use `aria-invalid` and linked descriptions. The description requires at least 150 non-whitespace characters, is limited to 20,000 characters, and shows progress in a live count. Keep the submit action available so users can trigger and understand validation.
 
-Feature 18 writing assistant uses the existing 17px padded side-rail card, token-backed accent icon, and three full-width action rows. The disclosure and suggestion states sit in a 10px rounded, bordered secondary-surface panel with 12px padding. Result actions use 8px rounded buttons; the first action uses the accent surface and foreground, while secondary actions use the base surface. Focus rings use the accent-light token. Rewrite results can be accepted, edited, or dismissed; missing-detail and anonymity guidance is advisory and dismissible. The panel stacks with the existing submit rail below 760px and becomes one column below 560px. Keep all guidance and suggested text as plain text. Feature 18 provider diagnostics follow-up (2026-11-30) changes only server metadata logging; the disclosure, suggestions, and unavailable state retain these visual patterns.
+Feature 18 writing assistant uses the existing 17px padded side-rail card on desktop, a token-backed accent icon, and three full-width action rows. On mobile, a 44px icon button at the right of the "Tell us what happened" heading opens the assistant in a viewport-safe, scrollable native dialog; the adjacent category suggestion icon opens a matching dialog. Both icon buttons use an accent-muted surface, accent-light border, and visible focus outline. The mobile privacy card is hidden; desktop keeps it in the side rail. The disclosure and suggestion states sit in a 10px rounded, bordered secondary-surface panel with 12px padding. Result actions use 8px rounded buttons; the first action uses the accent surface and foreground, while secondary actions use the base surface. Focus rings use the accent-light token. Rewrite results can be accepted, edited, or dismissed; missing-detail and anonymity guidance is advisory and dismissible. Keep all guidance and suggested text as plain text. Feature 18 provider diagnostics follow-up (2026-11-30) changes only server metadata logging; the disclosure, suggestions, and unavailable state retain these visual patterns.
 
 Feature 18 model recovery (2026-12-15): The disclosure names Google Gemini 2.5 Flash. Its per-student acknowledgment key is version 2, so an earlier acknowledgment does not bypass the updated disclosure. Keep the existing panel layout and controls.
 
@@ -923,7 +941,7 @@ Last updated: 2026-12-04
 ### Feature 19 Public Dashboard and Owner Visibility Control
 
 File: `web/src/pages/PublicDashboardPage.tsx` and `web/src/styles.css`
-Last updated: 2026-12-14
+Last updated: 2026-12-17
 
 | Property | Class / pattern |
 | --- | --- |
@@ -932,13 +950,13 @@ Last updated: 2026-12-14
 | Border radius | Shared panel/dialog; 12px complaint cards; 8px filter controls; 9px warning; 999px status/category/privacy pills |
 | Text — primary | `var(--color-text-primary)` for bold complaint previews and dialog headings; `var(--color-text-dark)` for fact values |
 | Text — secondary | `var(--color-text-secondary)` for the lighter department heading and fact labels; `var(--color-text-muted)` for filter labels and dialog helper copy |
-| Typography | Department heading 12px / 500; complaint preview 12px / 700; fact labels 10px and values 11px; compact notice copy 12–13px |
+| Typography | Department heading 13px / 500; complaint preview 14px / 700; fact labels 11px and values 13px; filter labels 11px and select text 12px; compact notice copy 12–13px |
 | Spacing | 8px vertical list gap; 12px desktop card padding and 10px phone padding; 8–10px fact grid gaps; 11–13px privacy notice padding |
-| Interactive states | Filters use accent border and `0 0 0 3px var(--color-accent-light)` focus ring; dialog buttons share the same focus ring; permanent removal uses semantic warning/error tokens |
+| Interactive states | Left-aligned Filters disclosure uses the shared complaints-page button and an active count; selects use accent border and `0 0 0 3px var(--color-accent-light)` focus ring; pagination uses shared Previous/Next buttons; dialog buttons share the same focus ring; permanent removal uses semantic warning/error tokens |
 | Shadow | Shared `var(--shadow-card)` on cards and confirmation dialog |
 | Accent usage | Accent-muted category label and preview rule; semantic success privacy notice and warning permanent-removal notice |
 
-**Pattern notes:** Keep public complaints in a compact single vertical list. Give the complaint excerpt the strongest type emphasis; render the department name smaller, lighter, and in secondary text. Each card shows at most the first 25 description characters plus an ellipsis when truncated. Use three fact columns on wider screens and two on phones; put all three filters on one row at phone widths. Keep written resolutions, names, owner details, and named/anonymous markers hidden. Show the removal action only when the authenticated API grants the current Owner control. The confirmation dialog states that removal is permanent and offers Cancel and Remove permanently. Keep the filters and list API-backed, with explicit loading, error, retry, and empty states.
+**Pattern notes:** Keep public complaints in a compact single vertical list. Give the complaint excerpt the strongest type emphasis; render the department name smaller, lighter, and in secondary text. Each card shows at most the first 25 description characters plus an ellipsis when truncated. Use three fact columns on wider screens and two on phones. Put the Filters button on the left and expanded controls on the right at wider widths; on phones, Category and Status share a row and Component spans the next row. The public page displays 20 filtered cards per page with shared Previous/Next controls and resets to page one when filters change. Keep written resolutions, names, owner details, and named/anonymous markers hidden. Show the removal action only when the authenticated API grants the current Owner control. The confirmation dialog states that removal is permanent and offers Cancel and Remove permanently. Keep the filters and list API-backed, with explicit loading, error, retry, and empty states.
 
 ### Feature 14 Ratings and Optional Written Feedback
 

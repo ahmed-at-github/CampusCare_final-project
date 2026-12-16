@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, GitMerge, Search, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, Check, GitMerge, Search, ShieldCheck, X } from "lucide-react";
 import { COMPLAINT_STATUS, type ComplaintStatus } from "@cmp3/shared";
 import { useMergeComplaint, useOwnerMergeCandidates } from "../../hooks/complaints";
 import { Button } from "../ui/button";
@@ -75,8 +75,9 @@ export function OwnerMergeAction({ trackingId, status, canManageOwnership, isMer
 
   return <div className="owner-merge-action">
     <button type="button" className="workflow-action-option" onClick={openPicker}>
-      <span><b>Merge duplicate</b><small>Choose an existing complaint in this component to continue.</small></span>
-      <GitMerge size={16} />
+      <span className="workflow-action-icon" aria-hidden="true"><GitMerge size={18} /></span>
+      <span className="workflow-action-copy"><b>Merge duplicate</b><small>Choose an existing complaint in this component to continue.</small></span>
+      <ArrowRight size={15} aria-hidden="true" />
     </button>
     {notice && <p className="owner-merge-notice" role="status">{notice}</p>}
     {isOpen && <div className="ownership-dialog-backdrop ccm-merge-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setIsOpen(false); }} onKeyDown={(event) => { if (event.key === "Escape") setIsOpen(false); }}>

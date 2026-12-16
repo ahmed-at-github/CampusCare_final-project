@@ -7,11 +7,14 @@ import {
 } from "react";
 import {
   ArrowRight,
+  Building2,
   CircleHelp,
   FileText,
+  GraduationCap,
   LockKeyhole,
   Paperclip,
   ShieldCheck,
+  Sparkles,
   Trash2,
   UploadCloud,
 } from "lucide-react";
@@ -89,7 +92,18 @@ export function SubmitComplaintPage() {
   const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [validationAttempted, setValidationAttempted] = useState(false);
+  const [mobileLayout, setMobileLayout] = useState(() =>
+    window.matchMedia("(max-width: 760px)").matches,
+  );
   const fileInput = useRef<HTMLInputElement>(null);
+  const assistantDialog = useRef<HTMLDialogElement>(null);
+  const assistantTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 760px)");
+    const updateLayout = () => setMobileLayout(media.matches);
+    media.addEventListener("change", updateLayout);
+    return () => media.removeEventListener("change", updateLayout);
+  }, []);
   const anonymousValid =
     !anonymous ||
     (acknowledged && (category === "Not sure" || Boolean(resolver)));
@@ -355,6 +369,25 @@ export function SubmitComplaintPage() {
     }
   }
 
+  const writingAssistant = (
+    <WritingAssistantPanel body={description} onApply={setDescription} />
+  );
+  const privacyPanel = (
+    <section className="submit-card privacy-card">
+      <div className="privacy-card-title">
+        <LockKeyhole size={15} />
+        <h2>Your privacy matters</h2>
+      </div>
+      <p>
+        Only the people responsible for reviewing your case can access its
+        details. You can follow progress anytime from your dashboard.
+      </p>
+      <Link to="/public">
+        Learn how privacy works <ArrowRight size={13} />
+      </Link>
+    </section>
+  );
+
   return (
     <main className="page-shell submit-page">
       <div className="page-heading submit-heading">
@@ -396,12 +429,16 @@ export function SubmitComplaintPage() {
                     type="button"
                     role="radio"
                     aria-checked={category === item}
+                    aria-label={item}
+                    title={item}
                     className={`category-option ${category === item ? "is-selected" : ""}`}
                     key={item}
                     onClick={() => changeCategory(item)}
                   >
-                    <span className="category-radio" />{" "}
-                    <span>
+                    <span className="category-option-icon" aria-hidden="true">
+                      {item === "Academic" ? <GraduationCap size={19} /> : item === "Administration" ? <Building2 size={19} /> : <CircleHelp size={19} />}
+                    </span>
+                    <span className="category-option-copy">
                       <b>{item}</b>
                       <small>
                         {item === "Academic"
@@ -429,15 +466,10 @@ export function SubmitComplaintPage() {
                     )
                   }
                   disabled={componentsLoading}
-                  aria-describedby="academic-subcategory-help"
                 >
                   <option value="Core Academic">Core Academic</option>
                   <option value="Disciplinary Body">Disciplinary Body</option>
                 </select>
-                <small id="academic-subcategory-help" className="field-help">
-                  Choose Core Academic for departments and academic matters, or
-                  Disciplinary Body for the Proctorial Body.
-                </small>
               </div>
             )}
             {category === "Not sure" ? (
@@ -502,7 +534,7 @@ export function SubmitComplaintPage() {
           </section>
 
           <section className="submit-card">
-            <div className="submit-section-heading">
+            <div className="submit-section-heading submit-details-heading">
               <span className="submit-step">2</span>
               <div>
                 <h2>Tell us what happened</h2>
@@ -511,6 +543,19 @@ export function SubmitComplaintPage() {
                   concern.
                 </p>
               </div>
+              {mobileLayout && (
+                <button
+                  ref={assistantTrigger}
+                  type="button"
+                  className="submit-assistant-trigger"
+                  aria-label="Open writing assistant"
+                  title="Open writing assistant"
+                  onClick={() => assistantDialog.current?.showModal()}
+                >
+                  <Sparkles size={19} aria-hidden="true" />
+                </button>
+              )}
+              {mobileLayout && <RoutingSuggestionPanel scope="student" text={description} mobileDialog />}
             </div>
             <div className="field-block">
               <label htmlFor="complaint-description">
@@ -546,7 +591,25 @@ export function SubmitComplaintPage() {
                 </small>
               </div>
             </div>
-            <RoutingSuggestionPanel scope="student" text={description} />
+            {mobileLayout && (
+              <dialog
+                ref={assistantDialog}
+                className="submit-assistant-dialog"
+                aria-labelledby="writing-assistant-heading"
+                onClose={() => assistantTrigger.current?.focus()}
+              >
+                <button
+                  type="button"
+                  className="submit-assistant-close"
+                  aria-label="Close writing assistant"
+                  onClick={() => assistantDialog.current?.close()}
+                >
+                  ×
+                </button>
+                {writingAssistant}
+              </dialog>
+            )}
+            {!mobileLayout && <RoutingSuggestionPanel scope="student" text={description} />}
             <div className="field-block priority-field">
               <label htmlFor="priority-hint">
                 Priority hint <span className="optional-mark">Optional</span>
@@ -806,20 +869,8 @@ export function SubmitComplaintPage() {
         </div>
 
         <aside className="submit-aside">
-          <WritingAssistantPanel body={description} onApply={setDescription} />
-          <section className="submit-card privacy-card">
-            <div className="privacy-card-title">
-              <LockKeyhole size={15} />
-              <h2>Your privacy matters</h2>
-            </div>
-            <p>
-              Only the people responsible for reviewing your case can access its
-              details. You can follow progress anytime from your dashboard.
-            </p>
-            <Link to="/public">
-              Learn how privacy works <ArrowRight size={13} />
-            </Link>
-          </section>
+          {!mobileLayout && writingAssistant}
+          {!mobileLayout && privacyPanel}
           <div className="submit-actions">
             <Button
               type="submit"

@@ -21,8 +21,18 @@ export function LandingPage() {
         <div className="public-links">
           <Link to="/">Home</Link>
           <Link to="/login">Login</Link>
-          <Link to="/signup">Student sign up</Link>
+          <Link to="/signup">Student Sign Up</Link>
         </div>
+        <details className="landing-mobile-menu">
+          <summary aria-label="Navigation menu">
+            <span className="landing-menu-bars" aria-hidden="true"><i /><i /><i /></span>
+          </summary>
+          <div className="landing-mobile-links">
+            <Link to="/">Home</Link>
+            <Link to="/login">Login</Link>
+            <Link to="/signup">Student Sign Up</Link>
+          </div>
+        </details>
       </nav>
       <main className="landing-main">
         <div className="landing-copy">
@@ -129,6 +139,10 @@ export function LandingPage() {
         </div>
       </main>
       <HowItWorksSection />
+      <footer className="landing-footer">
+        <span>© {new Date().getFullYear()} CampusCare. All rights reserved.</span>
+        <a href="https://github.com/ahmed-at-github/CampusCare_final-project/issues" target="_blank" rel="noopener noreferrer" aria-label="Contact us on GitHub Issues (opens in a new tab)">Contact us</a>
+      </footer>
     </div>
   );
 }

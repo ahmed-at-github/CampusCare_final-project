@@ -127,6 +127,12 @@
   .analytics-responsive-table td::before { display: block; margin-block-end: 4px; color: var(--color-text-secondary); font-size: 12px; content: attr(data-label); }
 }
 @media (max-width: 560px) {
+  .analytics-page > .page-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+  .analytics-page > .page-heading > div { display: contents; }
+  .analytics-page > .page-heading .eyebrow { grid-column: 1; grid-row: 1; }
+  .analytics-page > .page-heading h1 { grid-column: 1; grid-row: 2; margin: 2px 0 0; }
+  .analytics-page > .page-heading p { grid-column: 1 / -1; grid-row: 3; }
+  .analytics-privacy { grid-column: 2; grid-row: 2; align-self: center; }
   .analytics-preview-header { padding-inline: 16px; }
   .analytics-preview-controls { margin-inline: 16px; }
   .analytics-preview-controls label { flex-basis: 100%; }

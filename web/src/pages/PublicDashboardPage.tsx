@@ -1,9 +1,13 @@
 import { useState } from "react";
 import {
+  ArrowLeft,
+  ArrowRight,
   CalendarDays,
+  ChevronDown,
   EyeOff,
   LockKeyhole,
   ShieldCheck,
+  SlidersHorizontal,
   UsersRound,
   X,
 } from "lucide-react";
@@ -31,9 +35,12 @@ function displayDate(value: string | null): string {
 }
 
 export function PublicDashboardPage() {
+  const pageSize = 20;
+  const [page, setPage] = useState(1);
   const [category, setCategory] = useState<ComplaintCategory | "">("");
   const [status, setStatus] = useState<ComplaintStatus | "">("");
   const [component, setComponent] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [pendingRemoval, setPendingRemoval] =
     useState<PublicComplaintView | null>(null);
   const complaintsQuery = usePublicComplaints({
@@ -43,10 +50,15 @@ export function PublicDashboardPage() {
   });
   const removeMutation = useRemovePublicVisibility();
   const complaints = complaintsQuery.data?.items ?? [];
+  const pageCount = Math.max(1, Math.ceil(complaints.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleComplaints = complaints.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const components = complaintsQuery.data?.components ?? [];
   const hasFilters = Boolean(category || status || component);
+  const activeFilterCount = [category, status, component].filter(Boolean).length;
 
   function clearFilters(): void {
+    setPage(1);
     setCategory("");
     setStatus("");
     setComponent("");
@@ -103,7 +115,7 @@ export function PublicDashboardPage() {
             <p>
               {complaintsQuery.isLoading
                 ? "Loading…"
-                : `${complaints.length} shown`}
+                : `${visibleComplaints.length} shown · ${complaints.length} total`}
             </p>
           </div>
           <span className="public-opt-in-note">
@@ -113,19 +125,25 @@ export function PublicDashboardPage() {
         </div>
 
         <div className="public-filter-toolbar">
-          <div className="public-filters" aria-label="Filter shared complaints">
+          <button type="button" className="complaint-filter-disclosure public-filter-disclosure" aria-expanded={filtersOpen} aria-controls="public-filter-controls" onClick={() => setFiltersOpen((open) => !open)}>
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount} active)` : ""}</span>
+            <ChevronDown size={14} aria-hidden="true" />
+          </button>
+          <div id="public-filter-controls" className="public-filters" aria-label="Filter shared complaints" hidden={!filtersOpen}>
             <label>
               <span>Category</span>
               <select
                 aria-label="Filter by category"
                 value={category}
-                onChange={(event) =>
+                onChange={(event) => {
+                  setPage(1);
                   setCategory(
                     COMPLAINT_CATEGORIES.find(
                       (item) => item === event.currentTarget.value,
                     ) ?? "",
-                  )
-                }
+                  );
+                }}
               >
                 <option value="">All categories</option>
                 {COMPLAINT_CATEGORIES.map((item) => (
@@ -140,13 +158,14 @@ export function PublicDashboardPage() {
               <select
                 aria-label="Filter by status"
                 value={status}
-                onChange={(event) =>
+                onChange={(event) => {
+                  setPage(1);
                   setStatus(
                     COMPLAINT_STATUSES.find(
                       (item) => item === event.currentTarget.value,
                     ) ?? "",
-                  )
-                }
+                  );
+                }}
               >
                 <option value="">All statuses</option>
                 {COMPLAINT_STATUSES.map((item) => (
@@ -161,7 +180,7 @@ export function PublicDashboardPage() {
               <select
                 aria-label="Filter by component"
                 value={component}
-                onChange={(event) => setComponent(event.currentTarget.value)}
+                onChange={(event) => { setPage(1); setComponent(event.currentTarget.value); }}
               >
                 <option value="">All components</option>
                 {components.map((item) => (
@@ -199,8 +218,9 @@ export function PublicDashboardPage() {
             Loading shared complaints…
           </div>
         ) : complaints.length ? (
+          <>
           <div className="public-card-list">
-            {complaints.map((complaint) => (
+            {visibleComplaints.map((complaint) => (
               <article className="public-complaint-card" key={complaint.id}>
                 <div className="public-card-topline">
                   <div className="public-card-heading">
@@ -283,6 +303,12 @@ export function PublicDashboardPage() {
               </article>
             ))}
           </div>
+          <nav className="complaint-pagination public-pagination" aria-label="Public complaint pages">
+            <Button variant="secondary" className="pagination-button" aria-label="Previous page" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}><ArrowLeft size={14} aria-hidden="true" />Previous</Button>
+            <span aria-live="polite">Page {currentPage} of {pageCount}</span>
+            <Button variant="secondary" className="pagination-button" aria-label="Next page" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>Next<ArrowRight size={14} aria-hidden="true" /></Button>
+          </nav>
+          </>
         ) : (
           <div className="complaint-empty public-empty">
             <LockKeyhole size={19} aria-hidden="true" />

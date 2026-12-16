@@ -70,7 +70,7 @@ export function SignupPage() {
             <i className="eyebrow-dot" />
             CREATE AN ACCOUNT
           </span>
-          <h2>Student sign up</h2>
+          <h2>Student Sign Up</h2>
           <p>
             Use your student email address to get started. An Admin must
             activate your account before you can log in.

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowUpRight, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, UserRound, Users } from "lucide-react";
 import { type complaintDetailResponseSchema } from "@cmp3/shared";
 import { z } from "zod";
 import { useDelegateComplaint, useEscalateComplaint, useForwardComplaint, useOwnershipOptions, useReassignComplaintTask, useShareComplaint } from "../../hooks/complaints";
@@ -28,6 +28,7 @@ export function ComplaintOwnershipPreview({ trackingId, complaint }: { trackingI
   const share = useShareComplaint(trackingId);
   const components = optionsQuery.data?.components ?? [];
   const currentComponent = components.find((component) => component.id === complaint.componentId);
+  const delegateResolvers = currentComponent?.resolvers ?? [];
   const parent = currentComponent?.parentComponentId ? components.find((component) => component.id === currentComponent.parentComponentId) : undefined;
   const includedComponentIds = useMemo(() => new Set([complaint.componentId, ...complaint.tasks.map((task) => task.componentId)].filter((id): id is string => Boolean(id))), [complaint.componentId, complaint.tasks]);
   const forwardTargets = components.filter((component) => component.id !== complaint.componentId && component.seniorResolverId && (complaint.category === "Not sure" || component.category === complaint.category));
@@ -69,14 +70,15 @@ export function ComplaintOwnershipPreview({ trackingId, complaint }: { trackingI
       {optionsQuery.isLoading && <p className="muted-copy">Loading component assignments…</p>}
       {optionsQuery.error && <p className="workflow-form-error" role="alert">{optionsQuery.error.message}</p>}
       <div className="ownership-actions">
-        <Button variant="secondary" onClick={() => openAction("delegate")} disabled={!isDelegatable || complaint.identitySelectionRequired || optionsQuery.isLoading}>Delegate</Button>
-        <Button variant="secondary" onClick={() => openAction("forward")} disabled={optionsQuery.isLoading}>Forward</Button>
-        <Button variant="secondary" onClick={() => openAction("escalate")} disabled={optionsQuery.isLoading || !parent?.seniorResolverId} title={!parent?.seniorResolverId ? "No higher component with an active Senior Resolver is available." : undefined}>Escalate</Button>
+        <Button variant="secondary" onClick={() => openAction("delegate")} disabled={!isDelegatable || complaint.identitySelectionRequired || optionsQuery.isLoading || optionsQuery.isError || delegateResolvers.length === 0}><UserRound size={15} aria-hidden="true" /> Delegate</Button>
+        <Button variant="secondary" onClick={() => openAction("forward")} disabled={optionsQuery.isLoading}><ArrowRight size={15} aria-hidden="true" /> Forward</Button>
+        <Button variant="secondary" onClick={() => openAction("escalate")} disabled={optionsQuery.isLoading || !parent?.seniorResolverId} title={!parent?.seniorResolverId ? "No higher component with an active Senior Resolver is available." : undefined}><ArrowUpRight size={15} aria-hidden="true" /> Escalate</Button>
         <Button onClick={() => openAction("share")} disabled={optionsQuery.isLoading || shareTargets.length === 0 || !["Triaged", "Assigned"].includes(complaint.status)}><Users size={14} /> Share + Subtasks</Button>
       </div>
       {!isDelegatable && <p className="ownership-help">Delegation is available when the complaint is Triaged, Reopened, or Appealed. Current status: {complaint.status}.</p>}
       {complaint.identitySelectionRequired && <p className="ownership-help">Anonymous participants must choose a resolver before work can be delegated or started.</p>}
       {optionsQuery.isLoading && <p className="ownership-help">Delegate will be available after resolver assignments finish loading.</p>}
+      {!optionsQuery.isLoading && !optionsQuery.isError && isDelegatable && delegateResolvers.length === 0 && <p className="ownership-help">No eligible active resolver is configured for delegation in this component. Ask an administrator to review its delegation rules and members.</p>}
       {!parent?.seniorResolverId && <p className="ownership-help">This component has no higher component with an active Senior Resolver.</p>}
       {complaint.tasks.length > 0 && <div className="ownership-task-list"><div className="ownership-subheading"><b>Task assignments</b><small>{complaint.tasks.length} {complaint.tasks.length === 1 ? "task" : "tasks"}</small></div>{complaint.tasks.map((task) => {
         const component = components.find((item) => item.id === task.componentId);
@@ -86,7 +88,7 @@ export function ComplaintOwnershipPreview({ trackingId, complaint }: { trackingI
     </>}
     {error && <p className="workflow-form-error" role="alert">{error.message}</p>}
     {action && <div className="ownership-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setAction(null); }}><section className="ownership-dialog" role="dialog" aria-modal="true" aria-labelledby="ownership-dialog-title"><div className="panel-heading"><div><h3 id="ownership-dialog-title">{{ delegate: "Delegate a task", forward: "Forward complaint", escalate: "Escalate complaint", share: "Share and create subtasks" }[action]}</h3><p>Choose where responsibility should move.</p></div><Button variant="ghost" aria-label="Close dialog" onClick={() => setAction(null)}>×</Button></div>
-      {action === "delegate" && <><label className="ownership-dialog-field">Resolver<select value={resolverId} onChange={(event) => setResolverId(event.target.value)}><option value="">Choose an active resolver</option>{currentComponent?.resolvers.map((resolver) => <option key={resolver.id} value={resolver.id}>{resolver.name} · {resolver.title} · {resolver.memberRole.replaceAll("_", " ")}</option>)}</select><small>Delegation follows the component’s configured role rules.</small></label>{resuming && <PriorityDeadlineFields id="ownership" value={deadlineDraft} onChange={setDeadlineDraft} disabled={pending} />}</>}
+      {action === "delegate" && <><div className="ownership-dialog-field"><label htmlFor="delegate-resolver">Resolver</label><select id="delegate-resolver" className="ownership-resolver-select" value={resolverId} onChange={(event) => setResolverId(event.target.value)} disabled={pending || delegateResolvers.length === 0} autoFocus><option value="">Choose an active resolver</option>{delegateResolvers.map((resolver) => <option key={resolver.id} value={resolver.id}>{resolver.name} · {resolver.title} · {resolver.memberRole.replaceAll("_", " ")}</option>)}</select><small>{delegateResolvers.length} eligible {delegateResolvers.length === 1 ? "resolver" : "resolvers"} · Delegation follows this component’s configured role rules.</small></div>{resuming && <PriorityDeadlineFields id="ownership" value={deadlineDraft} onChange={setDeadlineDraft} disabled={pending} />}</>}
       {action === "forward" && <label className="ownership-dialog-field">Receiving component<select value={componentId} onChange={(event) => setComponentId(event.target.value)}><option value="">Choose a component</option>{forwardTargets.map((component) => <option key={component.id} value={component.id}>{component.name} · {component.seniorResolverTitle}</option>)}</select><small>The receiving component’s Senior Resolver becomes Owner.</small></label>}
       {action === "escalate" && <div className="ownership-dialog-note">Ownership moves to {parent?.name} and the previous Owner keeps read-only access.</div>}
       {action === "share" && <div className="ownership-share-picker">

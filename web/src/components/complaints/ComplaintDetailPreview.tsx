@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
   CalendarDays,
+  ChevronDown,
   Check,
   Clock3,
   Download,
@@ -48,10 +49,47 @@ function formatDate(value: string | null): string {
   return value ? new Date(value).toLocaleString() : "Not set";
 }
 
+function timeAgo(value: string, now: number): string {
+  const elapsed = Math.max(0, now - new Date(value).getTime());
+  if (!Number.isFinite(elapsed)) return formatDate(value);
+  if (elapsed < 60_000) return "Just now";
+  const units: [number, string][] = [
+    [31_536_000_000, "year"],
+    [2_592_000_000, "month"],
+    [604_800_000, "week"],
+    [86_400_000, "day"],
+    [3_600_000, "hour"],
+    [60_000, "minute"],
+  ];
+  const [duration, label] = units.find(([duration]) => elapsed >= duration)!;
+  const count = Math.floor(elapsed / duration);
+  return `${count} ${label}${count === 1 ? "" : "s"} ago`;
+}
+
 function readableEvent(value: string): string {
   return value
     .replaceAll("_", " ")
     .replace(/^./, (character) => character.toUpperCase());
+}
+
+function timelineIcon(type: string) {
+  switch (type) {
+    case "status_changed": return <ArrowRight size={14} />;
+    case "priority_changed": return <Clock3 size={14} />;
+    case "responsible_viewers_updated":
+    case "shared": return <UsersRound size={14} />;
+    case "delegated":
+    case "task_reassigned":
+    case "owner_reassigned": return <UserRound size={14} />;
+    case "forwarded": return <ArrowRight size={14} />;
+    case "escalated": return <ArrowRight size={14} />;
+    case "merged":
+    case "duplicate_merged": return <GitMerge size={14} />;
+    case "resolved": return <Check size={14} />;
+    case "public_visibility_removed": return <LockKeyhole size={14} />;
+    case "remark_added": return <MessageSquare size={14} />;
+    default: return <FileText size={14} />;
+  }
 }
 
 function assigneeLabel(task: {
@@ -119,6 +157,22 @@ function transitionLabel(from: ComplaintStatus, to: ComplaintStatus): string {
   return `Move to ${to}`;
 }
 
+function transitionIcon(from: ComplaintStatus, to: ComplaintStatus) {
+  if (to === COMPLAINT_STATUS.TRIAGED) return <ShieldCheck size={18} />;
+  if (to === COMPLAINT_STATUS.ASSIGNED) return <UserRound size={18} />;
+  if (to === COMPLAINT_STATUS.IN_PROGRESS)
+    return from === COMPLAINT_STATUS.RESOLUTION_PROPOSED
+      ? <ArrowLeft size={18} />
+      : <ArrowRight size={18} />;
+  if (to === COMPLAINT_STATUS.NEEDS_INFO) return <MessageSquare size={18} />;
+  if (to === COMPLAINT_STATUS.RESOLUTION_PROPOSED) return <FileText size={18} />;
+  if (to === COMPLAINT_STATUS.CLOSED)
+    return from === COMPLAINT_STATUS.SUBMITTED
+      ? <AlertTriangle size={18} />
+      : <Check size={18} />;
+  return <ArrowRight size={18} />;
+}
+
 export function ComplaintDetailPreview() {
   const { id = "" } = useParams();
   const detailQuery = useComplaintDetail(id);
@@ -142,6 +196,14 @@ export function ComplaintDetailPreview() {
   const [selectedTarget, setSelectedTarget] = useState<ComplaintStatus | "">(
     "",
   );
+  const actionDialogRef = useRef<HTMLDialogElement>(null);
+  const actionTriggerRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    const dialog = actionDialogRef.current;
+    if (!dialog) return;
+    if (selectedTarget && !dialog.open) dialog.showModal();
+    if (!selectedTarget && dialog.open) dialog.close();
+  }, [selectedTarget]);
   const [selectedTaskId, setSelectedTaskId] = useState("");
   const [deadlineDraft, setDeadlineDraft] = useState(priorityDeadlineDraft);
   const deadline = parsePriorityDeadline(deadlineDraft);
@@ -154,6 +216,13 @@ export function ComplaintDetailPreview() {
   const [remarkBody, setRemarkBody] = useState("");
   const [remarkTaskId, setRemarkTaskId] = useState<string | undefined>();
   const [remarkError, setRemarkError] = useState("");
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
+  useEffect(() => {
+    const interval = window.setInterval(() => setCurrentTime(Date.now()), 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
+  const [activeTab, setActiveTab] = useState<"details" | "work" | "timeline">("details");
+  useEffect(() => setActiveTab("details"), [id]);
 
   if (detailQuery.isLoading)
     return (
@@ -225,6 +294,7 @@ export function ComplaintDetailPreview() {
           setSelectedTaskId("");
           setActionNote("");
           setResolutionText("");
+          requestAnimationFrame(() => actionTriggerRef.current?.focus());
         },
       },
     );
@@ -281,21 +351,27 @@ export function ComplaintDetailPreview() {
         outcome === "Rejected")) ||
     (selectedAction === COMPLAINT_STATUS.IN_PROGRESS &&
       complaint.status === COMPLAINT_STATUS.RESOLUTION_PROPOSED);
+  const hasActionFields = requiresPriority || requiresTask || showResolution || showMessage || showReason ||
+    (selectedTarget === COMPLAINT_STATUS.CLOSED && complaint.status !== COMPLAINT_STATUS.SUBMITTED);
 
   function renderTransitionOption(target: ComplaintStatus) {
     return (
       <button
         type="button"
         key={target}
-        aria-pressed={selectedTarget === target}
-        className={`workflow-action-option ${selectedTarget === target ? "is-selected" : ""}`}
-        onClick={() => {
+        className="workflow-action-option"
+        onClick={(event) => {
+          actionTriggerRef.current = event.currentTarget;
           setSelectedTarget(target);
+          setSelectedTaskId("");
           setActionNote("");
           setResolutionText("");
         }}
       >
-        <span>
+        <span className="workflow-action-icon" aria-hidden="true">
+          {transitionIcon(complaintRecord.status, target)}
+        </span>
+        <span className="workflow-action-copy">
           <b>{transitionLabel(complaintRecord.status, target)}</b>
           <small>
             {target === COMPLAINT_STATUS.IN_PROGRESS &&
@@ -304,7 +380,7 @@ export function ComplaintDetailPreview() {
               : `${complaintRecord.status} → ${target}`}
           </small>
         </span>
-        <ArrowRight size={15} />
+        <ArrowRight size={15} aria-hidden="true" />
       </button>
     );
   }
@@ -326,7 +402,6 @@ export function ComplaintDetailPreview() {
             {formatDate(complaint.createdAt)}
           </p>
         </div>
-        <StatusBadge status={complaint.status} />
       </div>
       {complaint.flaggedAlreadyRaised && (
         <aside className="already-raised-callout">
@@ -471,15 +546,56 @@ export function ComplaintDetailPreview() {
             <a
               className="text-link detail-ownership-link"
               href="#case-ownership"
+              onClick={(event) => {
+                event.preventDefault();
+                setActiveTab("work");
+                requestAnimationFrame(() =>
+                  document.getElementById("case-ownership")?.scrollIntoView({ block: "start" }),
+                );
+              }}
             >
-              Ownership and routing <ArrowRight size={14} />
+              <UserRound size={15} aria-hidden="true" /> Ownership and routing <ArrowRight size={14} aria-hidden="true" />
             </a>
           )}
           {selectedTarget && (
-            <form
-              className="workflow-transition-form"
-              onSubmit={submitTransition}
+            <dialog
+              ref={actionDialogRef}
+              className="workflow-action-dialog"
+              aria-labelledby="workflow-action-dialog-title"
+              aria-describedby="workflow-action-dialog-description"
+              onClose={() => {
+                setSelectedTarget("");
+                actionTriggerRef.current?.focus();
+              }}
+              onCancel={(event) => {
+                if (transition.isPending) event.preventDefault();
+              }}
             >
+              <div className="workflow-action-dialog-heading">
+                <div>
+                  <h3 id="workflow-action-dialog-title">
+                    {transitionLabel(complaint.status, selectedTarget)}
+                  </h3>
+                  <p id="workflow-action-dialog-description">
+                    {complaint.status} → {selectedTarget}. Review the details
+                    before confirming.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  aria-label="Close action dialog"
+                  disabled={transition.isPending}
+                  onClick={() => actionDialogRef.current?.close()}
+                >
+                  ×
+                </Button>
+              </div>
+              <form
+                className="workflow-transition-form"
+                onSubmit={submitTransition}
+              >
+              {!hasActionFields && <p className="workflow-action-dialog-note">No additional details are required for this action.</p>}
               {requiresPriority && (
                 <PriorityDeadlineFields
                   id="transition"
@@ -585,6 +701,14 @@ export function ComplaintDetailPreview() {
                   <Clock3 size={14} /> Saved to the case timeline
                 </span>
                 <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={transition.isPending}
+                  onClick={() => actionDialogRef.current?.close()}
+                >
+                  Cancel
+                </Button>
+                <Button
                   type="submit"
                   disabled={
                     transition.isPending ||
@@ -594,7 +718,8 @@ export function ComplaintDetailPreview() {
                   {transition.isPending ? "Saving…" : "Confirm action"}
                 </Button>
               </div>
-            </form>
+              </form>
+            </dialog>
           )}
           <OwnerMergeAction
             trackingId={complaint.trackingId}
@@ -604,9 +729,26 @@ export function ComplaintDetailPreview() {
           />
         </section>
       </div>
-      <div className="detail-layout">
+      <nav className="detail-tabs" aria-label="Complaint sections">
+        {([
+          ["details", "Complaint details"],
+          ["work", "Ownership & tasks"],
+          ["timeline", "Timeline"],
+        ] as const).map(([tab, label]) => (
+          <button
+            key={tab}
+            type="button"
+            className={activeTab === tab ? "is-active" : ""}
+            aria-current={activeTab === tab ? "page" : undefined}
+            onClick={() => setActiveTab(tab)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div className="detail-layout" data-active-tab={activeTab}>
         <div className="detail-main-column">
-          <section className="panel">
+          <section className="panel detail-tab-details detail-description">
             <div className="panel-heading">
               <div>
                 <h2>Complaint details</h2>
@@ -615,7 +757,7 @@ export function ComplaintDetailPreview() {
             </div>
             <p className="case-description">{complaint.description}</p>
           </section>
-          <section className="panel">
+          <section className="panel detail-tab-work detail-tasks">
             <div className="panel-heading">
               <div>
                 <h2>Tasks and remarks</h2>
@@ -729,13 +871,13 @@ export function ComplaintDetailPreview() {
               </p>
             )}
           </section>
-          <div id="case-ownership">
+          <div id="case-ownership" className="detail-tab-work">
             <ComplaintOwnershipPreview
               trackingId={complaint.trackingId}
               complaint={complaint}
             />
           </div>
-          <section className="panel">
+          <section className="panel detail-tab-details detail-resolution">
             <div className="panel-heading">
               <div>
                 <h2>Resolution</h2>
@@ -760,11 +902,13 @@ export function ComplaintDetailPreview() {
               </p>
             )}
           </section>
-          <ComplaintRatings
-            key={complaint.trackingId}
-            trackingId={complaint.trackingId}
-          />
-          <section className="panel">
+          <div className="detail-tab-details detail-ratings">
+            <ComplaintRatings
+              key={complaint.trackingId}
+              trackingId={complaint.trackingId}
+            />
+          </div>
+          <section className="panel detail-tab-timeline">
             <div className="panel-heading">
               <div>
                 <h2>Timeline</h2>
@@ -778,11 +922,23 @@ export function ComplaintDetailPreview() {
                   <li key={event.id}>
                     <span
                       className={`timeline-marker ${index === complaint.timeline.length - 1 ? "timeline-marker-active" : ""}`}
-                    />
+                      aria-hidden="true"
+                    >
+                      {timelineIcon(event.type)}
+                    </span>
                     <div>
                       <div className="timeline-event-top">
                         <strong>{readableEvent(event.type)}</strong>
-                        <small>{formatDate(event.createdAt)}</small>
+                        <small>
+                          <time
+                            dateTime={event.createdAt}
+                            title={formatDate(event.createdAt)}
+                            aria-label={`${timeAgo(event.createdAt, currentTime)}; ${formatDate(event.createdAt)}`}
+                            tabIndex={0}
+                          >
+                            {timeAgo(event.createdAt, currentTime)}
+                          </time>
+                        </small>
                       </div>
                       <span className="timeline-role">{event.actorRole}</span>
                       {(event.toValue || event.note) && (
@@ -796,7 +952,7 @@ export function ComplaintDetailPreview() {
               <p className="muted-copy">No timeline events are available.</p>
             )}
           </section>
-          <section className="panel">
+          <section className="panel detail-tab-details detail-attachments">
             <div className="panel-heading">
               <div>
                 <h2>Attachments</h2>
@@ -851,19 +1007,22 @@ export function ComplaintDetailPreview() {
             )}
           </section>
         </div>
-        <aside className="detail-aside">
-          <section className="panel">
-            <div className="panel-heading">
+        <aside className="detail-aside detail-tab-work">
+          <details className="panel case-people-disclosure">
+            <summary className="panel-heading case-people-summary">
               <div>
                 <h2>People on this case</h2>
                 <p>Identity appears only when access is granted</p>
               </div>
-              <span className="complaint-cosigner-badge">
-                <UsersRound size={14} />
-                {complaint.coSignerCount} co-signer
-                {complaint.coSignerCount === 1 ? "" : "s"}
-              </span>
-            </div>
+              {complaint.coSignerCount > 0 && (
+                <span className="complaint-cosigner-badge">
+                  <UsersRound size={14} />
+                  {complaint.coSignerCount} co-signer
+                  {complaint.coSignerCount === 1 ? "" : "s"}
+                </span>
+              )}
+              <ChevronDown size={18} className="case-people-chevron" aria-hidden="true" />
+            </summary>
             {identityQuery.isLoading ? (
               <div className="complaint-loading" aria-live="polite">
                 Checking identity access…
@@ -939,7 +1098,7 @@ export function ComplaintDetailPreview() {
                   <UserRound size={15} />
                 </div>
               ))}
-          </section>
+          </details>
           <ResponsibleViewersPanel
             key={complaint.trackingId}
             viewers={complaint.responsibleViewers}
