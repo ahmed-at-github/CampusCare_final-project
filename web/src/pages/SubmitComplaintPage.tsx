@@ -30,6 +30,7 @@ import {
 } from "../api/complaints";
 import { Button } from "../components/ui/button";
 import { useToast } from "../components/shared/ToastProvider";
+import { RoutingSuggestionPanel } from "../components/shared/RoutingSuggestionPanel";
 import { WritingAssistantPanel } from "../components/submit/WritingAssistantPanel";
 
 type Category = ComplaintCategory;
@@ -545,6 +546,7 @@ export function SubmitComplaintPage() {
                 </small>
               </div>
             </div>
+            <RoutingSuggestionPanel scope="student" text={description} />
             <div className="field-block priority-field">
               <label htmlFor="priority-hint">
                 Priority hint <span className="optional-mark">Optional</span>

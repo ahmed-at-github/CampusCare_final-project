@@ -29,11 +29,11 @@ A university Grievance Management System where logged-in students submit complai
 /                      → Landing page: what the system is, how it works, "Log in to submit or track a complaint" CTA
 /login                 → Login for everyone: students, resolvers, CCM, admins (login is required to submit or track)
 /signup                → Public student sign-up using an institutional student email, name, and password; account stays inactive until Admin activation
-/submit                → Complaint form: category (Academic / Administration / Not sure), component selector (validated against the student's affiliation), details, attachments, named/anonymous choice with identity-visibility explanation, "Allow on public dashboard" opt-in checkbox (default off), "Is this already raised?" checkbox (complainer checks/unchecks it; checked = flagged as a merging complaint for the Owner), and an optional AI assistant panel for writing clarity
+/submit                → Complaint form: category (Academic / Administration / Not sure), component selector (validated against the student's affiliation), details, attachments, named/anonymous choice with identity-visibility explanation, "Allow on public dashboard" opt-in checkbox (default off), "Is this already raised?" checkbox (complainer checks/unchecks it; checked = flagged as a merging complaint for the Owner), optional AI writing assistance, and an on-request grievance and category suggestion
 /dashboard             → Role-based home: student sees own cases; resolver sees assigned cases; owner sees owned cases; CCM sees triage queue; admin sees system overview
 /complaints            → List with filters (status, priority, component, overdue)
 /complaints/[id]       → Case detail: status, owner, due date, timeline, tasks/subtasks, remarks, resolution, rating/feedback, appeal
-/ccm/queue             → CCM triage queue for "Not sure" cases: optional AI routing suggestions, set priority, forward, merge duplicates, reject with reason
+/ccm/queue             → CCM triage queue for "Not sure" cases: on-request grievance and category suggestions before forwarding, set priority, forward, merge duplicates, reject with reason
 /public                → Public complaint dashboard (login required; sanitized, no identity data, only complaints whose complainer opted in)
 /analytics             → Turn-around-time, recurring issues, workload per component (resolvers, owners, CCM, admins)
 /admin/components      → Admin only: manage layers, components, rank levels, members, roles, and delegation rules; designate the appeals reviewer
@@ -89,7 +89,7 @@ Students register with name, password and an email matching `c` followed by six 
 6. On submit, the system creates the complaint with status `Submitted` and a tracking ID. The student follows it under **My Complaints**.
 7. Routing and first owner:
    - **Academic / Administration** → the Senior Resolver of the selected component (e.g. Chairman for CSE Department, Registrar/Director for the Registrar's Office) is the **first owner**, triages the case, and sets its priority, which sets the due date.
-   - **Not sure** → **CCM** is the first owner, sets the priority (and so the due date), and forwards the case to the highest resolver-member of the relevant component (CCM decides; an optional AI routing suggestion may assist). If the complaint is anonymous, the student is then notified and prompted to choose the resolver who may see their identity.
+   - **Not sure** → **CCM** is the first owner, sets the priority (and so the due date), and forwards the case to the highest resolver-member of the relevant component (CCM decides; an optional model category hint may assist). If the complaint is anonymous, the student is then notified and prompted to choose the resolver who may see their identity.
 
 ### Flow 2: Resolve a Complaint (Resolver side)
 
@@ -113,6 +113,16 @@ Students register with name, password and an email matching `c` followed by six 
 4. For complaints already opted into public visibility, the login-only public dashboard shows the average score and rating count only. It never shows individual feedback or author identities. Private complaints remain absent.
 5. Feature 14 scope was reduced to ratings and feedback on 2026-12-14. Reopen, appeal, and low-score appeal prompts are excluded from this delivery. Their existing future workflow definitions below remain deferred.
 6. Aggregated, anonymized data feeds the department analytics (turn-around-time, recurring issues).
+
+---
+
+## On-request grievance and category suggestions
+
+- On `/submit`, a signed-in student may ask for a suggestion after entering complaint details. The student explicitly confirms sending the complaint text to a separate model service for each request. In the CCM queue, the CCM member reviewing a case may request the same suggestion before choosing where to forward it. The two entry points have separate feature flags.
+- The model first checks whether the text appears to be a grievance. The result shows **Yes** or **No** and the grievance model score as a percentage. For a positive check, it shows the model's ranked broad categories and each category's score as a percentage; labels above the model's suggestion threshold are marked **Suggested**. These percentages are model scores, **not calibrated probabilities**, and require human review.
+- A negative grievance check returns no ranked categories. It never prevents submission or forwarding. An unavailable model also leaves both workflows usable.
+- The model's broad labels are not necessarily CMP3 submission categories. They are hints only: they do not select or change the submission category, component, priority, or case route. A component is always a current CMP3 directory record identified by its component ID; the student or CCM member chooses it through the existing form or Forward action.
+- The browser requests suggestions through the authenticated CMP3 API. CMP3 sends only complaint text to the separate model endpoint; identity, component, tracking ID, attachments, and priority are excluded. No suggestion or complaint text from this request is persisted or logged. Production use requires an authenticated model endpoint configured through the API environment.
 
 ---
 
@@ -329,7 +339,7 @@ Resolvers for components not listed above (Proctorial Body, Academic Council, Co
 - Delegation within a component, and Owner-only forward, escalate, and share with subtasks
 - Anonymous-but-trackable submissions, with identity revealed only to a resolver the complainer chooses, and clear explanation of this at submission
 - AI writing assistance during submission, limited to complaint body clarity, missing-detail prompts, and anonymity warnings, always optional and student-confirmed
-- Optional (deferrable) AI routing suggestions at CCM; the "Is this already raised?" flag marks a merging complaint for the Owner, with co-signing on merge
+- Optional, on-request grievance and category model scores on student submission and in CCM Forward review; the "Is this already raised?" flag marks a merging complaint for the Owner, with co-signing on merge
 - Private vs public complaint dashboard (public view is sanitized, opt-in per complaint, and login-only)
 - Priority-based due dates (Critical 24 hours, High 2 days, Medium 14 days, Low 30 days, or Custom days and hours), overdue flags, and Turn-Around-Time analytics
 - Written resolution (reason required for rejections), rating/feedback, and 14-day appeal/reopen
@@ -343,7 +353,7 @@ Resolvers for components not listed above (Proctorial Body, Academic Council, Co
 - Legal or disciplinary adjudication: this system routes and tracks grievances, it does not issue punishments **(Assumption)**
 - Complaints from outside the university (public, vendors) **(Assumption)**
 - Logged-out access of any kind (including the public dashboard) or token-only anonymous access: all users must log in **(per review decision)**
-- AI suggesting category, component, or priority at submission. In v1 AI only helps with the complaint body; optional extras (CCM routing suggestions, duplicate-match hints) may be added later and are never required for the workflow **(per review decision)**
+- Automatic AI category, component, or priority selection at submission or forwarding. The on-request model displays reviewable hints only, as defined above; duplicate-match hints remain deferred.
 - Admin access to complaint content or anonymous identity, or Admin acting as an Owner or Resolver **(Assumption)**
 - AI auto-resolution or auto-submission: humans always decide **(Assumption)**
 - Chat or live-support features: communication is via case remarks and "Needs info" requests **(Assumption)**
@@ -418,7 +428,7 @@ complaint_viewed;           // { complaint_id, viewer_role }
 - Every case shows status, owner role, due date, and a timeline, and every closed case has a written resolution (with a reason for rejections).
 - Anonymous complainers can track their case while their identity is visible to no resolver except the one they explicitly chose, and every anonymous submission shows the identity-visibility explanation before it is sent. For "Not sure" cases the reveal choice is requested right after CCM routes the case.
 - The component a student selects is always validated against their affiliation, defaulting to their Department for Academic complaints.
-- AI assistance in v1 is limited to the complaint body, is always optional, and is never applied without student confirmation. Optional extras (CCM routing suggestions, duplicate-match hints) are deferrable and the workflow works fully without them. Acceptance rate and complaint completeness (fewer "Needs info" requests) are tracked.
+- AI writing assistance in v1 is limited to the complaint body, is always optional, and is never applied without student confirmation. The separate grievance and category model provides on-request hints on submission and during CCM review; neither hint changes routing, and the workflow works fully without it. Duplicate-match hints remain deferred. Writing-assistance acceptance rate and complaint completeness (fewer "Needs info" requests) are tracked.
 - "Not sure" complaints are routed by CCM to the right component, with a measurable reduction in re-routing over time.
 - When the complainer checks "Is this already raised?", the complaint is flagged as a merging complaint for the Owner (or CCM), and merged duplicates add their complainers as co-signers.
 - Median Turn-Around-Time is tracked per component and trending down. Overdue cases are flagged automatically, and due dates follow the priority table (Critical 24 hours, High 2 days, Medium 14 days, Low 30 days) or the validated staff-entered Custom duration.

@@ -84,6 +84,19 @@ export const aiSuggestionActionRequestSchema = z.object({
 }).strict();
 export const aiSuggestionActionResponseSchema = z.object({ ok: z.literal(true) }).strict();
 
+export const routingSuggestionDraftRequestSchema = z.object({ text: z.string().trim().min(1).max(20_000) }).strict();
+export const routingSuggestionStatusSchema = z.object({ studentEnabled: z.boolean(), ccmEnabled: z.boolean() }).strict();
+const routingModelCategorySchema = z.enum(["Academic", "Administration", "Financial", "IT Division", "Proctorial", "Transportation"]);
+const routingModelScoreSchema = z.number().finite().min(0).max(1);
+export const routingSuggestionResponseSchema = z.object({
+  available: z.boolean(),
+  isGrievance: z.boolean().nullable(),
+  grievanceScore: routingModelScoreSchema.nullable(),
+  categories: z.array(routingModelCategorySchema).max(6),
+  rankedCategories: z.array(z.object({ label: routingModelCategorySchema, score: routingModelScoreSchema }).strict()).max(6),
+}).strict();
+export type RoutingSuggestionResponse = z.infer<typeof routingSuggestionResponseSchema>;
+
 export const complaintListQuerySchema = z.object({
   search: z.string().trim().max(100).optional(),
   status: complaintStatusSchema.optional(),

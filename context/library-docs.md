@@ -20,6 +20,13 @@ Never rely on general training knowledge alone for library APIs — they change 
 
 The invariants in `architecture.md` apply to every library below. If a pattern here ever conflicts with an invariant, the invariant wins.
 
+## Separate routing model API
+
+- The optional category-hint service is not Gemini and is not bundled into CMP3. Only the Express backend calls its `POST /predict` endpoint. Browser code never receives its URL or credential.
+- `ROUTING_MODEL_API_URL` is an origin from the API environment. HTTPS is required in production; local development may use HTTP loopback. The API sends `{ text }` only, with a seven-second timeout and no redirects. The provider response is allowlisted to a grievance decision, its 0–1 score, known category labels, and ranked category scores. The UI displays those scores as percentages with an explicit warning that they are model scores, not calibrated probabilities. A negative grievance decision has no ranked categories and never blocks submission.
+- `ROUTING_SUGGESTION_CCM_ENABLED` and `ROUTING_SUGGESTION_STUDENT_ENABLED` default to false. If the URL is absent, both are effectively disabled. In production, an enabled flag requires `ROUTING_MODEL_API_TOKEN`; the model service must verify that bearer token before its endpoint is exposed publicly. The current standalone screener does not verify it, so production activation needs a model-service change or a private authenticated gateway.
+- Student requests use only the draft text and require an explicit text-sharing confirmation. CCM requests use the current queue case text after a fresh server-side ownership check. No identity, tracking ID, component, attachments, or priority is sent to the model. Do not persist or log the text or model output. Failure leaves submission and forwarding available.
+
 ---
 
 ## Recharts (Feature 20)
@@ -477,7 +484,7 @@ export async function generateSuggestion(args: {
 - Send only the complaint body text and a feature name (`rewrite`, `missing_info`, `anonymity_warning`)
 - Never send identity fields, category, component, priority, tracking id, or anything linking the text to a person
 - Never claim the text is anonymized — it may contain names the student typed. The first-use disclosure and `anonymity_warning` exist for this reason
-- At submission, AI never suggests category, component, or priority
+- Gemini writing assistance never suggests category, component, or priority. The separately hosted routing model has its own on-request category-hint flow; it never selects a routing value.
 - Cap input length with the shared schema
 
 ---

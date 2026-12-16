@@ -33,7 +33,7 @@ The Invariants section of `architecture.md` applies to every feature. This plan 
 3. **Domain values** (statuses, roles, priorities, due-date rules, transition table, limits) are imported from `packages/shared`. Never hardcode them.
 4. **Every logic feature ships automated tests** for the rules it adds. Access rules are tested per role.
 5. **Ambiguity means stop and ask.** Do not invent behavior that neither context file nor this plan defines.
-6. **No out-of-scope features** (see `project-overview.md`). AI routing suggestions at CCM, duplicate-match hints, and SMS/push are deferred and not part of this plan.
+6. **No out-of-scope features** (see `project-overview.md`). The separately approved on-request category-hint addition is tracked below; duplicate-match hints and SMS/push remain deferred.
 
 ---
 
@@ -281,7 +281,7 @@ Builds `/ccm/queue` and the merge experience with mock data.
 - Per case: priority selector (with due-date preview), forward to a component, merge into another case (candidate picker), reject with reason
 - Per the person's direction (2026-11-21), merge UI in Feature 11 is limited to the CCM queue; no non-CCM Owner merge preview
 - Merged-case display on the detail page ("Merged into …") and co-signer count on the surviving case are deferred to Feature 12 per the person's direction (2026-11-21)
-- Hidden placeholder where AI routing suggestions would go (feature-flagged off, not built)
+- The original hidden AI routing placeholder was left off in Feature 11. A later approved addition places an on-request category hint beside CCM forwarding and on student submission; it shows the grievance check and model score, then ranked category scores for positive decisions. It never selects a component.
 
 **Done when:** the queue, forward, merge, and reject states are visible with mock data, and the person has confirmed the visuals.
 

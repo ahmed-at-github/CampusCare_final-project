@@ -431,6 +431,32 @@ tbody tr:hover { background: var(--color-surface-secondary); }
 .assistant-suggestion-text { max-height: 180px; overflow: auto; white-space: pre-wrap; }
 .assistant-result textarea { width: 100%; min-height: 120px; margin-top: 9px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); padding: 9px; color: var(--color-text-primary); font: inherit; resize: vertical; }
 .assistant-result textarea:focus-visible { outline: 3px solid var(--color-accent-light); border-color: var(--color-accent); }
+.routing-suggestion { min-width: 0; margin: 14px 0; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-secondary); padding: 14px; color: var(--color-text-secondary); font-size: 12px; line-height: 1.5; }
+.routing-suggestion-heading { display: flex; align-items: center; gap: 7px; color: var(--color-text-primary); font-size: 13px; }
+.routing-suggestion-heading svg { flex: none; color: var(--color-accent-dark); }
+.routing-suggestion p { margin: 7px 0 0; }
+.routing-suggestion-privacy { color: var(--color-text-muted); }
+.routing-suggestion-button, .routing-suggestion-confirm button { min-height: 36px; margin-top: 12px; border: 1px solid var(--color-accent); border-radius: 8px; background: var(--color-accent); padding: 7px 11px; color: var(--color-accent-foreground); font: inherit; font-weight: 600; cursor: pointer; }
+.routing-suggestion-button:disabled { cursor: not-allowed; opacity: .55; }
+.routing-suggestion-button:focus-visible, .routing-suggestion-confirm button:focus-visible { outline: 3px solid var(--color-accent-light); outline-offset: 2px; }
+.routing-suggestion-confirm { margin-top: 10px; border-top: 1px solid var(--color-border); padding-top: 8px; }
+.routing-suggestion-confirm > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.routing-suggestion-confirm button:last-child { border-color: var(--color-border); background: var(--color-surface); color: var(--color-text-primary); }
+.routing-suggestion-result, .routing-suggestion-error { margin-top: 10px; }
+.routing-suggestion-result strong { color: var(--color-text-primary); }
+.routing-suggestion-decision { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 10px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); padding: 9px 11px; }
+.routing-suggestion-decision > span:last-child { margin-left: auto; color: var(--color-text-muted); }
+.routing-suggestion-rank-heading { display: block; margin-top: 13px; }
+.routing-suggestion-ranked { margin: 7px 0 0; padding: 0; list-style: none; }
+.routing-suggestion-ranked li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-top: 1px solid var(--color-border); padding: 7px 0; color: var(--color-text-primary); }
+.routing-suggestion-ranked li > span { min-width: 0; overflow-wrap: anywhere; }
+.routing-suggestion-ranked li small { margin-left: 8px; color: var(--color-accent-dark); font-weight: 600; }
+.routing-suggestion-ranked li > strong { flex: none; font-variant-numeric: tabular-nums; }
+.routing-suggestion-score-note { color: var(--color-text-muted); }
+.routing-suggestion-error { color: var(--color-error); }
+.routing-preview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px; }
+.routing-preview-grid textarea, .routing-preview-grid select { display: block; width: 100%; min-width: 0; margin-top: 7px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); padding: 10px; color: var(--color-text-primary); font: inherit; }
+@media (max-width: 760px) { .routing-preview-grid { grid-template-columns: minmax(0, 1fr); } }
 .assistant-guidance { display: grid; gap: 7px; margin: 10px 0 0; padding-left: 17px; }
 .assistant-preview-toggle { margin-top: 10px; border: 0; background: none; padding: 2px 0; color: var(--color-accent-dark); font-size: 11px; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .privacy-card { padding: 16px; }

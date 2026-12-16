@@ -2,6 +2,25 @@
 
 Living document. Updated after every component is built. Read this before building any new component — match existing patterns exactly before inventing new ones.
 
+### Routing category suggestion panel
+
+Files: `web/src/components/shared/RoutingSuggestionPanel.tsx`, `web/src/pages/SubmitComplaintPage.tsx`, `web/src/pages/CcmQueuePage.tsx`; styles in `web/src/styles.css`; fictional preview at `web/routing-suggestion-preview.html`
+Last updated: 2026-12-16
+
+| Property | Class / pattern |
+| --- | --- |
+| Surface | `.routing-suggestion` inside the complaint detail step or CCM Forward action; secondary surface, token border, 10px radius, 14px padding |
+| Border | `1px solid var(--color-border)` on the panel and label pills |
+| Text | 13px/600 primary heading, 12px secondary body, muted disclosure, primary label pills |
+| Heading | 13px primary text and accent Sparkles icon; supporting copy at 12px |
+| Actions | Token-backed primary button, 36px minimum height, focus outline; student confirmation has Continue and Cancel |
+| Hover and focus | Native button interaction; 3px `var(--color-accent-light)` focus outline with 2px offset |
+| Shadow | None inside the existing `.submit-card` or `.panel` parent |
+| Results | Bordered grievance check row with Yes/No and a model-score percentage; ranked category rows show labels, score percentages, and a Suggested marker for threshold-passing labels. A text note says scores are not calibrated probabilities. No component preselection |
+| States | Flag off hides panel; pending status; negative grievance result explicitly explains why no categories are ranked; empty positive ranking and retryable unavailable message; request cancellation clears stale text or case results. The Check again button follows the result |
+
+**Pattern notes:** The student sees an explicit text-sharing notice and confirms before each request. CCM requests use the selected case. Returned labels are broad categories, never component IDs. Both flows remain usable when the model is unavailable.
+
 ### Student Sign-up Page
 
 File: `web/src/pages/SignupPage.tsx`; shared login surface styles in `web/src/styles.css`
