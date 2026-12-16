@@ -27,7 +27,7 @@ const titles: Record<string, { title: string; description: string; icon: typeof 
 };
 const access: Record<string, MockUserRole[]> = {
   "/dashboard": [MOCK_USER_ROLE.STUDENT, MOCK_USER_ROLE.ASSIGNED_RESOLVER, MOCK_USER_ROLE.OWNER, MOCK_USER_ROLE.CCM, MOCK_USER_ROLE.ADMIN],
-  "/complaints": [MOCK_USER_ROLE.STUDENT, MOCK_USER_ROLE.ASSIGNED_RESOLVER, MOCK_USER_ROLE.OWNER, MOCK_USER_ROLE.CCM, MOCK_USER_ROLE.ADMIN],
+  "/complaints": [MOCK_USER_ROLE.STUDENT, MOCK_USER_ROLE.ASSIGNED_RESOLVER, MOCK_USER_ROLE.OWNER, MOCK_USER_ROLE.ADMIN],
   "/submit": [MOCK_USER_ROLE.STUDENT],
   "/ccm/queue": [MOCK_USER_ROLE.CCM],
   "/public": [MOCK_USER_ROLE.STUDENT, MOCK_USER_ROLE.ASSIGNED_RESOLVER, MOCK_USER_ROLE.OWNER, MOCK_USER_ROLE.CCM, MOCK_USER_ROLE.ADMIN],
@@ -40,6 +40,7 @@ const access: Record<string, MockUserRole[]> = {
 export function ProtectedPage({ role, analyticsUserId }: { role: MockUserRole; analyticsUserId?: string }) {
   const { pathname } = useLocation();
   const route = pathname.startsWith("/complaints/") ? "/complaints" : pathname;
+  if (role === MOCK_USER_ROLE.CCM && route === "/complaints") return <Navigate to="/ccm/queue" replace />;
   if (!access[route]?.includes(role)) return <Navigate to="/dashboard" replace />;
   if (/^\/complaints\/[^/]+\/merge-status$/.test(pathname)) return <MergedComplaintStatusPage />;
   if (pathname === "/dashboard") return <DashboardPreview role={role} />;
