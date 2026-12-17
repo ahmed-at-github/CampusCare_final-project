@@ -10,6 +10,7 @@ import { CcmQueuePage } from "./CcmQueuePage";
 import { MergedComplaintStatusPage } from "./MergedComplaintStatusPage";
 import { AdminComponentsPage } from "./AdminComponentsPage";
 import { AdminUsersPage } from "./AdminUsersPage";
+import { PublicDashboardSettingsPage } from "./PublicDashboardSettingsPage";
 import { AdminDataProvider } from "./adminData";
 import { NotificationsPage } from "./NotificationsPage";
 import { PublicDashboardPage } from "./PublicDashboardPage";
@@ -23,6 +24,7 @@ const titles: Record<string, { title: string; description: string; icon: typeof 
   "/analytics": { title: "Analytics", description: "Understand resolution times, workload and recurring themes.", icon: ChartNoAxesColumn },
   "/admin/components": { title: "Manage components", description: "Manage organizational layers, components, members and delegation.", icon: Settings },
   "/admin/users": { title: "Manage users", description: "Manage accounts, role assignments and affiliations.", icon: Users },
+  "/admin/public-dashboard": { title: "Public dashboard text", description: "Set how much complaint text is visible to signed-in users.", icon: Settings },
   "/notifications": { title: "Notifications", description: "Stay up to date on changes to your cases.", icon: Bell },
 };
 const access: Record<string, MockUserRole[]> = {
@@ -34,6 +36,7 @@ const access: Record<string, MockUserRole[]> = {
   "/analytics": [MOCK_USER_ROLE.ASSIGNED_RESOLVER, MOCK_USER_ROLE.OWNER, MOCK_USER_ROLE.CCM, MOCK_USER_ROLE.ADMIN],
   "/admin/components": [MOCK_USER_ROLE.ADMIN],
   "/admin/users": [MOCK_USER_ROLE.ADMIN],
+  "/admin/public-dashboard": [MOCK_USER_ROLE.ADMIN],
   "/notifications": [MOCK_USER_ROLE.STUDENT, MOCK_USER_ROLE.ASSIGNED_RESOLVER, MOCK_USER_ROLE.OWNER, MOCK_USER_ROLE.CCM, MOCK_USER_ROLE.ADMIN],
 };
 
@@ -52,6 +55,7 @@ export function ProtectedPage({ role, analyticsUserId }: { role: MockUserRole; a
   if (pathname === "/analytics") return analyticsUserId ? <Suspense fallback={<main className="page-shell"><p role="status">Loading analytics…</p></main>}><AnalyticsPage key={analyticsUserId} userId={analyticsUserId} /></Suspense> : <Navigate to="/login" replace />;
   if (pathname === "/admin/components") return <AdminDataProvider><AdminComponentsPage /></AdminDataProvider>;
   if (pathname === "/admin/users") return <AdminDataProvider><AdminUsersPage /></AdminDataProvider>;
+  if (pathname === "/admin/public-dashboard") return <PublicDashboardSettingsPage />;
   if (pathname === "/notifications") return <NotificationsPage />;
   const page = titles[pathname];
   if (!page) return <Navigate to="/dashboard" replace />;

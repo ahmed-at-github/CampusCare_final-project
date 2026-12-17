@@ -77,7 +77,7 @@ Last updated: 2026-12-15
 ### Feature 20 Analytics Dashboard
 
 Files: `web/src/components/analytics/AnalyticsDashboard.tsx`, `AnalyticsExportMenu.tsx`, `TurnaroundTrend.tsx`, `ComponentTurnaround.tsx`, `WorkloadTable.tsx`, `RecurringIssues.tsx`, and `analytics.css`; route container `web/src/pages/AnalyticsPage.tsx`; standalone entry `web/analytics-preview.html` and `web/src/mocks/analyticsPreview.tsx`.
-Last updated: 2026-12-16
+Last updated: 2026-12-17
 
 | Property | Class / pattern |
 | --- | --- |
@@ -87,9 +87,11 @@ Last updated: 2026-12-16
 | Text — primary | Shared page heading; section headings 16px/600; component names and body/table values 14px/500; stat values 30px/600 with tabular numerals |
 | Text — secondary | `var(--color-text-secondary)` for 12px supporting text, chart ticks, captions and sample sizes; inputs use 16px text |
 | Spacing | 24px page/card-section rhythm, 16px stat-card gaps, shared 20px panel padding; 20px component-row and heading spacing; 14px/12px table cells |
-| Interactive states | Native component select and Clear filter; one secondary export disclosure with a 16px download icon, CSV/PDF button choices, and disabled opacity .55; native grouping radios; native monthly-data/calculation disclosures; 2px accent-dark focus outlines with 3px offset, 2px for radios |
+| Interactive states | Native component select and Clear filter; one secondary export disclosure with a 16px download icon, CSV/PDF button choices, and disabled opacity .55; native grouping radios; native monthly-data/calculation disclosures; collapsible card summaries use a 2px `var(--color-accent-dark)` focus outline with 4px offset and `var(--radius-sm)` radius |
 | Shadow | Shared `var(--shadow-card)` for panels, tooltip and checked grouping option |
 | Accent usage | Accent-dark median line, selection and disclosure text; accent median bars; error overdue counts; success privacy label; info open-age icon |
+
+**Collapsible summaries (2026-12-17):** Turn-around by component and Current workload use independent native `details` cards, initially open. Reuse the shared `.panel` surface, token border, 16px radius, shadow and 20px padding. The full heading is the summary control: 16px/600 primary title, 12px secondary description, 20px gap before expanded content, and a trailing 18px secondary-color chevron. The open chevron rotates 180 degrees; reduced-motion preference removes its transition. Keep the heading and workload period visible when collapsed, and remove the heading's bottom gap in that state.
 
 **Pattern notes:** Four summary cards lead into the monthly trend and all-time component medians, followed by workload and recurring indicators. Keep scope, snapshot and reporting periods explicit. Stat suffixes use 12px/400. Empty durations use an em dash; no closure month becomes a false zero. The chart has token-backed dashed horizontal grid lines, a 3px median line, 3px dots, no animation and no line across missing months. A keyboard tooltip includes month, duration and closed-case sample size; a monthly data table is available in a native disclosure. Horizontal median bars pair component names, days and sample counts, sorted by duration. Workload sorts overdue then open counts; recurrence grouping uses native radios, with separate merged-duplicate and co-signer columns sorted by merge count then co-signers. No case content or links appear.
 
@@ -153,6 +155,10 @@ Last updated: 2026-11-30
 
 **Pattern notes:** The directory uses a layer selector and visibly indented component rows beside one focused component panel for rank, members, and delegation rules. Layers are read-only in Admin: they cannot be added, removed, or renamed; the submission flow has fixed Academic, Administration, and Not sure categories. Components within a layer can still be managed. The vacant-owner tab lists only tracking ID, component, status, and due date; its reassignment dialog keeps the same metadata boundary. The user directory uses a searchable table on desktop and labeled cards with field names on narrow screens. Admin forms use the shared dialog surface and button variants. Feature 16 replaces local mock edits with a loading/error state and API-backed actions. The Senior Resolver row adds a Handover button that opens the shared dialog with an active Resolver picker; pending writes disable the submit button. Create user adds a Generate password checkbox and a one-time password notice. `.admin-generated-password` uses the shared success notice, token border/surface, an 8px radius, and wrapping selectable text. Blocked actions show a specific inline error. At phone widths, keep the app shell navigation horizontally scrollable inside the viewport and Admin content in a single column.
 
+**Member actions (2026-12-17):** Pair Designate with a shield check, Handover with transfer arrows, Edit with a pencil, and Remove with a trash icon. Keep text labels and a 6px icon gap at desktop and mobile widths.
+
+**Delegation rule actions (2026-12-17):** Use the same pencil icon and 6px gap for Edit; retain the trash icon for Remove.
+
 ### Feature 16 Searchable member picker
 
 Files: `web/src/pages/AdminComponentsPage.tsx`, `web/src/pages/AdminControls.tsx`, and `web/src/pages/admin.css`
@@ -176,7 +182,7 @@ Last updated: 2026-11-30
 ### CCM Queue and Case Review Panel
 
 Files: `web/src/pages/CcmQueuePage.tsx`, `web/src/components/complaints/OwnerMergeAction.tsx`, and merge styles in `web/src/styles.css`
-Last updated: 2026-12-03
+Last updated: 2026-12-17
 
 | Property | Class / pattern |
 | --- | --- |
@@ -190,11 +196,19 @@ Last updated: 2026-12-03
 | Shadow | Shared `var(--shadow-card)` on stat cards, panels, and the candidate dialog |
 | Accent usage | Accent marks selected case, active action, category, selected candidate, and priority preview; semantic warning/success tokens identify raised flags and co-signers |
 
-**Pattern notes:** Priority uses the shared `PriorityDeadlineFields` control: selecting Custom reveals Days/Hours and the same save-relative preview used by Owner triage and resumption. Switching queue cases restores their saved duration and clears unsaved values. The queue stays scannable in a left column while case details and one focused action form appear in a second column. At tablet widths the search field spans the queue header; below 700px the queue appears first and selection opens a separate review with Back to queue and below 440px the summary cards stack. The queue and action controls use server data with loading, error, empty, and pending states. Keep AI routing suggestions hidden while that feature is off. Five action tabs share the available width, reflow to three columns on narrow phones, and keep the active state on the accent surface. CCM Forward is a searchable single-choice dropdown grouped by Academic and Administration; each option shows the component and active Senior Resolver title, and a compact preview confirms the chosen Owner before forwarding. The merge picker uses the shared 16px dialog pattern with surface background, border, shadow, 20px padding, and a scrollable bordered results area. Its search field has a 44px minimum height and a visible accent focus ring. Candidate rows use 8px corners and 10px padding; hover uses the secondary surface and selection uses the accent-muted surface with an accent border. CCM candidate search spans tracking ID, title, component, and status; its rows show tracking ID, title, component, status, and co-signer count. The non-CCM Owner picker uses the same dialog and row patterns, with server-side search and cursor-based Load more; it only returns same-component open cases. The Owner confirms the survivor in the dialog and sees the consequences before merging. Keep results keyboard-focusable and use the project color tokens.
+**Pattern notes:** Priority uses the shared `PriorityDeadlineFields` control: selecting Custom reveals Days/Hours and the same save-relative preview used by Owner triage and resumption. Switching queue cases restores their saved duration and clears unsaved values. The queue stays scannable in a left column while case details and one focused action form appear in a second column. At tablet widths the search field spans the queue header; below 700px the queue appears first and selection opens a separate review with Back to queue. Below 440px the summary cards form two columns with the third card spanning both, matching the dashboard summary grid. The queue and action controls use server data with loading, error, empty, and pending states. Keep AI routing suggestions hidden while that feature is off. Five action tabs share the available width, reflow to three columns on narrow phones, and keep the active state on the accent surface. CCM Forward uses a searchable component-selection modal grouped by Academic and Administration; each option shows the component and active Senior Resolver title, and a compact preview confirms the chosen Owner before forwarding. The forward modal reuses the merge picker dialog surface, search field, scrollable results, Escape and outside-click dismissal, and trigger focus restoration. The merge picker uses the shared 16px dialog pattern with surface background, border, shadow, 20px padding, and a scrollable bordered results area. Its search field has a 44px minimum height and a visible accent focus ring. Candidate rows use 8px corners and 10px padding; hover uses the secondary surface and selection uses the accent-muted surface with an accent border. CCM candidate search spans tracking ID, title, component, status, and co-signer count; its rows show tracking ID, title, component, status, and co-signer count. The non-CCM Owner picker uses the same dialog and row patterns, with server-side search and cursor-based Load more; it only returns same-component open cases. The Owner confirms the survivor in the dialog and sees the consequences before merging. Keep results keyboard-focusable and use the project color tokens.
 
 The already-raised indicator uses a warning pill in the complaint list and a warning callout below the detail heading. Both use the same warning colors and callout treatment as the CCM review panel; keep the detail copy focused on duplicate review and possible merging. The merged-case callout follows the already-raised notice with an 8px gap; never use a negative top margin that lets these notices overlap. A case that has absorbed duplicates is protected from being merged away; show an informational notice using `var(--color-info-lightest)` and `var(--color-info-foreground)` with 9px 10px padding, 8px radius, and 11–12px text, then remove the Owner/CCM merge-as-duplicate action while leaving it selectable as a survivor target. Co-signer totals use a compact success pill beside the "People on this case" heading on detail (including zero) and in complaint list rows when the count is positive. Show totals only; identity remains behind the existing audited identity endpoint.
 
-**Mobile queue navigation:** Queue precedes review in DOM order. At narrow widths, selection opens the review and focuses its heading; a bordered Back to queue button restores focus to the selected row. Actions that finish a case return to the queue heading. Desktop retains the two-column queue/review view. Do not reverse these sections with CSS `order`.
+**Merged complaint notice (2026-12-17):** Keep its icon aligned with the heading and allow the survivor tracking link to wrap. Place status and owner in separate label/value groups: inline on desktop, exactly two stacked rows at 700px and below. Use 8px row spacing and a 7px label/value gap.
+
+**Survivor status refresh (2026-12-17):** Use the shared secondary button with an inline 16px refresh icon, 8px icon/text gap, 14px inline padding, and a 44px minimum hit area. Keep the label on one line.
+
+**Mobile queue navigation:** Queue precedes review in DOM order. At narrow widths, selection opens the review and focuses its heading; a bordered Back to queue button uses a 44px minimum hit area, 8px icon gap, and 14px inline padding, then restores focus to the selected row. Actions that finish a case return to the queue heading. Desktop retains the two-column queue/review view. Do not reverse these sections with CSS `order`.
+
+**Desktop queue collapse (2026-12-17):** At widths above 700px, a 44px token-bordered icon button in the queue heading collapses the list into a 64px left rail while the review pane takes the remaining space. Match the collapsed sidebar notification treatment: accent-muted icon surface with a small accent count badge on the button, no separate count row. The button's accessible name announces the case count. Use the secondary surface and text tokens for hover and idle states and an accent-dark 2px focus outline. Keep the queue expanded when no review case exists; below 701px, hide the toggle and retain the existing queue-to-review navigation.
+
+**Mobile action tabs (2026-12-17):** At 700px and below, show the five action tabs as one icon-only row with 44px minimum hit areas. Keep visible labels on desktop and give each tab an accessible name and title on mobile. Preserve the existing accent selected state and focus ring.
 
 ### Global Readability Type Scale
 
@@ -956,7 +970,25 @@ Last updated: 2026-12-17
 | Shadow | Shared `var(--shadow-card)` on cards and confirmation dialog |
 | Accent usage | Accent-muted category label and preview rule; semantic success privacy notice and warning permanent-removal notice |
 
-**Pattern notes:** Keep public complaints in a compact single vertical list. Give the complaint excerpt the strongest type emphasis; render the department name smaller, lighter, and in secondary text. Each card shows at most the first 25 description characters plus an ellipsis when truncated. Use three fact columns on wider screens and two on phones. Put the Filters button on the left and expanded controls on the right at wider widths; on phones, Category and Status share a row and Component spans the next row. The public page displays 20 filtered cards per page with shared Previous/Next controls and resets to page one when filters change. Keep written resolutions, names, owner details, and named/anonymous markers hidden. Show the removal action only when the authenticated API grants the current Owner control. The confirmation dialog states that removal is permanent and offers Cancel and Remove permanently. Keep the filters and list API-backed, with explicit loading, error, retry, and empty states.
+**Pattern notes:** Keep public complaints in a compact single vertical list. Give the complaint excerpt the strongest type emphasis; render the department name smaller, lighter, and in secondary text. The server supplies the Admin-selected 1–100% prefix of the submitted description; allow wrapping and line breaks for long text, and show an ellipsis only when truncated. Grid and list views use the same text. Use three fact columns on wider screens and two on phones. Put the Filters button on the left and expanded controls on the right at wider widths; on phones, Category and Status share a row and Component spans the next row. The public page displays 20 filtered cards per page with shared Previous/Next controls and resets to page one when filters change. Keep written resolutions, account identity, owner details, and named/anonymous markers hidden; description text itself can identify someone. Show the removal action only when the authenticated API grants the current Owner control. The confirmation dialog states that removal is permanent and offers Cancel and Remove permanently. Keep the filters and list API-backed, with explicit loading, error, retry, and empty states.
+
+### Admin Public Dashboard Text Setting
+
+File: `web/src/pages/PublicDashboardSettingsPage.tsx` and `web/src/pages/publicDashboardSettings.css`
+Last updated: 2026-12-17
+
+| Property | Class / pattern |
+| --- | --- |
+| Background | Shared `panel` and `var(--color-surface)` option and sample-card surfaces; `var(--color-accent-muted)` selected option |
+| Border | `1px solid var(--color-border)` on options and preview; accent border on the selected option |
+| Border radius | `var(--radius-md)` options and input; 12px fictional public card |
+| Text | 13px / 600 choice labels; 14px / 700 sample description; secondary token for helper text |
+| Spacing | 20px panel sections; 8px option gaps; 14px sample-card padding |
+| Interactive states | Native radio group, 44px minimum option height, 2px accent focus outline, disabled Save until a valid changed value exists |
+| Shadow | `var(--shadow-card)` on fictional public card |
+| Accent usage | Accent-muted selected option; shared info notice warns that description text may identify someone |
+
+**Pattern notes:** The setting page shows preset 25%, 33%, 50% and a 1–100 whole-number Custom choice. Its fictional card uses the same bold description rule as `/public`. At 100%, explain that the full submitted description appears to all signed-in users. The Admin page never fetches complaint content. On narrow screens, options use two columns and Save fills the width.
 
 ### Feature 14 Ratings and Optional Written Feedback
 
@@ -996,3 +1028,23 @@ Last updated: 2026-12-14
 | Accent usage | Star uses `var(--color-accent-dark)` |
 
 **Pattern notes:** Reuse this component for both case headings and public cards. Format averages with one decimal place, pair the score with a singular/plural rating count, and use “No ratings yet” when empty. Keep the star decorative and the summary named “Participant rating” for assistive technology. The card variant changes only the emphasized score size; it retains the same supporting typography and colors.
+
+#### Admin Users mobile directory
+
+File: `web/src/pages/AdminUsersPage.tsx`; `.admin-user-mobile-*` in `web/src/pages/admin.css`
+Last updated: 2026-12-17
+
+| Property | Class / pattern |
+| --- | --- |
+| Card | `var(--color-surface)` with `1px solid var(--color-border)` and 10px radius; 10px between cards |
+| Summary | Native `details`/`summary` disclosure with avatar, wrapping name/email, role and status badges, and a rotating chevron |
+| Details | Border at block start; affiliation and membership count in two equal columns; two 44px icon actions across the full row below, each with a person-specific accessible name |
+| Filter toolbar | Search and Filters share one row; conditional Clear sits below; 16px panel insets |
+
+**Pattern notes:** The desktop account table remains the wide view. At 700px and below, show a compact account list with identity, system role, and status visible before expansion. Keep secondary details and account actions in the disclosure. Use the same filtered user set for both views and preserve the empty state.
+
+**Pagination and filters (2026-12-17):** Search and the Filters disclosure share one row at desktop and mobile widths; Clear filters sits below when active. Filtered accounts are sliced into 20-item pages for both table and cards. Reuse the complaint pagination controls below the directory, reset to page 1 when search or filters change, and show the visible, matching, and total account counts.
+
+**Mobile filter grid:** Keep the seven filter selectors in two equal columns through narrow mobile widths; labels may wrap above their selects.
+
+**Create user action:** Hide the page-heading text button at mobile widths and show one 44px plus icon button at the trailing edge of the User directory heading. Give the icon button an accessible name.

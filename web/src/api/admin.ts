@@ -1,4 +1,4 @@
-import { adminSnapshotResponseSchema, type AdminSnapshot } from "@cmp3/shared";
+import { adminSnapshotResponseSchema, publicDashboardSettingSchema, type AdminSnapshot, type PublicDashboardSetting } from "@cmp3/shared";
 import { getCsrfToken } from "./auth";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "";
@@ -11,6 +11,17 @@ async function request<T>(path: string, init: RequestInit, signal?: AbortSignal)
 }
 
 export async function getAdminSnapshot(signal?: AbortSignal): Promise<AdminSnapshot> { return adminSnapshotResponseSchema.parse(await request<unknown>("/snapshot", {}, signal)); }
+export async function getPublicDashboardSetting(signal?: AbortSignal): Promise<PublicDashboardSetting> {
+  return publicDashboardSettingSchema.parse(await request<unknown>("/public-dashboard-setting", {}, signal));
+}
+export async function savePublicDashboardSetting(setting: PublicDashboardSetting): Promise<PublicDashboardSetting> {
+  const csrfToken = await getCsrfToken();
+  return publicDashboardSettingSchema.parse(await request<unknown>("/public-dashboard-setting", {
+    method: "PATCH",
+    headers: { "X-CSRF-Token": csrfToken },
+    body: JSON.stringify(setting),
+  }));
+}
 export async function sendAdminAction(method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<unknown> {
   const csrfToken = await getCsrfToken();
   return request<unknown>(path, { method, headers: { "X-CSRF-Token": csrfToken }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });

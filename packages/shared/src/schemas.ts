@@ -145,10 +145,14 @@ export const publicComplaintQuerySchema = z.object({
 }).strict();
 export type PublicComplaintQuery = z.infer<typeof publicComplaintQuerySchema>;
 
+export const publicDashboardPercentageSchema = z.number().int().min(1).max(100);
+export const publicDashboardSettingSchema = z.object({ percentage: publicDashboardPercentageSchema }).strict();
+export type PublicDashboardSetting = z.infer<typeof publicDashboardSettingSchema>;
+
 export const publicComplaintViewSchema = z.object({
   id: userIdSchema,
   category: complaintCategorySchema,
-  descriptionPreview: z.string().max(52).refine((value) => Array.from(value).length <= 26),
+  descriptionPreview: z.string().max(20_001),
   component: z.string().min(1).max(160),
   status: complaintStatusSchema,
   priority: prioritySchema.nullable(),
@@ -165,6 +169,7 @@ export const publicComplaintViewSchema = z.object({
 export const publicComplaintsResponseSchema = z.object({
   items: z.array(publicComplaintViewSchema),
   components: z.array(z.string().min(1).max(160)),
+  percentage: publicDashboardPercentageSchema,
 }).strict();
 export type PublicComplaintView = z.infer<typeof publicComplaintViewSchema>;
 export const publicVisibilityRemovedResponseSchema = z.object({ removed: z.literal(true) }).strict();

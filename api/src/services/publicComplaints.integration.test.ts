@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { publicComplaintsResponseSchema } from "@cmp3/shared";
+import { publicComplaintsResponseSchema, publicDescriptionExcerpt } from "@cmp3/shared";
 import { prisma } from "../db/client.js";
 import type { SessionUser } from "../types/auth.js";
 import { listPublicComplaints, removeComplaintFromPublicView } from "./publicComplaints.js";
@@ -18,7 +18,7 @@ function session(user: { id: string; email: string; name: string }, systemRole: 
   };
 }
 
-test("public complaints are sanitized, filterable, and can only be removed permanently by their Owner", { skip: databaseAvailable ? false : "test database is unavailable" }, async () => {
+test("public complaints exclude identity fields, respect filters, and can only be removed permanently by their Owner", { skip: databaseAvailable ? false : "test database is unavailable" }, async () => {
   let layerId: string | undefined;
   try {
     await prisma.$connect();
@@ -72,14 +72,13 @@ test("public complaints are sanitized, filterable, and can only be removed perma
     const namedItem = all.items.find(({ id }) => id === namedComplaint.id);
     assert.ok(item);
     assert.ok(namedItem);
-    assert.equal(Array.from(item.descriptionPreview).length, 26);
-    assert.equal(item.descriptionPreview, `${"😀".repeat(25)}…`);
+    assert.equal(item.descriptionPreview, publicDescriptionExcerpt(`${"😀".repeat(30)} then private details`, all.percentage));
     assert.equal(item.coSignerCount, 1);
     assert.equal(item.overdue, true);
     assert.equal(item.canRemovePublic, false);
     assert.equal(all.items.some(({ id }) => id === privateComplaint.id), false);
     assert.deepEqual({ ...item, id: "" }, { ...namedItem, id: "" }, "anonymous and named complaints with the same public facts have the same public representation");
-    assert.deepEqual(Object.keys(all).sort(), ["components", "items"]);
+    assert.deepEqual(Object.keys(all).sort(), ["components", "items", "percentage"]);
     assert.deepEqual(Object.keys(all.items.find(({ id }) => id === unassignedComplaint.id) ?? {}).sort(), Object.keys(item).sort());
     assert.deepEqual(Object.keys(item).sort(), ["canRemovePublic", "category", "coSignerCount", "component", "descriptionPreview", "dueAt", "id", "outcome", "overdue", "priority", "rating", "status", "submittedAt", "updatedAt"].sort());
     const serializedResponse = JSON.stringify(all);

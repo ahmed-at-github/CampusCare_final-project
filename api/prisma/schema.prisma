@@ -313,6 +313,14 @@ model Complaint {
   @@map("complaints")
 }
 
+model PublicDashboardSetting {
+  id         Int      @id @default(1)
+  percentage Int      @default(25)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("public_dashboard_settings")
+}
+
 model ComplaintParticipant {
   id          String          @id @default(uuid()) @db.Uuid
   complaintId String          @map("complaint_id") @db.Uuid

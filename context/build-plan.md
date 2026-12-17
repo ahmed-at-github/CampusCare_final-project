@@ -467,20 +467,20 @@ Turns on the optional Gemini assistant in the submit form.
 
 ### 19 Public Dashboard
 
-Builds the sanitized, login-only public view.
+Builds the login-only public view with identity-free structured fields and an Admin-selected share of the submitted description.
 
 **UI:**
 
-- `/public`: filterable list (component, status, category) of opted-in complaints, with sanitized detail cards. Empty state when nothing is opted in
+- `/public`: filterable list (component, status, category) of opted-in complaints, with identity-free structured fields and the configured description share. Empty state when nothing is opted in
 
 **Logic:**
 
 - `GET /api/public/complaints`: login required, returns only `public_opt_in = true` complaints
-- A shared strict `PublicComplaintView` zod schema limits the response to an internal complaint id for Owner actions, sanitized category, a preview of the first 25 characters of the description (append `…` when longer), component name, status, priority, dates, overdue flag, co-signer count, outcome and a server-derived `canRemovePublic` permission bit. Full description, resolution text, identity, anonymity and Owner fields are excluded
+- A shared strict `PublicComplaintView` zod schema limits the response to an internal complaint id for Owner actions, category, the Admin-selected 1–100% prefix of the submitted description (append `…` when truncated), component name, status, priority, dates, overdue flag, co-signer count, outcome and a server-derived `canRemovePublic` permission bit. At 100%, the full description is included. Resolution text, account identity, anonymity and Owner fields are excluded
 - `POST /api/v1/complaints/:complaintId/public-visibility`: CSRF-protected; only the current Owner can change a currently public complaint to private. The change and `public_visibility_removed` timeline event are atomic; a database trigger prevents `public_opt_in` being turned back on
 - Replace the mocks with authenticated API calls and invalidate public reads after a successful removal
 
-**Done when:** tests prove the description preview is limited to 25 characters plus an ellipsis when truncated, no full description or identity or owner user fields appear, an anonymous complaint is indistinguishable from a named one, opted-out complaints never appear, a logged-out request is rejected, only the current Owner can remove public visibility, and neither API nor database can re-enable it.
+**Done when:** the Admin-only global setting accepts 25%, 33%, 50% or a custom whole percentage from 1–100; every opted-in complaint immediately uses that percentage, including older complaints; 100% shows the full description; truncated descriptions receive an ellipsis; no account identity or Owner user fields appear; an anonymous complaint is indistinguishable from a named one apart from its authored description; opted-out complaints never appear; a logged-out request is rejected; only the current Owner can remove public visibility; and neither API nor database can re-enable it.
 
 ---
 

@@ -11,6 +11,9 @@ type Props = { role: MockUserRole; userName: string; userEmail: string; onLogout
 type Item = { label: string; path: string; icon: LucideIcon; roles?: MockUserRole[] };
 const items: Item[] = [
   { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
+  { label: "Admin: Users", path: "/admin/users", icon: ShieldCheck, roles: [MOCK_USER_ROLE.ADMIN] },
+  { label: "Admin: Components", path: "/admin/components", icon: Settings, roles: [MOCK_USER_ROLE.ADMIN] },
+  { label: "Admin: Public text", path: "/admin/public-dashboard", icon: Globe, roles: [MOCK_USER_ROLE.ADMIN] },
   { label: "My Complaints", path: "/complaints", icon: FolderKanban, roles: [MOCK_USER_ROLE.STUDENT] },
   { label: "Assigned to Me", path: "/complaints", icon: ClipboardList, roles: [MOCK_USER_ROLE.ASSIGNED_RESOLVER] },
   { label: "Owned by Me", path: "/complaints", icon: BookOpen, roles: [MOCK_USER_ROLE.OWNER] },
@@ -18,8 +21,6 @@ const items: Item[] = [
   { label: "CCM Queue", path: "/ccm/queue", icon: ClipboardList, roles: [MOCK_USER_ROLE.CCM] },
   { label: "Public Dashboard", path: "/public", icon: Globe },
   { label: "Analytics", path: "/analytics", icon: ChartNoAxesColumn, roles: [MOCK_USER_ROLE.ASSIGNED_RESOLVER, MOCK_USER_ROLE.OWNER, MOCK_USER_ROLE.CCM, MOCK_USER_ROLE.ADMIN] },
-  { label: "Admin: Components", path: "/admin/components", icon: Settings, roles: [MOCK_USER_ROLE.ADMIN] },
-  { label: "Admin: Users", path: "/admin/users", icon: ShieldCheck, roles: [MOCK_USER_ROLE.ADMIN] },
   { label: "Notifications", path: "/notifications", icon: Bell },
 ];
 
@@ -57,7 +58,7 @@ export function AppFrame({ role, userName, userEmail, onLogout }: Props) {
       <div className="sidebar-workspace-heading"><span className="sidebar-label">WORKSPACE</span><button type="button" className="sidebar-collapse-toggle" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCollapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}</button></div>
       <nav className="desktop-workspace-nav" aria-label="Main navigation">{navigationLinks(false)}</nav>
       <details className="mobile-workspace-menu" key={location.pathname} onToggle={(event) => setMobileMenuOpen(event.currentTarget.open)}>
-        <summary aria-label="Navigation menu"><Menu className="mobile-menu-open-icon" size={20} aria-hidden="true" /><X className="mobile-menu-close-icon" size={20} aria-hidden="true" /></summary>
+        <summary className={unreadNotificationCount > 0 ? "has-unread" : undefined} aria-label={`Navigation menu${unreadNotificationCount > 0 ? `, ${unreadNotificationCount} unread notifications` : ""}`}><Menu className="mobile-menu-open-icon" size={20} aria-hidden="true" /><X className="mobile-menu-close-icon" size={20} aria-hidden="true" />{unreadNotificationCount > 0 && <span className="mobile-menu-unread-count" aria-hidden="true">{unreadNotificationCount}</span>}</summary>
         <div className="mobile-menu-panel">
           <nav aria-label="Mobile navigation">{navigationLinks(true)}</nav>
           <div className="mobile-menu-account"><span className="avatar-mark">{userName.slice(0, 1)}</span><span><b>{userName}</b><small>{role}</small></span></div>

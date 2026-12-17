@@ -51,11 +51,13 @@ export function NotificationsPage() {
   return <main className="page-shell notifications-page">
     <div className="page-heading">
       <div><span className="eyebrow"><i className="eyebrow-dot" />WORKSPACE</span><h1>Notifications</h1><p>Account and case updates that need your attention.</p></div>
-      <Button variant="secondary" onClick={() => markAll.mutate()} disabled={unreadCount === 0 || markAll.isPending}><CheckCheck size={15} />Mark all as read</Button>
     </div>
     <section className="panel notification-panel" aria-labelledby="notification-list-heading">
       <div className="panel-heading notification-panel-heading">
         <div><h2 id="notification-list-heading">Your updates</h2><p>{unreadCount ? `${unreadCount} unread` : "You’re all caught up"}</p></div>
+        <Button variant="secondary" className="notification-mark-all" onClick={() => markAll.mutate()} disabled={unreadCount === 0 || markAll.isPending}><CheckCheck size={15} aria-hidden="true" />Mark all as read</Button>
+      </div>
+      <div className="notification-filter-row">
         <div className="notification-filters" role="group" aria-label="Filter notifications">
           <button type="button" className={filter === "all" ? "notification-filter is-active" : "notification-filter"} aria-pressed={filter === "all"} onClick={() => setFilter("all")}>All <span>{items.length}</span></button>
           <button type="button" className={filter === "unread" ? "notification-filter is-active" : "notification-filter"} aria-pressed={filter === "unread"} onClick={() => setFilter("unread")}>Unread <span>{unreadCount}</span></button>

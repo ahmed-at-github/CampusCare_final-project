@@ -1,7 +1,7 @@
 import { StrictMode, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { Check, GraduationCap, LockKeyhole, ShieldCheck } from "lucide-react";
-import { COMPLAINT_STATUS } from "@cmp3/shared";
+import { COMPLAINT_STATUS, publicDescriptionExcerpt } from "@cmp3/shared";
 import { Button } from "../components/ui/button";
 import { StatusBadge } from "../components/shared/StatusBadge";
 import { ComplaintRatingPanel } from "../components/complaints/ComplaintRatingPanel";
@@ -32,9 +32,9 @@ function RatingsPreview(): ReactElement {
       </section>
 
       {publicView ? <>
-        <section className="public-privacy-notice" aria-label="Privacy information"><ShieldCheck size={20} aria-hidden="true" /><div><strong>Shared summaries only</strong><p>Only opted-in complaints appear here. Rating scores are averaged; written feedback and participant identities are never shown.</p></div></section>
+        <section className="public-privacy-notice" aria-label="Privacy information"><ShieldCheck size={20} aria-hidden="true" /><div><strong>Descriptions shared by choice</strong><p>Only opted-in complaints appear here. This fictional card shows 25% of its submitted description; Admin may choose up to 100%. Rating scores are averaged; written feedback and account identities are excluded.</p></div></section>
         <section className="panel"><div className="panel-heading"><div><h2>Shared complaints</h2><p>{preview.publicOptIn ? "1 shown" : "0 shown"}</p></div><span className="public-privacy-chip"><LockKeyhole size={14} aria-hidden="true" />Sign in required</span></div>
-          {preview.publicOptIn ? <article className="public-complaint-card"><div className="public-card-topline"><div className="public-card-heading"><span className="public-category-label">Academic</span><h3>CSE Department</h3></div><StatusBadge status={preview.status} /></div><p className="public-description-preview">Laboratory equipment need…</p><dl className="public-card-facts"><div><dt>Outcome</dt><dd>{preview.isClosed ? preview.outcome : "—"}</dd></div><div><dt>Co-signers</dt><dd>1</dd></div><div><dt>Participant rating</dt><dd><PublicRatingSummary {...preview.summary} /></dd></div></dl></article>
+          {preview.publicOptIn ? <article className="public-complaint-card"><div className="public-card-topline"><div className="public-card-heading"><span className="public-category-label">Academic</span><h3>CSE Department</h3></div><StatusBadge status={preview.status} /></div><p className="public-description-preview">{publicDescriptionExcerpt("The laboratory equipment needs repair so scheduled practical sessions can run without interruptions.", 25)}</p><dl className="public-card-facts"><div><dt>Outcome</dt><dd>{preview.isClosed ? preview.outcome : "—"}</dd></div><div><dt>Co-signers</dt><dd>1</dd></div><div><dt>Participant rating</dt><dd><PublicRatingSummary {...preview.summary} /></dd></div></dl></article>
             : <p className="rating-empty">No complaints are shared yet.</p>}
         </section>
       </> : <div className="rating-preview-layout">

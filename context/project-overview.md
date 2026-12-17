@@ -34,10 +34,11 @@ A university Grievance Management System where logged-in students submit complai
 /complaints            → List with filters (status, priority, component, overdue)
 /complaints/[id]       → Case detail: status, owner, due date, timeline, tasks/subtasks, remarks, resolution, rating/feedback, appeal
 /ccm/queue             → CCM triage queue for "Not sure" cases: on-request grievance and category suggestions before forwarding, set priority, forward, merge duplicates, reject with reason
-/public                → Public complaint dashboard (login required; sanitized, no identity data, only complaints whose complainer opted in)
+/public                → Public complaint dashboard (login required; structured fields exclude identity, submitted description shown at the Admin-selected percentage for opted-in complaints)
 /analytics             → Turn-around-time, recurring issues, workload per component (resolvers, owners, CCM, admins)
 /admin/components      → Admin only: manage layers, components, rank levels, members, roles, and delegation rules; designate the appeals reviewer
 /admin/users           → Admin only: manage user accounts, role assignment, and affiliation records
+/admin/public-dashboard → Admin only: set the global percentage of submitted complaint descriptions shown on the public dashboard
 /notifications         → Notification list and preferences (email, optional SMS/push)
 ```
 
@@ -79,6 +80,7 @@ Students register with name, password and an email matching `c` followed by six 
    - Their identity is hidden from every resolver, owner, and CCM member except the one they choose.
    - They must choose **exactly one user with a resolver role** in the selected component to reveal their identity to. For Academic/Administration complaints the choice is made at submission. For "Not sure" complaints there is no component yet, so the student acknowledges the rule at submission and makes the choice after CCM routes the case (see Identity and Anonymity); until then the identity is hidden from everyone.
    - Only that chosen resolver will see who they are.
+   - If they opt in to the public dashboard, every signed-in user may see the Admin-selected percentage of their submitted description, up to 100%. The setting applies to existing opted-in complaints when changed. Account identity and attachments remain excluded from public responses, but text the student wrote may identify them.
 4. **AI writing assistant** (optional, student-controlled) works only on the complaint body and its clarity:
    - Rewrites a rough description into a clear, factual, well-structured complaint, shown as a suggestion the student can accept, edit, or ignore.
    - Flags missing details (course, date, location, people or offices involved, evidence) with follow-up questions.
@@ -303,7 +305,7 @@ Resolvers for components not listed above (Proctorial Body, Academic Council, Co
 - Holds the `priority` and `due_date`. Both are set by the Owner (or CCM for "Not sure") at triage, per Fixed Definitions.
 - Attachments follow the Fixed Definitions limits (type, size, count).
 - Changes on every status transition, assignment, delegation, forward/escalate/share, merge, resolution, rating, or appeal.
-- Used for tracking, routing, analytics, and the public dashboard (sanitized view only, only if the complainer opted in).
+- Used for tracking, routing, analytics, and the public dashboard (only opted-in complaints appear; their submitted description is shown at the Admin-selected percentage, potentially in full).
 - Must never be modified by: users without Write access on the relevant task, a previous owner after forwarding, a previous owner after escalating or an appeal, or any resolver closing a multi-task complaint (only the overall owner can). Timeline entries, including ownership changes, are append-only and never edited or deleted.
 
 ### Complaint Task (subtask)
@@ -342,7 +344,7 @@ Resolvers for components not listed above (Proctorial Body, Academic Council, Co
 - Anonymous-but-trackable submissions, with identity revealed only to a resolver the complainer chooses, and clear explanation of this at submission
 - AI writing assistance during submission, limited to complaint body clarity, missing-detail prompts, and anonymity warnings, always optional and student-confirmed
 - Optional, on-request grievance and category model scores on student submission and in CCM Forward review; the "Is this already raised?" flag marks a merging complaint for the Owner, with co-signing on merge
-- Private vs public complaint dashboard (public view is sanitized, opt-in per complaint, and login-only)
+- Private vs public complaint dashboard (public view is opt-in per complaint and login-only; its structured fields exclude identity, but description text can identify someone)
 - Priority-based due dates (Critical 24 hours, High 2 days, Medium 14 days, Low 30 days, or Custom days and hours), overdue flags, and Turn-Around-Time analytics
 - Written resolution (reason required for rejections), rating/feedback, and 14-day appeal/reopen
 - Attachments (max 5 files, 10 MB each, PDF/PNG/JPG/DOCX)

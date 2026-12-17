@@ -431,9 +431,8 @@ export function ComplaintDetailPreview() {
               .
             </p>
             <div className="merged-into-meta">
-              <span>Current status</span>
-              <StatusBadge status={complaint.mergedInto.status} />
-              <span>Current Owner: {complaint.mergedInto.ownerRole}</span>
+              <div><span>Current status</span><StatusBadge status={complaint.mergedInto.status} /></div>
+              <div><span>Current owner</span><strong>{complaint.mergedInto.ownerRole}</strong></div>
             </div>
           </div>
         </aside>

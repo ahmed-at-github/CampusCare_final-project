@@ -47,6 +47,7 @@ function ApplicationRoutes({ user, onUserChange }: { user: AuthUser | null; onUs
       <Route path="/analytics" element={<ProtectedPage role={user?.viewRole ?? MOCK_USER_ROLE.STUDENT} analyticsUserId={user?.id} />} />
       <Route path="/admin/components" element={<ProtectedPage role={user?.viewRole ?? MOCK_USER_ROLE.STUDENT} />} />
       <Route path="/admin/users" element={<ProtectedPage role={user?.viewRole ?? MOCK_USER_ROLE.STUDENT} />} />
+      <Route path="/admin/public-dashboard" element={<ProtectedPage role={user?.viewRole ?? MOCK_USER_ROLE.STUDENT} />} />
       <Route path="/notifications" element={<ProtectedPage role={user?.viewRole ?? MOCK_USER_ROLE.STUDENT} />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />

@@ -11,6 +11,7 @@ export function usePublicComplaints(filters: PublicComplaintQuery) {
   return useQuery({
     queryKey: publicComplaintKeys.list(filters),
     queryFn: ({ signal }) => getPublicComplaints(filters, signal),
+    refetchOnWindowFocus: true,
   });
 }
 

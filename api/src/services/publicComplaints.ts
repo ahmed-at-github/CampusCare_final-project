@@ -2,10 +2,11 @@ import {
   Prisma,
   type ComplaintStatus as DbComplaintStatus,
 } from "@prisma/client";
-import { publicComplaintQuerySchema } from "@cmp3/shared";
+import { publicComplaintQuerySchema, publicDescriptionExcerpt } from "@cmp3/shared";
 import { prisma } from "../db/client.js";
 import { AppError } from "../middleware/errors.js";
 import type { SessionUser } from "../types/auth.js";
+import { getPublicDashboardSetting } from "./publicDashboardSettings.js";
 
 const statusToDb: Record<string, DbComplaintStatus> = {
   Submitted: "Submitted",
@@ -39,13 +40,6 @@ const categoryFromDb: Record<
   Administration: "Administration",
   NotSure: "Not sure",
 };
-
-function previewDescription(description: string): string {
-  const characters = Array.from(description);
-  return characters.length > 25
-    ? `${characters.slice(0, 25).join("")}…`
-    : description;
-}
 
 function isOverdue(
   dueDate: Date | null,
@@ -83,6 +77,7 @@ export async function listPublicComplaints(user: SessionUser, input: unknown) {
     );
   }
   const where: Prisma.ComplaintWhereInput = { AND: conditions };
+  const { percentage } = await getPublicDashboardSetting();
 
   const [rows, componentRows, unassignedCount] = await prisma.$transaction([
     prisma.complaint.findMany({
@@ -138,7 +133,7 @@ export async function listPublicComplaints(user: SessionUser, input: unknown) {
     items: rows.map((row) => ({
       id: row.id,
       category: categoryFromDb[row.category],
-      descriptionPreview: previewDescription(row.description),
+      descriptionPreview: publicDescriptionExcerpt(row.description, percentage),
       component: row.component?.name ?? "Not assigned yet",
       status: statusFromDb[row.status],
       priority: row.priority,
@@ -160,6 +155,7 @@ export async function listPublicComplaints(user: SessionUser, input: unknown) {
       ),
       ...(unassignedCount > 0 ? ["Not assigned yet"] : []),
     ].sort((a, b) => a.localeCompare(b)),
+    percentage,
   };
 }
 

@@ -42,6 +42,14 @@
 .analytics-section-heading > div { min-inline-size: 0; }
 .analytics-section-heading h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.5; }
 .analytics-section-heading p { margin: 5px 0 0; color: var(--color-text-secondary); font-size: 12px; line-height: 1.6; }
+.analytics-collapsible > summary { min-block-size: 44px; align-items: flex-start; flex-wrap: nowrap; cursor: pointer; list-style: none; }
+.analytics-collapsible > summary::-webkit-details-marker { display: none; }
+.analytics-collapsible > summary > div { flex: 1; }
+.analytics-collapsible > summary > svg { flex: none; margin-block-start: 3px; color: var(--color-text-secondary); transition: transform .2s ease; }
+.analytics-collapsible[open] > summary > svg { transform: rotate(180deg); }
+.analytics-collapsible:not([open]) > summary { margin-block-end: 0; }
+.analytics-collapsible > summary:focus-visible { outline: 2px solid var(--color-accent-dark); outline-offset: 4px; border-radius: var(--radius-sm); }
+@media (prefers-reduced-motion: reduce) { .analytics-collapsible > summary > svg { transition: none; } }
 .analytics-period { color: var(--color-text-secondary); font-size: 12px; line-height: 1.6; }
 .analytics-chart-range { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 12px; color: var(--color-text-dark); font-size: 12px; line-height: 1.6; }
 .analytics-chart-range > span { color: var(--color-text-secondary); }

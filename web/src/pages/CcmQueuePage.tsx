@@ -12,6 +12,8 @@ import {
   FileText,
   GitMerge,
   Inbox,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   ShieldCheck,
   UsersRound,
@@ -51,6 +53,7 @@ export function CcmQueuePage() {
   const components = queueQuery.data?.components ?? [];
   const [selectedId, setSelectedId] = useState("");
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [queueCollapsed, setQueueCollapsed] = useState(false);
   const [search, setSearch] = useState("");
   const [action, setAction] = useState<ReviewAction>("priority");
   const [deadlineDraft, setDeadlineDraft] = useState(priorityDeadlineDraft);
@@ -164,6 +167,12 @@ export function CcmQueuePage() {
           : null;
       (selectedButton ?? document.getElementById("ccm-queue-heading"))?.focus();
     });
+  }
+
+  function closeDestinationPicker(): void {
+    setDestinationOpen(false);
+    setDestinationSearch("");
+    requestAnimationFrame(() => document.getElementById("ccm-forward-trigger")?.focus());
   }
 
   async function submitAction(event: FormEvent<HTMLFormElement>) {
@@ -289,7 +298,7 @@ export function CcmQueuePage() {
           </button>
         </div>
       )}
-      <div className={`ccm-layout ${reviewOpen ? "is-reviewing" : ""}`}>
+      <div className={`ccm-layout ${reviewOpen ? "is-reviewing" : ""} ${queueCollapsed && selected ? "is-queue-collapsed" : ""}`}>
         <section
           className="panel ccm-queue-panel"
           aria-label="Cases awaiting CCM review"
@@ -303,6 +312,7 @@ export function CcmQueuePage() {
                 {visibleQueue.length} of {queue.length} cases · oldest first
               </p>
             </div>
+            <button type="button" className="ccm-queue-collapse" aria-label={queueCollapsed && selected ? `Expand case queue, ${visibleQueue.length} ${visibleQueue.length === 1 ? "case" : "cases"}` : "Collapse case queue"} aria-expanded={!(queueCollapsed && selected)} title={queueCollapsed && selected ? "Expand case queue" : "Collapse case queue"} disabled={!selected} onClick={() => setQueueCollapsed((collapsed) => !collapsed)}>{queueCollapsed && selected ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}{queueCollapsed && selected && visibleQueue.length > 0 && <span className="ccm-queue-count-badge" aria-hidden="true">{visibleQueue.length}</span>}</button>
             <label className="ccm-search">
               <Search size={14} />
               <input
@@ -496,6 +506,8 @@ export function CcmQueuePage() {
                     type="button"
                     role="tab"
                     aria-selected={action === id}
+                    aria-label={label}
+                    title={label}
                     className={action === id ? "is-active" : ""}
                     key={id}
                     onClick={() => {
@@ -504,8 +516,8 @@ export function CcmQueuePage() {
                       setNotice("");
                     }}
                   >
-                    <Icon size={14} />
-                    {label}
+                    <Icon size={16} aria-hidden="true" />
+                    <span className="ccm-action-tab-label">{label}</span>
                   </button>
                 ))}
               </div>
@@ -570,13 +582,14 @@ export function CcmQueuePage() {
                       </span>
                       <button
                         type="button"
+                        id="ccm-forward-trigger"
                         className={`ccm-forward-trigger ${destinationOpen ? "is-open" : ""}`}
-                        aria-haspopup="listbox"
+                        aria-haspopup="dialog"
                         aria-expanded={destinationOpen}
-                        aria-controls="ccm-forward-options"
+                        aria-controls="ccm-forward-dialog"
                         aria-labelledby="ccm-forward-label"
                         onClick={() => {
-                          setDestinationOpen((open) => !open);
+                          setDestinationOpen(true);
                           setDestinationSearch("");
                         }}
                       >
@@ -587,75 +600,6 @@ export function CcmQueuePage() {
                         </span>
                         <ChevronDown size={16} />
                       </button>
-                      {destinationOpen && (
-                        <div
-                          className="ccm-forward-menu"
-                          id="ccm-forward-options"
-                        >
-                          <label className="ccm-forward-search">
-                            <Search size={15} />
-                            <input
-                              autoFocus
-                              aria-label="Search destination components"
-                              placeholder="Search components or titles"
-                              value={destinationSearch}
-                              onChange={(event) =>
-                                setDestinationSearch(event.target.value)
-                              }
-                              onKeyDown={(event) => {
-                                if (event.key === "Escape")
-                                  setDestinationOpen(false);
-                              }}
-                            />
-                          </label>
-                          <div
-                            className="ccm-forward-options"
-                            role="listbox"
-                            aria-label="Destination components"
-                          >
-                            {destinationGroups.map((group) => (
-                              <div
-                                className="ccm-forward-group"
-                                key={group.category}
-                              >
-                                <span className="ccm-forward-group-title">
-                                  {group.category}
-                                </span>
-                                {group.components.map((component) => (
-                                  <button
-                                    type="button"
-                                    role="option"
-                                    aria-selected={destination === component.id}
-                                    className={`ccm-forward-option ${destination === component.id ? "is-selected" : ""}`}
-                                    key={component.id}
-                                    onClick={() => {
-                                      setDestination(component.id);
-                                      setDestinationSearch("");
-                                      setDestinationOpen(false);
-                                    }}
-                                  >
-                                    <span>
-                                      <strong>{component.name}</strong>
-                                      <small>
-                                        {component.seniorResolverTitle} · Senior
-                                        Resolver
-                                      </small>
-                                    </span>
-                                    {destination === component.id && (
-                                      <Check size={16} />
-                                    )}
-                                  </button>
-                                ))}
-                              </div>
-                            ))}
-                            {!destinationGroups.length && (
-                              <p className="ccm-forward-empty">
-                                No matching components. Try another search.
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      )}
                     </div>
                     {selectedDestination && (
                       <div className="ccm-forward-preview">
@@ -887,6 +831,19 @@ export function CcmQueuePage() {
           </section>
         )}
       </div>
+      {destinationOpen && selected && (
+        <div className="ownership-dialog-backdrop ccm-merge-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDestinationPicker(); }} onKeyDown={(event) => { if (event.key === "Escape") closeDestinationPicker(); }}>
+          <section id="ccm-forward-dialog" className="ownership-dialog ccm-merge-dialog ccm-forward-dialog" role="dialog" aria-modal="true" aria-labelledby="ccm-forward-dialog-title" aria-describedby="ccm-forward-dialog-description">
+            <div className="panel-heading"><div><h3 id="ccm-forward-dialog-title">Choose a destination component</h3><p id="ccm-forward-dialog-description">Select the team whose Senior Resolver will own this case.</p></div><Button variant="ghost" aria-label="Close component search" onClick={closeDestinationPicker}><X size={17} /></Button></div>
+            <label className="ccm-merge-search"><Search size={16} /><input autoFocus aria-label="Search destination components" placeholder="Search components or titles" value={destinationSearch} onChange={(event) => setDestinationSearch(event.target.value)} /></label>
+            <div className="ccm-merge-results ccm-forward-dialog-results" role="listbox" aria-label="Destination components">
+              {destinationGroups.map((group) => <div className="ccm-forward-group" key={group.category}><span className="ccm-forward-group-title">{group.category}</span>{group.components.map((component) => <button type="button" role="option" aria-selected={destination === component.id} className={`ccm-forward-option ${destination === component.id ? "is-selected" : ""}`} key={component.id} onClick={() => { setDestination(component.id); closeDestinationPicker(); }}><span><strong>{component.name}</strong><small>{component.seniorResolverTitle} · Senior Resolver</small></span>{destination === component.id && <Check size={16} aria-hidden="true" />}</button>)}</div>)}
+              {!destinationGroups.length && <p className="ccm-forward-empty">No matching components. Try another search.</p>}
+            </div>
+            <div className="ownership-dialog-footer"><Button variant="secondary" onClick={closeDestinationPicker}>Cancel</Button></div>
+          </section>
+        </div>
+      )}
       {mergePickerOpen && selected && (
         <div
           className="ownership-dialog-backdrop ccm-merge-backdrop"

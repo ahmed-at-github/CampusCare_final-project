@@ -19,25 +19,25 @@ const response = {
     rating: { average: null, count: 0 },
   }],
   components: ["CSE Department"],
+  percentage: 25,
 };
 
 describe("public complaint response", () => {
-  it("accepts the sanitized view with a 25-character preview and truncation ellipsis", () => {
-    expect(Array.from(response.items[0].descriptionPreview)).toHaveLength(26);
+  it("accepts the public view with a saved percentage and description excerpt", () => {
     expect(publicComplaintsResponseSchema.safeParse(response).success).toBe(true);
   });
 
-  it("rejects full complaint text and participant or owner identity fields", () => {
+  it("rejects raw description fields and participant or owner identity fields", () => {
     expect(publicComplaintsResponseSchema.safeParse({ ...response, items: [{ ...response.items[0], description: "private full text" }] }).success).toBe(false);
     expect(publicComplaintsResponseSchema.safeParse({ ...response, items: [{ ...response.items[0], ownerName: "Private owner" }] }).success).toBe(false);
     expect(publicComplaintsResponseSchema.safeParse({ ...response, items: [{ ...response.items[0], isAnonymous: true }] }).success).toBe(false);
   });
 
-  it("allows the maximum 25 code points plus one truncation ellipsis", () => {
-    const longPreview = `${"😀".repeat(25)}…`;
-    expect(Array.from(longPreview)).toHaveLength(26);
+  it("allows the full submitted description at 100 percent", () => {
+    const longPreview = "😀".repeat(9_000);
     expect(publicComplaintsResponseSchema.safeParse({
       ...response,
+      percentage: 100,
       items: [{ ...response.items[0], descriptionPreview: longPreview }],
     }).success).toBe(true);
   });

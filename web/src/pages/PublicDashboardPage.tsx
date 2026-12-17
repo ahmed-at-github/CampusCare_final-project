@@ -6,6 +6,8 @@ import {
   ChevronDown,
   EyeOff,
   LockKeyhole,
+  LayoutGrid,
+  List,
   ShieldCheck,
   SlidersHorizontal,
   UsersRound,
@@ -41,6 +43,7 @@ export function PublicDashboardPage() {
   const [status, setStatus] = useState<ComplaintStatus | "">("");
   const [component, setComponent] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [view, setView] = useState<"grid" | "list">("grid");
   const [pendingRemoval, setPendingRemoval] =
     useState<PublicComplaintView | null>(null);
   const complaintsQuery = usePublicComplaints({
@@ -96,11 +99,11 @@ export function PublicDashboardPage() {
           <ShieldCheck size={17} aria-hidden="true" />
         </span>
         <div>
-          <strong>Shared summaries only</strong>
+          <strong>Descriptions shared by choice</strong>
           <p>
-            Descriptions show up to 25 characters. Written feedback, resolutions
-            and identities stay private; named and anonymous complaints look the
-            same.
+            {complaintsQuery.data ? `${complaintsQuery.data.percentage}% of each submitted description is shown. ` : "An Admin sets how much of each submitted description is shown. "}
+            At 100%, the full description appears. Text may contain identifying details.
+            Account identities, written feedback and resolutions are excluded.
           </p>
         </div>
       </section>
@@ -130,6 +133,10 @@ export function PublicDashboardPage() {
             <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount} active)` : ""}</span>
             <ChevronDown size={14} aria-hidden="true" />
           </button>
+          <div className="public-view-toolbar" role="group" aria-label="Preview style">
+            <button type="button" className={view === "grid" ? "public-view-button is-active" : "public-view-button"} aria-pressed={view === "grid"} onClick={() => setView("grid")}><LayoutGrid size={15} aria-hidden="true" />Grid</button>
+            <button type="button" className={view === "list" ? "public-view-button is-active" : "public-view-button"} aria-pressed={view === "list"} onClick={() => setView("list")}><List size={15} aria-hidden="true" />List</button>
+          </div>
           <div id="public-filter-controls" className="public-filters" aria-label="Filter shared complaints" hidden={!filtersOpen}>
             <label>
               <span>Category</span>
@@ -219,7 +226,7 @@ export function PublicDashboardPage() {
           </div>
         ) : complaints.length ? (
           <>
-          <div className="public-card-list">
+          <div className={`public-card-list${view === "list" ? " public-card-list-compact" : ""}`}>
             {visibleComplaints.map((complaint) => (
               <article className="public-complaint-card" key={complaint.id}>
                 <div className="public-card-topline">
@@ -227,17 +234,17 @@ export function PublicDashboardPage() {
                     <span className="public-category-label">
                       {complaint.category}
                     </span>
-                    <h3>{complaint.component}</h3>
+                    {view === "grid" && <h3>{complaint.component}</h3>}
                   </div>
-                  <StatusBadge status={complaint.status} />
+                  <div className="public-card-status-line"><StatusBadge status={complaint.status} />{view === "list" && <PublicRatingSummary {...complaint.rating} />}</div>
                 </div>
                 <p
                   className="public-description-preview"
-                  aria-label="Description preview"
+                  aria-label={complaintsQuery.data?.percentage === 100 ? "Submitted description" : "Description excerpt"}
                 >
                   {complaint.descriptionPreview}
                 </p>
-                <dl className="public-card-facts">
+                {view === "grid" && <dl className="public-card-facts">
                   <div>
                     <dt>Priority</dt>
                     <dd>
@@ -283,8 +290,8 @@ export function PublicDashboardPage() {
                       <PublicRatingSummary {...complaint.rating} />
                     </dd>
                   </div>
-                </dl>
-                {complaint.canRemovePublic && (
+                </dl>}
+                {view === "grid" && complaint.canRemovePublic && (
                   <div className="public-owner-actions">
                     <p>
                       <LockKeyhole size={13} aria-hidden="true" />

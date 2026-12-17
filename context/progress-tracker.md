@@ -98,6 +98,8 @@ Resolver and role identity display (2026-11-20): Authorized complaint readers no
 
 **Feature 19 Public Dashboard:** Implementation and UI confirmed. Replaced fixtures with a login-required sanitized API read, filters, server-derived Owner permission, and CSRF-protected permanent removal. Added strict shared response validation, a transactional role-only timeline event, and a database trigger that forbids re-enabling public visibility. The database-backed integration test now passes: it verifies the exact public response fields exclude participant and Owner user IDs, names, and emails; equivalent named and anonymous complaints have identical public representations; opted-out complaints are absent; and permanent removal cannot be reversed. API build and `git diff --check` pass.
 
+**2026-12-17 Public description percentage extension:** Added a persistent Admin-only global 25%/33%/50%/Custom (1–100%) control, server-calculated Unicode grapheme excerpt, and an updated public response that carries the effective percentage. The setting applies to all opted-in complaints at read time, including existing cases; 100% exposes the full submitted description. The submission opt-in and public notices now disclose this explicitly. Added an Admin route with a fictional card preview and token-based responsive styling. Production workspace build and `git diff --check` passed. Static representative Admin and public screens were inspected at 390px and 1440px; authenticated browser acceptance and database migration have not been run against a live environment.
+
 ## Up Next
 - [x] **01** Monorepo, Shared Package and App Shell — complete
 - [x] **02** Database, Seed and Authentication — complete
@@ -460,6 +462,33 @@ Review: plan alignment PASS; system integrity PASS; feature readiness PASS, with
 - Added a mock role route-access matrix and completed the landing-page “See how it works” section. Production build passes.
 - The person confirmed Feature 01 visuals; Feature 01 is complete.
 
+
+### 2026-12-17 — CCM desktop queue collapse
+
+- Added a desktop-only side collapse control for Awaiting review, leaving a narrow reopen rail beside the active case review. Mobile queue navigation remains unchanged.
+- Refined the collapsed desktop rail to a compact notification-style icon and count badge without extra vertical content.
+- Reflowed the three CCM queue summary cards to a two-column mobile grid with the third card full width, matching the dashboard.
+- Replaced the CCM Forward destination dropdown with a searchable modal matching the merge picker, with grouped components and focus return to its trigger.
+- Made CCM review action tabs icon-only in one mobile row while retaining accessible names and desktop labels.
+- Adjusted the mobile Back to queue button spacing and tap target in the CCM review pane.
+- Aligned the merged complaint notice status and owner metadata into label/value rows and allowed long survivor IDs to wrap.
+- Kept merged complaint status and owner as two distinct mobile rows while allowing inline desktop groups.
+- Aligned the survivor status Refresh button icon and label with a one-line 44px control.
+
+### 2026-12-17 — Analytics collapsible cards
+
+- Made Turn-around by component and Current workload independently collapsible on desktop and mobile, initially expanded with accessible summary controls.
+
+### 2026-12-17 — Admin Users mobile directory
+
+- Adjusted `/admin/users` mobile navigation: full-width search, compact filter controls, and expandable account cards showing identity, role, and status before secondary details and actions. Desktop keeps the existing table.
+- Added 20-account pagination to the filtered directory and aligned search and Filters on the same row, matching the Complaints page controls.
+- Kept Admin Users filter selectors in a two-column grid at narrow mobile widths.
+- Kept mobile account actions in two columns and replaced their visible labels with edit and account-state icons with accessible names.
+- Placed affiliation and component membership details side by side in expanded mobile account cards.
+- Moved the mobile Create user action to a labeled plus icon at the right of User directory; desktop retains its heading button.
+- Added matching icons to Admin Components member actions: Designate, Handover, and Edit.
+- Added a pencil icon to delegation rule Edit actions.
 
 ### 2026-12-03 — Anonymized grievance spreadsheet import
 

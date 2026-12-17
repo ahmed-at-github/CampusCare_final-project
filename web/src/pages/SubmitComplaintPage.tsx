@@ -845,8 +845,10 @@ export function SubmitComplaintPage() {
               <span>
                 <b>Allow on public dashboard</b>
                 <small>
-                  Share a sanitized version with the university community. Your
-                  identity and complaint details stay private.
+                  Signed-in users may see up to your full submitted description.
+                  Admin controls the percentage and may change it later, including
+                  for this complaint. Your account identity and attachments are
+                  hidden, but details you write may identify you.
                 </small>
               </span>
               <span className="default-off">Off by default</span>

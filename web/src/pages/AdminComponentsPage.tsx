@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
-import { Building2, ChevronRight, CircleAlert, Plus, Search, ShieldCheck, Trash2, Users } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactElement } from "react";
+import { ArrowRightLeft, Building2, ChevronDown, ChevronRight, CircleAlert, Pencil, Plus, Search, ShieldCheck, Trash2, Users } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { COMPONENT_MEMBER_ROLE } from "@cmp3/shared";
 import { AdminDialog, AdminField, AdminNotice, AdminUserPicker } from "./AdminControls";
-import { memberRoleLabel, useAdminData, type AdminMember, type MemberRole } from "./adminData";
+import { memberRoleLabel, useAdminData, type AdminComponent, type AdminMember, type MemberRole } from "./adminData";
 
 type Tab = "directory" | "vacant";
 type Editor = "component" | "member" | "rule" | "reassign" | "handover" | "remove-component" | "remove-member" | "remove-rule" | null;
@@ -15,6 +15,8 @@ export function AdminComponentsPage() {
   const [layerId, setLayerId] = useState("academic");
   const [selectedId, setSelectedId] = useState("cse");
   const [search, setSearch] = useState("");
+  const [expandedComponentIds, setExpandedComponentIds] = useState<string[]>([]);
+  const [directoryOpen, setDirectoryOpen] = useState(false);
   const [editor, setEditor] = useState<Editor>(null);
   const [editingId, setEditingId] = useState("");
   const [name, setName] = useState("");
@@ -40,10 +42,34 @@ export function AdminComponentsPage() {
   }, [data.layers, data.components, layerId]);
 
   const selected = data.components.find((component) => component.id === selectedId);
+  useEffect(() => {
+    const ancestors: string[] = [];
+    let parentId = data.components.find((component) => component.id === selectedId)?.parentId;
+    while (parentId && !ancestors.includes(parentId)) {
+      ancestors.push(parentId);
+      parentId = data.components.find((component) => component.id === parentId)?.parentId;
+    }
+    if (ancestors.length) setExpandedComponentIds((ids) => ancestors.every((id) => ids.includes(id)) ? ids : [...new Set([...ids, ...ancestors])]);
+  }, [data.components, selectedId]);
   const layer = data.layers.find((item) => item.id === layerId);
   const selectedMembers = data.members.filter((member) => member.componentId === selectedId);
   const selectedRules = data.rules.filter((rule) => rule.componentId === selectedId);
-  const visibleComponents = useMemo(() => data.components.filter((component) => component.layerId === layerId && component.name.toLowerCase().includes(search.trim().toLowerCase())), [data.components, layerId, search]);
+  const layerComponents = useMemo(() => data.components.filter((component) => component.layerId === layerId), [data.components, layerId]);
+  const searchTerm = search.trim().toLowerCase();
+  const matchingComponentIds = useMemo(() => {
+    if (!searchTerm) return new Set(layerComponents.map((component) => component.id));
+    const ids = new Set<string>();
+    for (const component of layerComponents) {
+      if (!component.name.toLowerCase().includes(searchTerm)) continue;
+      let current: AdminComponent | undefined = component;
+      while (current && !ids.has(current.id)) {
+        ids.add(current.id);
+        current = layerComponents.find((item) => item.id === current?.parentId);
+      }
+    }
+    return ids;
+  }, [layerComponents, searchTerm]);
+  const rootComponents = layerComponents.filter((component) => !component.parentId || !layerComponents.some((item) => item.id === component.parentId));
   const pendingCases = data.vacantCases;
   const currentCase = data.vacantCases.find((item) => item.id === caseId);
   const eligibleReplacements = editor === "handover" ? data.members.filter((member) => member.componentId === selectedId && member.id !== editingId && member.role === COMPONENT_MEMBER_ROLE.RESOLVER && data.users.find((user) => user.id === member.userId)?.active) : [];
@@ -106,22 +132,38 @@ export function AdminComponentsPage() {
     await perform("POST", `/members/${editingId}/handover`, { replacementMemberId: userId }, "Senior Resolver handover completed. Open cases are ready for the new Owner.");
   }
 
+  function renderComponent(component: AdminComponent): ReactElement {
+    const children = layerComponents.filter((item) => item.parentId === component.id && matchingComponentIds.has(item.id));
+    const hasChildren = searchTerm ? children.length > 0 : layerComponents.some((item) => item.parentId === component.id);
+    const expanded = Boolean(searchTerm) || expandedComponentIds.includes(component.id);
+    return <div className="admin-component-branch" key={component.id}>
+      <button type="button" className={`admin-component-row ${selectedId === component.id ? "is-selected" : ""}`} aria-expanded={hasChildren ? expanded : undefined} aria-controls={hasChildren ? `admin-component-children-${component.id}` : undefined} onClick={() => {
+        setSelectedId(component.id);
+        if (!hasChildren) setDirectoryOpen(false);
+        if (hasChildren && !searchTerm) setExpandedComponentIds((ids) => ids.includes(component.id) ? ids.filter((id) => id !== component.id) : [...ids, component.id]);
+      }}><span className="admin-component-row-main"><strong>{component.name}</strong><small>{component.parentId ? `Under ${data.components.find((item) => item.id === component.parentId)?.name ?? "parent"}` : "Top level"} · Rank {component.rank}</small></span>{hasChildren && (expanded ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />)}</button>
+      {hasChildren && <div id={`admin-component-children-${component.id}`} className="admin-component-children" hidden={!expanded}>{children.map(renderComponent)}</div>}
+    </div>;
+  }
+
   const dialogTitle = editor === "component" ? `${editingId ? "Edit" : "Add"} component` : editor === "member" ? `${editingId ? "Edit" : "Add"} member` : editor === "rule" ? `${editingId ? "Edit" : "Add"} delegation rule` : editor === "reassign" ? "Reassign vacant owner" : editor === "handover" ? "Handover Senior Resolver" : "Confirm removal";
   return <main className="page-shell admin-page">
     <div className="page-heading admin-page-heading"><div><span className="eyebrow"><i className="eyebrow-dot" />ADMINISTRATION</span><h1>Component directory</h1><p>Manage the structure and people who route and resolve cases.</p></div><span className="admin-preview-pill">Live directory</span></div>
     {feedback && <AdminNotice tone={feedback.startsWith("Error:") ? "error" : "success"}>{feedback}</AdminNotice>}
     <div className="admin-tabs" role="tablist" aria-label="Component administration"><button type="button" role="tab" aria-selected={tab === "directory"} className={tab === "directory" ? "is-active" : ""} onClick={() => setTab("directory")}>Directory</button><button type="button" role="tab" aria-selected={tab === "vacant"} className={tab === "vacant" ? "is-active" : ""} onClick={() => setTab("vacant")}>Vacant owner cases <span>{pendingCases.length}</span></button></div>
     {tab === "directory" ? <div className="admin-directory-layout">
-      <section className="panel admin-tree-panel" aria-label="Layers and components"><div className="admin-section-head"><div><h2>Layers & components</h2><p>Higher rank levels outrank lower ones.</p></div></div>
+      <section className="panel admin-tree-panel" aria-label="Layers and components"><div className="admin-section-head"><div><h2>Layers & components</h2><p>Higher rank levels outrank lower ones.</p></div><button type="button" className="admin-tree-toggle" aria-label={`${directoryOpen ? "Collapse" : "Expand"} layers and components`} aria-expanded={directoryOpen} aria-controls="admin-tree-content" onClick={() => setDirectoryOpen((open) => !open)}><ChevronDown size={18} aria-hidden="true" /></button></div>
+        <div id="admin-tree-content" className={`admin-tree-content${directoryOpen ? "" : " is-collapsed"}`}>
         <div className="admin-layer-list">{data.layers.map((item) => <button type="button" key={item.id} className={`admin-layer-button ${layerId === item.id ? "is-selected" : ""}`} onClick={() => { setLayerId(item.id); setSelectedId(data.components.find((component) => component.layerId === item.id)?.id ?? ""); setSearch(""); }}><Building2 size={15} />{item.name}<span>{data.components.filter((component) => component.layerId === item.id).length}</span></button>)}</div>
         <label className="admin-search"><Search size={15} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a component" aria-label="Find a component" /></label>
-        <div className="admin-tree-list">{visibleComponents.length ? visibleComponents.map((component) => <button type="button" key={component.id} className={`admin-component-row ${component.parentId ? "is-child" : ""} ${selectedId === component.id ? "is-selected" : ""}`} onClick={() => setSelectedId(component.id)}><span className="admin-component-row-main"><strong>{component.name}</strong><small>{component.parentId ? `Under ${data.components.find((item) => item.id === component.parentId)?.name ?? "parent"}` : "Top level"} · Rank {component.rank}</small></span><ChevronRight size={15} /></button>) : <div className="admin-empty">No components match this search.</div>}</div>
+        <div className="admin-tree-list">{matchingComponentIds.size ? rootComponents.filter((component) => matchingComponentIds.has(component.id)).map(renderComponent) : <div className="admin-empty">No components match this search.</div>}</div>
         <Button className="admin-full-button" onClick={() => open("component")}><Plus size={15} /> Add component</Button>
+        </div>
       </section>
       <div className="admin-detail-column">{selected ? <>
-        <section className="panel"><div className="admin-component-heading"><div><span className="admin-kicker">{layer?.name} / {selected.parentId ? "Child component" : "Top level"}</span><h2>{selected.name}</h2><p>Rank {selected.rank} {selected.parentId && `· Reports to ${data.components.find((item) => item.id === selected.parentId)?.name}`}</p></div><div className="admin-heading-actions"><Button variant="secondary" onClick={() => open("component", selected.id)}>Edit</Button><Button variant="secondary" onClick={() => open("remove-component", selected.id)}><Trash2 size={14} /> Remove</Button></div></div><AdminNotice>Rank is used to decide the overall Owner when a case is shared across components. Changes here affect future ownership decisions.</AdminNotice></section>
-        <section className="panel"><div className="admin-section-head"><div><h2>Members</h2><p>One Senior Resolver can lead this component.</p></div><Button variant="secondary" onClick={() => open("member")}><Plus size={14} /> Member</Button></div><div className="admin-member-list">{selectedMembers.length ? selectedMembers.map((member) => { const person = data.users.find((item) => item.id === member.userId); return <div className="admin-member-row" key={member.id}><span className="admin-avatar">{person?.name.slice(0, 1) ?? "?"}</span><div className="admin-member-info"><strong>{person?.name ?? "Unknown user"}</strong><small>{member.title} · {memberRoleLabel[member.role]}</small>{member.appealsReviewer && <span className="admin-small-badge">Appeals reviewer</span>}</div><div className="admin-row-actions"><Button variant="secondary" onClick={() => void designateReviewer(member)} disabled={member.appealsReviewer || pending}>Designate</Button>{member.role === COMPONENT_MEMBER_ROLE.SENIOR_RESOLVER && <Button variant="secondary" onClick={() => open("handover", member.id)}>Handover</Button>}<Button variant="secondary" onClick={() => open("member", member.id)}>Edit</Button><Button variant="secondary" onClick={() => open("remove-member", member.id)} aria-label={`Remove ${person?.name ?? "member"}`}><Trash2 size={14} /></Button></div></div>; }) : <div className="admin-empty"><Users size={22} /><strong>No members yet</strong><span>Add a Senior Resolver before routing cases here.</span></div>}</div></section>
-        <section className="panel"><div className="admin-section-head"><div><h2>Delegation rules</h2><p>Only listed role pairs may delegate tasks.</p></div><Button variant="secondary" onClick={() => open("rule")}><Plus size={14} /> Rule</Button></div><div className="admin-rule-list">{selectedRules.length ? selectedRules.map((rule) => <div className="admin-rule-row" key={rule.id}><ShieldCheck size={17} /><span><strong>{memberRoleLabel[rule.from]}</strong><small>may delegate to {memberRoleLabel[rule.to]}</small></span><div className="admin-row-actions"><Button variant="secondary" onClick={() => open("rule", rule.id)}>Edit</Button><Button variant="secondary" onClick={() => open("remove-rule", rule.id)} aria-label="Remove delegation rule"><Trash2 size={14} /></Button></div></div>) : <div className="admin-empty">No delegation rule. Delegation is unavailable for this component.</div>}</div></section>
+        <section className="panel"><div className="admin-component-heading"><div><span className="admin-kicker">{layer?.name} / {selected.parentId ? "Child component" : "Top level"}</span><h2>{selected.name}</h2><p>Rank {selected.rank} {selected.parentId && `· Reports to ${data.components.find((item) => item.id === selected.parentId)?.name}`}</p></div><div className="admin-heading-actions"><Button variant="secondary" onClick={() => open("component", selected.id)}><Pencil size={14} aria-hidden="true" />Edit</Button><Button variant="secondary" onClick={() => open("remove-component", selected.id)}><Trash2 size={14} aria-hidden="true" />Remove</Button></div></div><AdminNotice>Rank is used to decide the overall Owner when a case is shared across components. Changes here affect future ownership decisions.</AdminNotice></section>
+        <section className="panel"><div className="admin-section-head"><div><h2>Members</h2><p>One Senior Resolver can lead this component.</p></div><Button variant="secondary" onClick={() => open("member")}><Plus size={14} /> Member</Button></div><div className="admin-member-list">{selectedMembers.length ? selectedMembers.map((member) => { const person = data.users.find((item) => item.id === member.userId); return <div className="admin-member-row" key={member.id}><span className="admin-avatar">{person?.name.slice(0, 1) ?? "?"}</span><div className="admin-member-info"><strong>{person?.name ?? "Unknown user"}</strong><small>{member.title} · {memberRoleLabel[member.role]}</small>{member.appealsReviewer && <span className="admin-small-badge">Appeals reviewer</span>}</div><div className="admin-row-actions"><Button variant="secondary" onClick={() => void designateReviewer(member)} disabled={member.appealsReviewer || pending}><ShieldCheck size={14} aria-hidden="true" />Designate</Button>{member.role === COMPONENT_MEMBER_ROLE.SENIOR_RESOLVER && <Button variant="secondary" onClick={() => open("handover", member.id)}><ArrowRightLeft size={14} aria-hidden="true" />Handover</Button>}<Button variant="secondary" onClick={() => open("member", member.id)}><Pencil size={14} aria-hidden="true" />Edit</Button><Button variant="secondary" onClick={() => open("remove-member", member.id)} aria-label={`Remove ${person?.name ?? "member"}`}><Trash2 size={14} aria-hidden="true" /><span className="admin-remove-label">Remove</span></Button></div></div>; }) : <div className="admin-empty"><Users size={22} /><strong>No members yet</strong><span>Add a Senior Resolver before routing cases here.</span></div>}</div></section>
+        <section className="panel"><div className="admin-section-head"><div><h2>Delegation rules</h2><p>Only listed role pairs may delegate tasks.</p></div><Button variant="secondary" onClick={() => open("rule")}><Plus size={14} /> Rule</Button></div><div className="admin-rule-list">{selectedRules.length ? selectedRules.map((rule) => <div className="admin-rule-row" key={rule.id}><ShieldCheck size={17} /><span><strong>{memberRoleLabel[rule.from]}</strong><small>may delegate to {memberRoleLabel[rule.to]}</small></span><div className="admin-row-actions"><Button variant="secondary" onClick={() => open("rule", rule.id)}><Pencil size={14} aria-hidden="true" />Edit</Button><Button variant="secondary" onClick={() => open("remove-rule", rule.id)} aria-label="Remove delegation rule"><Trash2 size={14} aria-hidden="true" /><span className="admin-remove-label">Remove</span></Button></div></div>) : <div className="admin-empty">No delegation rule. Delegation is unavailable for this component.</div>}</div></section>
       </> : <section className="panel admin-empty-detail"><Building2 size={24} /><h2>Select a component</h2><p>Choose one from the directory to review its members and rules.</p></section>}</div>
     </div> : <section className="panel admin-vacant-panel"><div className="admin-section-head"><div><h2>Cases needing an Owner</h2><p>Admin can see routing metadata only. Case details and student identity are hidden.</p></div><span className="admin-count">{pendingCases.length} pending</span></div><AdminNotice>Choose an active Senior Resolver in the case’s current component. Reassignment returns the case to Triaged.</AdminNotice><div className="admin-vacant-list">{pendingCases.length ? pendingCases.map((item) => <div className="admin-vacant-row" key={item.id}><div><strong>{item.trackingId}</strong><span>{data.components.find((component) => component.id === item.componentId)?.name}</span></div><div className="admin-vacant-meta"><span>{item.status}</span><span>Due {item.dueDate ? new Date(item.dueDate).toLocaleDateString() : "not set"}</span></div><Button onClick={() => open("reassign", item.id)}>Reassign owner</Button></div>) : <div className="admin-empty"><CircleAlert size={22} /><strong>No vacant owner cases</strong><span>Cases needing reassignment will appear here.</span></div>}</div></section>}
     {editor && <AdminDialog title={dialogTitle} description={editor === "reassign" ? "Only routing metadata is shown to Admin." : undefined} onClose={close} footer={<><Button variant="secondary" onClick={close}>Cancel</Button><Button disabled={pending} onClick={editor === "component" ? saveComponent : editor === "member" ? saveMember : editor === "rule" ? saveRule : editor === "reassign" ? reassign : editor === "handover" ? handover : remove}>{editor.startsWith("remove") ? "Remove" : editor === "reassign" ? "Reassign owner" : editor === "handover" ? "Complete handover" : "Save changes"}</Button></>}>

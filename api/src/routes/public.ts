@@ -21,5 +21,6 @@ publicRouter.get("/complaints", async (request, response) => {
   const data = publicComplaintsResponseSchema.parse(
     await listPublicComplaints(request.user!, query.data),
   );
+  response.setHeader("Cache-Control", "no-store");
   response.json({ data });
 });

@@ -26,7 +26,7 @@ export function MergedComplaintStatusPage() {
         <div className="panel-heading"><div><h2 id="merged-status-resolution-heading">Resolution message</h2><p>Written update from the surviving complaint</p></div></div>
         {query.data.resolutionText ? <div className="resolution-box"><span className="resolution-icon"><Check size={16} /></span><div><strong>{query.data.resolutionText}</strong></div></div> : <p className="muted-copy">A written resolution will appear here when the case is ready.</p>}
       </section>
-      <Button variant="secondary" onClick={() => void query.refetch()} disabled={query.isFetching}><RefreshCw size={14} />{query.isFetching ? "Refreshing…" : "Refresh status"}</Button>
+      <Button variant="secondary" className="merged-status-refresh" onClick={() => void query.refetch()} disabled={query.isFetching}><RefreshCw size={16} aria-hidden="true" />{query.isFetching ? "Refreshing…" : "Refresh status"}</Button>
       <p className="merged-status-privacy">This view shows the complaint status, Owner role, task status by component, and resolution message when available. Assignees, due dates, remarks, rejection reason, description, attachments, timeline, and complainer identity aren’t shown here.</p>
     </section>
   </main>;
