@@ -202,7 +202,7 @@ The already-raised indicator uses a warning pill in the complaint list and a war
 
 **Merged complaint notice (2026-12-17):** Keep its icon aligned with the heading and allow the survivor tracking link to wrap. Place status and owner in separate label/value groups: inline on desktop, exactly two stacked rows at 700px and below. Use 8px row spacing and a 7px label/value gap.
 
-**Survivor status refresh (2026-12-17):** Use the shared secondary button with an inline 16px refresh icon, 8px icon/text gap, 14px inline padding, and a 44px minimum hit area. Keep the label on one line.
+**Survivor status refresh (2026-12-17):** On the merged complaint status page, use the shared secondary button: `var(--color-surface)` background, `1px solid var(--color-border)` border, 8px radius, and `var(--color-text-dark)` text at 14px/500. Place a 16px refresh icon inline with an 8px gap; use 14px inline padding and a 44px minimum hit area. Keep the label on one line. Hover uses `var(--color-surface-secondary)`; there is no shadow or accent color. Keep the shared button focus and disabled treatments.
 
 **Mobile queue navigation:** Queue precedes review in DOM order. At narrow widths, selection opens the review and focuses its heading; a bordered Back to queue button uses a 44px minimum hit area, 8px icon gap, and 14px inline padding, then restores focus to the selected row. Actions that finish a case return to the queue heading. Desktop retains the two-column queue/review view. Do not reverse these sections with CSS `order`.
 
